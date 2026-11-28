@@ -54,6 +54,7 @@ pub fn classify(request: &TaskRequest, ledger: &WorkLedger) -> InteractionModeDe
     )
     .to_lowercase();
     let question = is_question(objective, &text);
+    let explanation = is_explanation_request(&text);
     let prior = mentions_prior_work(&text);
     let framing = has_request_framing(&text);
     let action = has_action_verb(&text);
@@ -77,6 +78,13 @@ pub fn classify(request: &TaskRequest, ledger: &WorkLedger) -> InteractionModeDe
     }
     if new_build {
         return decision(InteractionMode::Act, 90, "explicit new-build wording");
+    }
+    if explanation && !has_explicit_change_request(objective, &text) {
+        return decision(
+            InteractionMode::Answer,
+            80,
+            "explanation or comparison question",
+        );
     }
     if vague && action {
         return decision(
@@ -149,6 +157,167 @@ fn is_question(objective: &str, lower: &str) -> bool {
         ]
         .iter()
         .any(|marker| lower.contains(marker))
+}
+
+fn is_explanation_request(lower: &str) -> bool {
+    [
+        "解释",
+        "说明",
+        "介绍",
+        "讲讲",
+        "是什么",
+        "为什么",
+        "如何",
+        "怎么",
+        "会不会",
+        "能不能",
+        "能否",
+        "可否",
+        "哪些",
+        "分析",
+        "对比",
+        "比较",
+        "区别",
+        "选型",
+        "取舍",
+        "利弊",
+        "优缺点",
+        "示例",
+        "举例",
+        "explain",
+        "describe",
+        "what is",
+        "why ",
+        "how ",
+        "difference",
+        "compare",
+        "pros and cons",
+        "trade-off",
+        "tradeoff",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker))
+}
+
+const CHANGE_VERBS: &[&str] = &[
+    "改",
+    "修改",
+    "重做",
+    "重新做",
+    "重新设计",
+    "修复",
+    "部署",
+    "实现",
+    "构建",
+    "创建",
+    "新建",
+    "新增",
+    "删除",
+    "替换",
+    "优化",
+    "改进",
+    "升级",
+    "转换",
+    "整理",
+    "写",
+    "编写",
+    "做",
+    "制作",
+    "生成",
+    "安装",
+    "下载",
+    "上传",
+    "提交",
+    "实施",
+];
+
+const ENGLISH_CHANGE_VERBS: &[&str] = &[
+    "build",
+    "create",
+    "make",
+    "write",
+    "generate",
+    "implement",
+    "fix",
+    "change",
+    "update",
+    "modify",
+    "redesign",
+    "rewrite",
+    "refactor",
+    "deploy",
+    "add",
+    "remove",
+    "delete",
+    "replace",
+    "optimize",
+    "improve",
+    "convert",
+    "install",
+    "download",
+    "upload",
+    "submit",
+];
+
+fn has_explicit_change_request(objective: &str, lower: &str) -> bool {
+    let trimmed = objective.trim().to_lowercase();
+    if starts_with_change_verb(&trimmed) && !is_question(objective, lower) {
+        return true;
+    }
+    if [
+        "帮我",
+        "请你",
+        "麻烦",
+        "给我",
+        "please ",
+        "can you ",
+        "could you ",
+        "help me ",
+    ]
+    .iter()
+    .any(|framing| framing_change_request(lower, framing))
+    {
+        return true;
+    }
+    [
+        "并修改",
+        "然后修改",
+        "再修改",
+        "并改",
+        "然后改",
+        "再改",
+        "并修复",
+        "然后修复",
+        "并部署",
+        "然后部署",
+        "并删除",
+        "然后删除",
+        "and update",
+        "then update",
+        "and modify",
+        "then modify",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker))
+}
+
+fn starts_with_change_verb(text: &str) -> bool {
+    if CHANGE_VERBS.iter().any(|verb| text.starts_with(verb)) {
+        return true;
+    }
+    let first = text.split_whitespace().next().unwrap_or_default();
+    ENGLISH_CHANGE_VERBS.contains(&first)
+}
+
+fn framing_change_request(lower: &str, framing: &str) -> bool {
+    let Some(position) = lower.find(framing) else {
+        return false;
+    };
+    let after = lower[position + framing.len()..].trim_start();
+    CHANGE_VERBS.iter().any(|verb| after.starts_with(verb))
+        || ENGLISH_CHANGE_VERBS
+            .iter()
+            .any(|verb| after.starts_with(verb))
 }
 
 fn mentions_prior_work(lower: &str) -> bool {
@@ -494,5 +663,41 @@ mod tests {
             .mode,
             InteractionMode::Answer
         );
+    }
+
+    #[test]
+    fn explanation_and_comparison_questions_are_answer() {
+        for objective in [
+            "详细解释 Rust 的所有权、借用和生命周期机制：它们分别解决什么问题，常见编译错误有哪些，怎么修复，并给出可运行的示例。",
+            "我在为一个小团队选型：做一个内部项目管理工具，用户大约 50 人。请对比 Supabase 和自建 Rust + PostgreSQL 两条路线，从开发速度、长期成本、数据主权、可迁移性、团队能力要求五个方面分析，说明各自适用的条件，最后给出一个明确建议。",
+            "帮我解释这段代码为什么报错",
+            "帮我解释一下这个做法",
+            "这个错误怎么修复",
+            "做这个方案有什么利弊？",
+            "改这个文件会不会破坏兼容性？",
+        ] {
+            assert_eq!(
+                classify(&request(objective), &WorkLedger::default()).mode,
+                InteractionMode::Answer,
+                "{objective}"
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_change_requests_stay_act() {
+        for objective in [
+            "帮我修改这个文件",
+            "修复这个 bug",
+            "解释一下并帮我修复这个错误",
+            "对比这两个文件并修改",
+            "部署这个服务",
+        ] {
+            assert_eq!(
+                classify(&request(objective), &WorkLedger::default()).mode,
+                InteractionMode::Act,
+                "{objective}"
+            );
+        }
     }
 }

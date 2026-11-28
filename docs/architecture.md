@@ -368,10 +368,26 @@ Rejected outcomes; Verified outcomes are not surfaced.
   `ToolCalled` and at `ToolObserved`; resume from the checkpoint must finish without replaying
   the completed side effect, while the two later prefixes must fail closed. Duration mode
   (`SOAK_RECOVERY_SECONDS`) paces cycles for a two-hour release-gate run.
-- Answer/audit layering: the default human `run`/`resume` output is status, conclusion and one
-  trust-summary line; conditional/needs-evidence answers or high-impact unknowns inline up to
-  three evidence entries and all flip conditions. `--details` restores the full structured
-  answer and route trace. JSON and internal callers are unchanged.
+- Answer/audit layering: the default human `run`/`resume` output is status, the complete
+  user-facing conclusion, the compact 前提/还没确定/改判 sections, up to three evidence entries
+  and one trust-summary line. `--details` restores the full structured fields and route trace.
+  The TUI renders the same complete conclusion and compact notes; JSON and internal callers are
+  unchanged.
+- Answer routing: explanation, comparison and decision questions are `Answer` even when they
+  contain words such as 分析/修复/运行; explicit change requests stay `Act`. `Answer` uses the
+  readability-first answer contract (one-line verdict, then table for comparisons, numbered
+  steps for procedures, bullets for options and callouts for 前提/风险/下一步), while `Act`
+  keeps the delivery/acceptance loop. `VoiceForm::Answer` replaces the old execution form for
+  `DirectAnswer`.
+- Completion gate: `terminal_create`, `terminal_output` and `terminal_destroy` never mark a
+  model turn as a write, so a batch containing `acceptance_gate` plus `terminal_destroy` keeps
+  the accepted receipt. The task-profile guidance states the actual `RunBudget` hard limits.
+- Budget safety: when steps are exhausted in `DirectAnswer`, `DecisionAnalysis`,
+  `EvidenceResearch`, `Diagnosis` or `Escalate`, the runtime makes one tool-free
+  `answer_at_budget` call from the conversation and observations. If it returns `completed`
+  without an accepted receipt or verified artifact, the content is kept but the answer is
+  marked `needs_evidence` with a budget unknown and flip condition. Fast chat stays on the
+  cheap path and still escalates to the full agent.
 - Error recovery hints: `RuntimeError::recovery_hint` maps provider codes and runtime errors to
   one actionable next step. `1agent run` and `1agent resume` print `hint: ...` to stderr; the
   original error, exit status, retries and authority are unchanged. The TUI does not render the

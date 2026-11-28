@@ -19,12 +19,14 @@ pub const COMPANION: &str = "VOICE: companion. Be direct and warm: acknowledge t
 
 pub const DECISION_FORM: &str = "FORM: decision. Lead with the recommendation. Name the decisive tradeoff, the confidence you can defend, and the observation that would flip it. Do not bury the decision under research.";
 pub const RESEARCH_FORM: &str = "FORM: research. Separate observed evidence, inference and unknown. Cite the source for each material claim. State what would falsify the conclusion.";
+pub const ANSWER_FORM: &str = "FORM: answer. Lead with the direct answer, then the explanation the question needs. Cover every part of the question, including the conditions that would change the answer. Do not turn an explanation into an action report.";
 pub const EXECUTION_FORM: &str = "FORM: execution. Lead with what changed and the next action. Report verification and failures plainly. Never claim an action without a receipt.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VoiceForm {
     Decision,
     Research,
+    Answer,
     Execution,
 }
 
@@ -33,7 +35,8 @@ impl VoiceForm {
         match mode {
             CognitiveMode::DecisionAnalysis | CognitiveMode::Escalate => Self::Decision,
             CognitiveMode::EvidenceResearch | CognitiveMode::Diagnosis => Self::Research,
-            CognitiveMode::DirectAnswer | CognitiveMode::Execute => Self::Execution,
+            CognitiveMode::DirectAnswer => Self::Answer,
+            CognitiveMode::Execute => Self::Execution,
         }
     }
 
@@ -41,6 +44,7 @@ impl VoiceForm {
         match self {
             Self::Decision => "decision",
             Self::Research => "research",
+            Self::Answer => "answer",
             Self::Execution => "execution",
         }
     }
@@ -58,6 +62,7 @@ pub fn form_instruction(form: VoiceForm) -> &'static str {
     match form {
         VoiceForm::Decision => DECISION_FORM,
         VoiceForm::Research => RESEARCH_FORM,
+        VoiceForm::Answer => ANSWER_FORM,
         VoiceForm::Execution => EXECUTION_FORM,
     }
 }
@@ -144,11 +149,13 @@ mod tests {
         );
         assert_eq!(
             VoiceForm::for_task(CognitiveMode::DirectAnswer),
-            VoiceForm::Execution
+            VoiceForm::Answer
         );
         assert_ne!(DECISION_FORM, RESEARCH_FORM);
         assert_ne!(RESEARCH_FORM, EXECUTION_FORM);
+        assert_ne!(ANSWER_FORM, EXECUTION_FORM);
         assert_eq!(VoiceForm::Decision.as_str(), "decision");
+        assert_eq!(VoiceForm::Answer.as_str(), "answer");
     }
 
     #[test]
@@ -162,6 +169,9 @@ mod tests {
         let research = with_voice_form(BASE, VoiceMode::Operator, VoiceForm::Research);
         assert!(research.contains("observed evidence"));
         assert!(research.contains("falsify"));
+        let answer = with_voice_form(BASE, VoiceMode::Companion, VoiceForm::Answer);
+        assert!(answer.contains("direct answer"));
+        assert!(answer.contains("every part of the question"));
         let execution = with_voice_form(BASE, VoiceMode::Companion, VoiceForm::Execution);
         assert!(execution.contains("what changed"));
         assert!(execution.contains("receipt"));

@@ -1287,8 +1287,25 @@ pub fn infer_mode(request: &TaskRequest) -> CognitiveMode {
     if contains_any(
         &text,
         &[
-            "compare", "choose", "decision", "tradeoff", "versus", " vs ", "选择", "决策", "比较",
+            "compare",
+            "choose",
+            "decision",
+            "tradeoff",
+            "trade-off",
+            "versus",
+            " vs ",
+            "pros and cons",
+            "选择",
+            "决策",
+            "比较",
+            "对比",
+            "选型",
             "权衡",
+            "取舍",
+            "利弊",
+            "优缺点",
+            "怎么选",
+            "哪个好",
         ],
     ) {
         return CognitiveMode::DecisionAnalysis;
@@ -1874,6 +1891,9 @@ mod tests {
     #[test]
     fn mode_inference_is_deterministic_and_requirement_aware() {
         let mut request = TaskRequest::from_objective("Compare A vs B", PathBuf::from("."));
+        assert_eq!(infer_mode(&request), CognitiveMode::DecisionAnalysis);
+
+        request.objective = "对比 Supabase 和自建 Rust，给出选型建议".into();
         assert_eq!(infer_mode(&request), CognitiveMode::DecisionAnalysis);
 
         request.objective = "Diagnose why the build failed".into();

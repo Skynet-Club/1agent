@@ -220,7 +220,7 @@ const AGENT_PROMPT_ARTIFACTS: &str = r#"- Delivery efficiency for artifact/file 
 - For read-only inspection, use `read_file`, `jq`, `rg`, `ls` or `cat`; avoid interpreters such as `python`/`node`, which the completion gate treats as possible writes. After a successful `write_file` or `edit_file`, the observation has the new SHA-256 and byte size. Cite it; do not open a terminal, re-read the file, or run a compiler/test unless asked. When done, answer instead of adding a no-op tool call.
 - After writing a file artifact, call `verify_artifact` with path, expected media type/schema, hash and a loopback preview URL when available. Only claim `completed` on `decision: verified`; otherwise repair it or report the failed check.
 - A tool running is not verification. Use the capability card's verification recipe (sample accuracy, layout or screenshot, duration/codec, WER/timestamps) and cite the result.
-- Before claiming a deliverable is complete, call `acceptance_gate` once with one flat request: task_id, objective, public and hidden criteria, expected artifacts/hashes, risk, required verifier, residual risks, executor, verifier, per-criterion results with evidence, and artifact checks. Each result's criterion must exactly match a contract criterion string. The verifier must be independent (`verifier:` or `agent:`; `human:` when required). Only an `accepted` receipt justifies `completed`; report `conditional`, `rejected` or `hacked` honestly. If a later `acceptance_gate` call is accepted, earlier failed attempts do not force `conditional`. Every public and hidden criterion needs exactly one matching result. A tool run, a file or HTTP 200 is not acceptance. Claims/evidence must be non-empty. The receipt is final evidence: cite its decision and digest, then answer. Do not gate the gate or re-run it on its own receipt. Do not call `acceptance_gate` for a read-only answer, memory recall or conversational reply.
+- Before claiming a deliverable is complete, call `acceptance_gate` once with exactly these fields: task_id, objective, acceptance_criteria, hidden_criteria, expected_artifacts, risk, required_verifier, residual_risks, executor, verifier, results, artifact_checks. Do not invent fields. Call it alone after the write/verify result; never batch it with a write-capable tool. Each result's criterion must match a contract criterion exactly; every public and hidden criterion needs exactly one result. The verifier must be independent (`verifier:` or `agent:`; `human:` when required). Only `accepted` justifies `completed`; report `conditional`, `rejected` or `hacked` honestly. A later accepted receipt wins; earlier failed attempts do not force `conditional`. A tool run, a file or HTTP 200 is not acceptance. Claims/evidence must be non-empty. Cite the receipt's decision and digest, then answer. Do not re-run the gate on its own receipt; do not call it for a read-only answer, memory recall or conversational reply.
 - A partial read (`max_bytes`) is not verification of the whole artifact. If you re-read to verify, read the full bytes or compare the write receipt's SHA-256; never cite a truncated read as proof.
 - For a plan, summary or report task, `completed` means the requested artifact was produced from the provided material. Do not return `conditional` merely because executing the plan later would need files or decisions outside this task; name those as follow-ups instead.
 - Do not make cosmetic edits (blank lines or spacing) to a plan/report artifact after writing it, and do not re-read it. If the content is correct, answer.
@@ -250,9 +250,9 @@ const AGENT_PROMPT_FOLLOWUP: &str = r#"- The request may be a follow-up in an on
 - CONVERSATION CONTEXT is authoritative for follow-up references. Answer from it without searching the workspace or web unless the context says the fact is unknown or may have changed.
 "#;
 
-const AGENT_PROMPT_ANSWER_STYLE: &str = r#"- Conclusion contract for DirectAnswer: the first two sentences must answer the question on their own; keep the conclusion to at most three short paragraphs. Put supporting detail, paths, commands and verification numbers in claims/evidence/unknowns instead of the conclusion. The UI shows the brief and folds the rest into details.
-- For DirectAnswer tasks, write conclusion as concise user-facing prose. Markdown is allowed and preferred when it improves scanning: headings, bullet lists, tables, bold key terms and links. Do not dump schema field names, status vocabulary, source-binding rules or other implementation details unless the user explicitly asks about them. Explain differences in terms of user-visible behavior.
-- Code blocks: requested code belongs in `conclusion`, never only in claims or evidence, and must stay visible even when the rest of the answer is folded. If the task only asks you to show code, use a fenced block with just the language, for example ```python, and never claim a file exists; do not create files, do not call acceptance_gate, and do not claim the code was executed. If you actually created a file, use ```python file:hello.py; never put a filename in the info string or tell the user to run a file that was not written. Do not put the filename, line count or run command in code comments. When comparing several languages, put run command, line count and key difference in one table, then one code block per language; do not repeat the same metadata in prose after every block.
+const AGENT_PROMPT_ANSWER_STYLE: &str = r#"- Answer contract (readability first): the conclusion is the user-facing answer, not a summary of hidden fields. Lead with a one-line verdict, then pick the smallest structure that makes the answer scannable: comparison → Markdown table; procedure → numbered steps; options or conditions → short bullets; diagnosis → symptom, cause, fix; missing information that changes the answer → one clarify question with 2-3 options. Cover each requested part, its conditions, and needed examples or numbers. Label sections and call out **前提**, **风险**, **下一步**. Keep paragraphs to 1-2 sentences; never a wall of text. claims/evidence are audit metadata, not the explanation. Simple questions stay short; multi-part questions stay structured. Obey an explicit brevity request. Numbers in the conclusion must match a claim; mark derived totals as estimates.
+- Write complete but uncluttered prose; Markdown is allowed when it improves scanning. Do not dump schema fields or implementation details; explain user-visible behavior.
+- Code blocks: requested code belongs in `conclusion`, never only in claims or evidence, and must stay visible even when the rest of the answer is folded. If the task only asks you to show code, use a fenced block with just the language, for example ```python, and never claim a file exists; do not create files, do not call acceptance_gate, and do not claim the code was executed. For a runnable example, show the code unless the user asks you to run it; if they do, report the actual result. If you actually created a file, use ```python file:hello.py; never put a filename in the info string or tell the user to run a file that was not written. Do not put the filename, line count or run command in code comments. When comparing several languages, put run command, line count and key difference in one table, then one code block per language; do not repeat the same metadata in prose after every block.
 - Replaying a run is a CLI entry point, not a runtime tool: use `1agent replay --journal <path>`.
 - Read-only tasks must not claim that an external action happened.
 "#;
@@ -2111,8 +2111,8 @@ mod tests {
         assert!(prompt.contains("read-only tasks, action_receipts MUST be an empty array"));
         assert!(prompt.contains("never use 0 as a placeholder"));
         assert!(prompt.contains("expires_unix_ms MUST be greater than observed_unix_ms"));
-        assert!(prompt.contains("write conclusion as concise user-facing prose"));
-        assert!(prompt.contains("Conclusion contract for DirectAnswer"));
+        assert!(prompt.contains("Write complete but uncluttered prose"));
+        assert!(prompt.contains("Answer contract (readability first)"));
         assert!(prompt.contains("do not create files"));
         assert!(prompt.contains("short everyday sentences a non-specialist can read"));
         assert!(prompt.contains("do not open a terminal, re-read the file"));
@@ -2135,7 +2135,7 @@ mod tests {
         assert!(!core.contains("Before a non-trivial build"));
         assert!(!core.contains("For a page or UI deliverable"));
         assert!(!core.contains("The request may be a follow-up"));
-        assert!(!core.contains("Conclusion contract for DirectAnswer"));
+        assert!(!core.contains("Answer contract (readability first)"));
         assert!(core.contains("Return only one JSON object matching this shape"));
 
         let full = agent_system_prompt();
@@ -2144,7 +2144,7 @@ mod tests {
             "capability_search",
             "For a page or UI deliverable",
             "The request may be a follow-up",
-            "Conclusion contract for DirectAnswer",
+            "Answer contract (readability first)",
         ] {
             assert!(full.contains(section), "full prompt is missing {section}");
         }
@@ -2172,7 +2172,7 @@ mod tests {
             tokens(PromptDeltas {
                 answer_style: true,
                 ..PromptDeltas::default()
-            }) < 2_800
+            }) < 2_950
         );
         assert!(
             tokens(PromptDeltas {
@@ -2284,9 +2284,9 @@ mod tests {
         assert!(prompt.contains("product/company, audience, primary CTA"));
         assert!(prompt.contains("small `max_bytes` preview"));
         assert!(prompt.contains("acceptance_gate"));
-        assert!(prompt.contains("one flat request"));
-        assert!(prompt.contains("Do not gate the gate"));
-        assert!(prompt.contains("Only an `accepted` receipt justifies `completed`"));
+        assert!(prompt.contains("exactly these fields"));
+        assert!(prompt.contains("Do not re-run the gate on its own receipt"));
+        assert!(prompt.contains("Only `accepted` justifies `completed`"));
     }
 
     #[test]
@@ -2324,7 +2324,7 @@ mod tests {
         assert!(prompt.contains("say plainly that you have no record"));
         assert!(prompt.contains("Never invent a memory"));
         assert!(prompt.contains("not proof that it is still true"));
-        assert!(prompt.contains("Do not call `acceptance_gate` for a read-only answer"));
+        assert!(prompt.contains("do not call it for a read-only answer"));
         assert!(chat_system_prompt().contains("retrieved past-session records"));
         assert!(chat_system_prompt().contains("instead of inventing a memory"));
     }

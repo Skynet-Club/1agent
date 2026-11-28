@@ -27692,51 +27692,12 @@ fn looks_like_structured_tool_output(content: &str) -> bool {
 }
 
 fn record_direct_answer(state: &mut TuiState, answer: &first_principles_agent::AgentAnswer) {
-    // Code is content, not supporting detail: never let the short-answer
-    // contract fold requested code into /details.
-    if first_principles_agent::has_fenced_code(&answer.conclusion) {
-        state.assistant_conclusion_start(conclusion_label(answer));
-        state.assistant_markdown(&answer.conclusion);
-        state.assistant_conclusion_end();
-        return;
-    }
-    // Otherwise a two-sentence brief is the answer; the rest stays in /details.
-    let brief = answer.brief();
-    let summary = if brief.summary.is_empty() {
-        brief_direct_answer(&answer.conclusion)
-    } else {
-        brief.summary
-    };
     state.assistant_conclusion_start(conclusion_label(answer));
-    state.assistant_markdown(&summary);
+    state.assistant_markdown(&answer.conclusion);
     state.assistant_conclusion_end();
-    if !brief.details.is_empty() {
-        state.assistant_heading("更多要点", TuiTone::SectionText);
-        for detail in brief.details.iter().take(3) {
-            state.assistant_item("", TuiTone::Body, brief_direct_answer(detail));
-        }
-    }
-}
-
-fn brief_direct_answer(text: &str) -> String {
-    const BULLET_LIMIT: usize = 320;
-    const PARAGRAPH_LIMIT: usize = 600;
-    text.lines()
-        .map(|line| {
-            let trimmed = line.trim_start();
-            let limit = if matches!(trimmed.chars().next(), Some('-' | '*' | '+')) {
-                BULLET_LIMIT
-            } else {
-                PARAGRAPH_LIMIT
-            };
-            if line.chars().count() > limit {
-                format!("{}…", line.chars().take(limit).collect::<String>())
-            } else {
-                line.to_string()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    record_assumption_section(state, answer, 4);
+    record_unknown_section(state, answer, 4);
+    record_flip_section(state, answer, 4);
 }
 
 fn conclusion_label(answer: &first_principles_agent::AgentAnswer) -> String {
@@ -27846,6 +27807,24 @@ fn display_claim_id(id: &str) -> String {
     }
 }
 
+fn record_assumption_section(
+    state: &mut TuiState,
+    answer: &first_principles_agent::AgentAnswer,
+    limit: usize,
+) {
+    if answer.assumptions.is_empty() {
+        return;
+    }
+    state.assistant_heading("我默认的前提", TuiTone::SectionText);
+    for assumption in answer.assumptions.iter().take(limit) {
+        state.assistant_item(
+            format!("影响{}", answer_impact_label(assumption.impact)),
+            TuiTone::SectionText,
+            &assumption.description,
+        );
+    }
+}
+
 fn record_unknown_section(
     state: &mut TuiState,
     answer: &first_principles_agent::AgentAnswer,
@@ -27887,32 +27866,22 @@ fn record_structured_answer(state: &mut TuiState, answer: &first_principles_agen
     state.assistant_markdown(&answer.conclusion);
     state.assistant_conclusion_end();
 
-    record_claim_section(state, answer, usize::MAX);
-    record_evidence_section(state, answer, usize::MAX);
-
-    if !answer.assumptions.is_empty() {
-        state.assistant_heading("我默认的前提", TuiTone::SectionText);
-        for assumption in &answer.assumptions {
-            state.assistant_item(
-                format!("影响{}", answer_impact_label(assumption.impact)),
-                TuiTone::SectionText,
-                &assumption.description,
-            );
-        }
-    }
+    record_claim_section(state, answer, 6);
+    record_evidence_section(state, answer, 3);
+    record_assumption_section(state, answer, 4);
 
     if !answer.constraints.is_empty() {
         state.assistant_heading("限制", TuiTone::SectionText);
-        for constraint in &answer.constraints {
+        for constraint in answer.constraints.iter().take(4) {
             state.assistant_item("", TuiTone::SectionText, constraint);
         }
     }
 
-    record_unknown_section(state, answer, usize::MAX);
+    record_unknown_section(state, answer, 4);
 
     if !answer.conflicts.is_empty() {
         state.assistant_heading("有矛盾的地方", TuiTone::SectionText);
-        for conflict in &answer.conflicts {
+        for conflict in answer.conflicts.iter().take(3) {
             let resolved = conflict.status == first_principles_agent::ConflictStatus::Resolved;
             state.assistant_item(
                 if resolved {
@@ -27929,7 +27898,7 @@ fn record_structured_answer(state: &mut TuiState, answer: &first_principles_agen
         }
     }
 
-    record_flip_section(state, answer, usize::MAX);
+    record_flip_section(state, answer, 4);
 }
 
 fn short_evidence_source(source: &str) -> String {
@@ -30723,11 +30692,12 @@ mod tui_rendering_tests {
         assert!(!visible.contains("问题 Question"));
         assert!(!visible.contains("我的判断"));
         assert!(!visible.lines().any(|line| line.trim() == "依据"));
-        assert!(!visible.contains("还没确定"));
-        assert!(!visible.contains("什么情况会改变结论"));
+        assert!(visible.contains("我默认的前提"));
+        assert!(visible.contains("还没确定"));
+        assert!(visible.contains("什么情况会改变结论"));
+        assert!(visible.contains("只测试通信能力"));
         assert!(!visible.contains("终止原因"));
         assert!(!visible.contains("allow_write"));
-        assert!(!visible.contains("只测试通信能力"));
 
         let details = state.last_details().unwrap();
         assert!(details.contains("终止原因"));
@@ -30750,12 +30720,16 @@ mod tui_rendering_tests {
     }
 
     #[test]
-    fn direct_answer_caps_long_bullets() {
-        let long = format!("- {}", "x".repeat(400));
-        let brief = brief_direct_answer(&long);
-        assert_eq!(brief.chars().count(), 321);
-        assert!(brief.ends_with('…'));
-        assert_eq!(brief_direct_answer("- short"), "- short");
+    fn direct_answer_shows_the_full_conclusion() {
+        let mut run = result();
+        run.answer.conclusion =
+            "## 结论\n\n第一段完整回答。\n\n第二段继续解释，不能被折叠或截断。".into();
+        let mut state = TuiState::new("deepseek", 6, 120);
+        state.begin("对比", CognitiveMode::DirectAnswer, RiskLevel::Low);
+        record_tui_result(&mut state, &run);
+        let visible = state.render_screen(80, 40);
+        assert!(visible.contains("第一段完整回答"), "{visible}");
+        assert!(visible.contains("第二段继续解释"), "{visible}");
     }
 
     #[test]

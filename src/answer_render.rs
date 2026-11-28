@@ -1,10 +1,11 @@
 //! Human-readable answer rendering for the CLI.
 //!
-//! `render_answer` is the full audit view; `render_answer_default` is the
-//! layered summary that hides structured fields unless the answer is
-//! high-risk. TUI hosts have their own renderer.
+//! `render_answer` is the full audit view; `render_answer_default` shows the
+//! complete user-facing conclusion plus a trust summary, and inlines the
+//! high-risk evidence and flip conditions. Structured fields and the route
+//! trace require `--details`. TUI hosts have their own renderer.
 
-use crate::domain::{AnswerStatus, ClaimStatus, ImpactLevel, RunResult, has_fenced_code};
+use crate::domain::{AnswerStatus, ClaimStatus, ImpactLevel, RunResult};
 
 pub fn render_answer(result: &RunResult) -> String {
     let answer = &result.answer;
@@ -64,21 +65,15 @@ pub fn render_answer(result: &RunResult) -> String {
     output
 }
 
-/// Default human output: the conclusion, one trust-summary line and only the
-/// high-risk details that change a decision. Full fields and the route trace
-/// require `--details`.
+/// Default human output: the complete conclusion, one trust-summary line and
+/// only the high-risk details that change a decision. Full fields and the
+/// route trace require `--details`.
 pub fn render_answer_default(result: &RunResult) -> String {
     let answer = &result.answer;
-    let summary = answer.brief().summary;
-    let summary = if summary.is_empty() || has_fenced_code(&answer.conclusion) {
-        &answer.conclusion
-    } else {
-        &summary
-    };
     let mut output = format!(
         "状态：{}\n结论：{}\n",
         answer_status_label(answer.status),
-        summary
+        answer.conclusion
     );
     output.push_str(&format!(
         "信任摘要：我的判断 {} · 依据 {} · 假设 {} · 还没确定 {} · 改判 {}\n",
@@ -96,6 +91,26 @@ pub fn render_answer_default(result: &RunResult) -> String {
         .iter()
         .any(|unknown| unknown.impact == ImpactLevel::High);
     if high_risk {
+        if !answer.assumptions.is_empty() {
+            output.push_str("前提：\n");
+            for assumption in answer.assumptions.iter().take(4) {
+                output.push_str(&format!(
+                    "- [影响{}] {}\n",
+                    answer_impact_label(assumption.impact),
+                    assumption.description
+                ));
+            }
+        }
+        if !answer.unknowns.is_empty() {
+            output.push_str("还没确定：\n");
+            for unknown in answer.unknowns.iter().take(4) {
+                output.push_str(&format!(
+                    "- [影响{}] {}\n",
+                    answer_impact_label(unknown.impact),
+                    unknown.description
+                ));
+            }
+        }
         let evidence = answer.evidence.iter().take(3).collect::<Vec<_>>();
         if !evidence.is_empty() {
             output.push_str("依据：\n");
@@ -151,8 +166,8 @@ pub fn claim_status_label(status: ClaimStatus) -> &'static str {
 mod tests {
     use super::*;
     use crate::domain::{
-        AgentAnswer, Claim, Evidence, FlipCondition, ImpactLevel, RunResult, StopReason,
-        UnknownItem,
+        AgentAnswer, AssumptionItem, Claim, Evidence, FlipCondition, ImpactLevel, RunResult,
+        StopReason, UnknownItem,
     };
     use std::path::PathBuf;
     use uuid::Uuid;
@@ -214,6 +229,22 @@ mod tests {
     }
 
     #[test]
+    fn default_shows_the_full_conclusion_without_truncation() {
+        let mut result = run(
+            AnswerStatus::Completed,
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        );
+        let conclusion = format!("## 结论\n\n{}", "这是完整回答。".repeat(80));
+        result.answer.conclusion = conclusion.clone();
+        let concise = render_answer_default(&result);
+        assert!(concise.contains(&conclusion));
+        assert!(!concise.contains('…'));
+    }
+
+    #[test]
     fn high_risk_default_inlines_evidence_and_flips() {
         let result = run(
             AnswerStatus::NeedsEvidence,
@@ -239,8 +270,28 @@ mod tests {
             }],
         );
         let concise = render_answer_default(&result);
+        assert!(concise.contains("还没确定："));
         assert!(concise.contains("依据："));
         assert!(concise.contains("什么情况会改变结论："));
+    }
+
+    #[test]
+    fn high_risk_default_inlines_assumptions() {
+        let mut result = run(
+            AnswerStatus::Conditional,
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        );
+        result.answer.assumptions.push(AssumptionItem {
+            description: "团队没有 Rust 值班人".into(),
+            impact: ImpactLevel::Medium,
+            verification_method: None,
+        });
+        let concise = render_answer_default(&result);
+        assert!(concise.contains("前提："));
+        assert!(concise.contains("[影响中] 团队没有 Rust 值班人"));
     }
 
     #[test]

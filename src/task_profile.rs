@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::domain::TaskRequest;
+use crate::domain::{RunBudget, TaskRequest};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -61,7 +61,7 @@ impl TaskProfileDecision {
 
     /// Stable prefix guidance. It is injected once at run start so prompt
     /// caching is not invalidated mid-run.
-    pub fn guidance(&self) -> String {
+    pub fn guidance(&self, budget: &RunBudget) -> String {
         let profile = self.profile.as_str();
         let action = match self.profile {
             TaskProfile::Fast => {
@@ -74,9 +74,27 @@ impl TaskProfileDecision {
                 "This is a complex or high-risk task. Plan before acting, keep decisions and evidence in the working notes, verify each artifact, and re-plan after a failed tool or test. Do not stop early without a concrete blocker. Maintain a short NOTES.md in the workspace with the goal, constraints, decisions, artifact paths/SHA, failed attempts, open questions and next step; update it at phase boundaries and re-read it after compaction."
             }
         };
+        let step_limit = if budget.max_steps == 0 {
+            "no step limit".to_string()
+        } else {
+            format!("{} steps", budget.max_steps)
+        };
+        let tool_limit = if budget.max_tool_calls == 0 {
+            "no tool-call limit".to_string()
+        } else {
+            format!("{} tool calls", budget.max_tool_calls)
+        };
+        let timeout = if budget.timeout_ms == 0 {
+            "no run timeout".to_string()
+        } else {
+            format!("{}s", budget.timeout_ms / 1000)
+        };
         format!(
-            "TASK PROFILE: {profile} (confidence {}).\n{action}\nBudget: about {} steps / {} tokens (guidance, not a hard stop).",
-            self.confidence, self.recommended_max_steps, self.recommended_context_tokens
+            "TASK PROFILE: {profile} (confidence {}).\n{action}\nHard budget: {step_limit}, {tool_limit}, {timeout} timeout, {} context tokens. Profile recommendation: about {} steps / {} context tokens. Plan within the hard budget; when it is exhausted, answer from what you have instead of starting new work.",
+            self.confidence,
+            budget.max_context_tokens,
+            self.recommended_max_steps,
+            self.recommended_context_tokens
         )
     }
 }
@@ -277,10 +295,25 @@ mod tests {
     #[test]
     fn deep_guidance_names_notes_pointers_and_compaction() {
         let decision = classify(&request("Refactor the authentication module"));
-        let guidance = decision.guidance();
+        let guidance = decision.guidance(&RunBudget::default());
         assert!(guidance.contains("NOTES.md"));
         assert!(guidance.contains("SHA"));
         assert!(guidance.contains("compaction"));
+    }
+
+    #[test]
+    fn guidance_states_the_actual_hard_budget() {
+        let decision = classify(&request("Refactor the authentication module"));
+        let budget = RunBudget {
+            max_steps: 6,
+            max_tool_calls: 8,
+            timeout_ms: 180_000,
+            ..RunBudget::default()
+        };
+        let guidance = decision.guidance(&budget);
+        assert!(guidance.contains("Hard budget: 6 steps, 8 tool calls, 180s timeout"));
+        assert!(guidance.contains("Profile recommendation: about 80 steps"));
+        assert!(guidance.contains("answer from what you have"));
     }
 
     #[test]

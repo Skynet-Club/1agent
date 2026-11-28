@@ -216,6 +216,22 @@ enum GateFailure {
     },
 }
 
+fn is_terminal_session_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "terminal_create" | "terminal_output" | "terminal_destroy"
+    )
+}
+
+/// A terminal session tool never changes a deliverable, even though the
+/// terminal adapter declares write capability. A gate batched with
+/// `terminal_destroy` must still see the prior write's evidence.
+fn batch_has_write(calls: &[ToolCall], tools: &ToolRegistry) -> bool {
+    calls
+        .iter()
+        .any(|call| !is_terminal_session_tool(&call.name) && tools.requires_write(&call.name))
+}
+
 impl CompletionGate {
     fn new(design_task: bool) -> Self {
         Self {
@@ -260,11 +276,9 @@ impl CompletionGate {
         // Terminal sessions and output reads do not modify a deliverable.
         // A shell command only counts as a write when the terminal tool could
         // not prove it was read-only; unknown commands keep the old gate.
-        if matches!(
-            call.name.as_str(),
-            "terminal_create" | "terminal_output" | "terminal_destroy"
-        ) || (call.name == "terminal_exec"
-            && observation.metadata.get("write").map(String::as_str) == Some("false"))
+        if is_terminal_session_tool(&call.name)
+            || (call.name == "terminal_exec"
+                && observation.metadata.get("write").map(String::as_str) == Some("false"))
         {
             return;
         }
@@ -3606,7 +3620,7 @@ impl AgentRuntime {
                 )));
             }
             if !fast_chat && !fast_mode {
-                initial_messages.push(ModelMessage::system(task_profile.guidance()));
+                initial_messages.push(ModelMessage::system(task_profile.guidance(&request.budget)));
                 if let Some(manifest) = environment_manifest(&request) {
                     initial_messages.push(ModelMessage::system(manifest));
                 }
@@ -4897,9 +4911,7 @@ impl AgentRuntime {
                     tool_calls = tool_calls.saturating_add(calls.len());
                     // A gate in the same model turn cannot have seen this
                     // turn's write output, even if it runs in a later group.
-                    let turn_has_write = calls
-                        .iter()
-                        .any(|call| self.tools.requires_write(&call.name));
+                    let turn_has_write = batch_has_write(&calls, &self.tools);
                     messages.push(ModelMessage::assistant("", requested_calls));
                     for (call, observation) in &skipped_observations {
                         messages.push(ModelMessage::tool(
@@ -5176,9 +5188,19 @@ impl AgentRuntime {
             }
         }
 
-        let mut answer = if completion_gate.accepted_receipt.is_some()
-            || !completion_gate.verified_artifacts.is_empty()
-        {
+        let has_completion_evidence = completion_gate.accepted_receipt.is_some()
+            || !completion_gate.verified_artifacts.is_empty();
+        let can_answer_at_budget = !fast_chat
+            && (has_completion_evidence
+                || matches!(
+                    mode,
+                    CognitiveMode::DirectAnswer
+                        | CognitiveMode::DecisionAnalysis
+                        | CognitiveMode::EvidenceResearch
+                        | CognitiveMode::Diagnosis
+                        | CognitiveMode::Escalate
+                ));
+        let mut answer = if can_answer_at_budget {
             if let Some((_last_request, provider_id, model)) = last_turn {
                 // The budget answer must see the most recent tool results
                 // (for example an accepted receipt) rather than the request
@@ -5213,6 +5235,9 @@ impl AgentRuntime {
         } else {
             budget_answer("step budget exhausted")
         };
+        if !has_completion_evidence && answer.status == AnswerStatus::Completed {
+            answer = budget_limited_answer(answer, "step budget exhausted");
+        }
         if completion_gate.accepted_receipt.is_some()
             && answer.status == AnswerStatus::NeedsEvidence
         {
@@ -5560,6 +5585,44 @@ fn budget_answer(reason: &str) -> crate::domain::AgentAnswer {
         }],
         action_receipts: Vec::new(),
     }
+}
+
+/// Keep the model's budget-time answer but mark it as needing evidence. The
+/// content is still useful; a step-budget stop must not claim completion
+/// without an accepted receipt or a verified artifact.
+fn budget_limited_answer(mut answer: AgentAnswer, reason: &str) -> AgentAnswer {
+    answer.status = AnswerStatus::NeedsEvidence;
+    if !answer.conclusion.contains(reason) {
+        answer.conclusion.push_str(&format!(
+            "\n\n[预算] {reason}；以上内容基于已有观测，未完成的外部验证仍需补做。"
+        ));
+    }
+    if !answer
+        .unknowns
+        .iter()
+        .any(|unknown| unknown.id == "budget-verification")
+    {
+        answer.unknowns.push(UnknownItem {
+            id: "budget-verification".into(),
+            description: "预算耗尽，任务未在本次运行内完成验证".into(),
+            impact: ImpactLevel::High,
+            why_it_matters: Some("预算停止时不能把部分工作报告为成功".into()),
+            reduction_method: Some("提高预算或缩小任务范围后重新运行".into()),
+        });
+    }
+    if !answer.flip_conditions.iter().any(|condition| {
+        condition
+            .target_ids
+            .iter()
+            .any(|id| id == "budget-verification")
+    }) {
+        answer.flip_conditions.push(FlipCondition {
+            if_observed: "在更高预算下完成验证".into(),
+            then: "应重新评估本次回答".into(),
+            target_ids: vec!["budget-verification".into()],
+        });
+    }
+    answer
 }
 
 /// An accepted delivery whose final narrative was lost (budget or repair
@@ -8820,6 +8883,55 @@ mod tests {
         }
     }
 
+    struct TerminalDestroyProbe;
+
+    #[async_trait]
+    impl crate::tools::AgentTool for TerminalDestroyProbe {
+        fn spec(&self) -> ToolSpec {
+            ToolSpec {
+                name: "terminal_destroy".into(),
+                description: "terminal session probe".into(),
+                parameters: serde_json::json!({"type": "object"}),
+            }
+        }
+
+        fn risk(&self) -> RiskLevel {
+            RiskLevel::Low
+        }
+
+        fn requires_write(&self) -> bool {
+            true
+        }
+
+        async fn execute(
+            &self,
+            _arguments: serde_json::Value,
+            _permissions: &PermissionSet,
+            _cancellation: &CancellationToken,
+        ) -> Result<crate::tools::ToolOutcome, crate::tools::ToolError> {
+            unreachable!("probe tool never executes")
+        }
+    }
+
+    #[test]
+    fn terminal_session_tools_do_not_mark_a_batch_as_write() {
+        let mut registry = ToolRegistry::default();
+        registry.register(Arc::new(SideEffectTool));
+        registry.register(Arc::new(TerminalDestroyProbe));
+        let destroy = ToolCall {
+            id: "call-1".into(),
+            name: "terminal_destroy".into(),
+            arguments: serde_json::json!({}),
+        };
+        let write = ToolCall {
+            id: "call-2".into(),
+            name: "write_one".into(),
+            arguments: serde_json::json!({}),
+        };
+        assert!(!batch_has_write(std::slice::from_ref(&destroy), &registry));
+        assert!(batch_has_write(&[write], &registry));
+    }
+
     #[test]
     fn read_only_terminal_exec_is_not_a_completion_side_effect() {
         let mut registry = ToolRegistry::default();
@@ -12032,6 +12144,59 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn answer_at_budget_runs_for_direct_answer_without_a_receipt() {
+        let workspace = tempfile::tempdir().unwrap();
+        let note = workspace.path().join("note.txt");
+        std::fs::write(&note, "hello").unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![
+                ModelTurn::ToolCalls {
+                    calls: vec![ToolCall {
+                        id: "read-1".into(),
+                        name: "read_file".into(),
+                        arguments: serde_json::json!({"path": note}),
+                    }],
+                },
+                ModelTurn::Final {
+                    answer: completed_answer("answer from observation"),
+                },
+            ],
+            requests.clone(),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry())
+            .with_tool_query("read");
+        let mut request =
+            TaskRequest::from_objective("观察 note.txt 并回答", workspace.path().into());
+        request.budget.max_steps = 1;
+        let result = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+
+        assert!(
+            result
+                .answer
+                .conclusion
+                .starts_with("answer from observation")
+        );
+        assert_eq!(
+            result.answer.status,
+            AnswerStatus::NeedsEvidence,
+            "conclusion: {}",
+            result.answer.conclusion
+        );
+        assert!(result.answer.conclusion.contains("step budget"));
+        let requests = requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert!(requests[1].tools.is_empty());
+    }
+
+    #[tokio::test]
     async fn mixed_budget_batch_runs_only_the_acceptance_gate() {
         let workspace = tempfile::tempdir().unwrap();
         let target = workspace.path().join("out.txt");
@@ -13311,7 +13476,7 @@ mod tests {
             assert!(!system.contains("For a page or UI deliverable"));
             assert!(!system.contains("Before a non-trivial build"));
             assert!(!system.contains("The request may be a follow-up"));
-            assert!(!system.contains("Conclusion contract for DirectAnswer"));
+            assert!(!system.contains("Answer contract (readability first)"));
         }
 
         let mut page =
