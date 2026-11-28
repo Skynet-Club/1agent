@@ -102,6 +102,20 @@ calls, 180s timeout, 1000000 context tokens`. The default 6-step run is 4,132
 chars with the same structure. In both cases the user gets a usable answer
 instead of a bare budget error.
 
+### Budget ladder — `checksum-file` (N=3)
+
+| max_steps | passed | pass^3 |
+|---|---|---|
+| 4 | 3/3 | 100% |
+| 6 | 3/3 | 100% |
+| 8 | 3/3 | 100% |
+| 12 | 3/3 | 100% |
+
+Four steps were already enough for this small delivery. Raising the 6-step
+default would add cost without improving this case. Recommendation: keep the
+6-step / 8-tool-call default, use `--max-steps` for deeper tasks, and measure a
+harder multi-file ladder before applying tiered defaults.
+
 ## Structure scorecard
 
 `scripts/answer_structure.py` measures structure instead of word count. It
@@ -163,8 +177,9 @@ explanation), but every section is labelled and each example is a code block.
   flake is fixed, but a runtime repair retry remains a useful guard.
 - Budget defaults are still 6 steps / 8 tool calls. The fix makes the prompt
   truthful and adds a final-answer reserve; it does **not** apply tiered
-  Fast/Standard/Deep defaults. Tiered defaults are a policy decision that
-  should be measured separately.
+  Fast/Standard/Deep defaults. The checksum ladder shows 4 steps is already
+  enough for a small delivery, so raising defaults without a harder multi-file
+  ladder would add cost without evidence of benefit.
 
 ## Rollback
 
