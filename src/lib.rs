@@ -8,6 +8,7 @@ pub mod agent_card;
 pub mod alarm_budget;
 pub mod alerts;
 pub mod annotation;
+pub mod answer_plan;
 pub mod answer_quality;
 pub mod answer_render;
 pub mod approval;

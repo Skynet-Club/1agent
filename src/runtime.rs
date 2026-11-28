@@ -39,7 +39,7 @@ use crate::router::{
     RouteRequest, Router,
 };
 use crate::task_graph::MandateStrength;
-use crate::task_profile::{TaskProfile, TaskProfileDecision};
+use crate::task_profile::TaskProfile;
 use crate::tool_approval::{ToolApprovalCard, ToolApprovalError, ToolApprovalStore};
 use crate::tools::{ToolCapability, ToolRegistry};
 use crate::verification::VerificationOutcome;
@@ -2989,11 +2989,6 @@ impl AgentRuntime {
                 source,
             })?;
         let mut model_request_log = ModelRequestLog::default();
-        let mode = resume
-            .as_ref()
-            .map(|prefix| prefix.checkpoint.mode)
-            .or(requested_mode)
-            .unwrap_or_else(|| crate::domain::infer_mode(&request));
         let fast_chat = fast_chat && resume.is_none();
         let workspace = request
             .permissions
@@ -3010,24 +3005,24 @@ impl AgentRuntime {
         } else {
             WorkLedger::default()
         };
-        let mode_decision = if resume.is_some() {
-            InteractionModeDecision::act("resume")
-        } else if fast_chat {
-            InteractionModeDecision {
-                mode: InteractionMode::Answer,
-                confidence: 100,
-                reasons: vec!["fast chat direct answer".into()],
-            }
-        } else {
-            crate::interaction_mode::classify(&request, &work_ledger)
-        };
-        let interaction_mode = mode_decision.mode;
-        if interaction_mode == InteractionMode::Answer {
-            request.budget.max_tool_calls = match request.budget.max_tool_calls {
-                0 => 2,
-                value => value.min(2),
-            };
+        let crate::answer_plan::AnswerPlan {
+            mode,
+            interaction: mode_decision,
+            fast_chat,
+            profile: task_profile,
+            voice_form,
+            tool_call_cap,
+        } = crate::answer_plan::AnswerPlan::new(
+            &request,
+            &work_ledger,
+            resume.as_ref().map(|prefix| prefix.checkpoint.mode),
+            requested_mode,
+            fast_chat,
+        );
+        if let Some(max_tool_calls) = tool_call_cap {
+            request.budget.max_tool_calls = max_tool_calls;
         }
+        let interaction_mode = mode_decision.mode;
         // An exact repeat of a completed Act task with unchanged artifacts
         // asks before redoing the work. Starting a new version or changing
         // the artifact requires a different objective or an explicit reply.
@@ -3098,12 +3093,6 @@ impl AgentRuntime {
                 })
                 .collect(),
         });
-        let fast_chat = fast_chat && interaction_mode != InteractionMode::Act;
-        let task_profile = if fast_chat {
-            TaskProfileDecision::direct_chat()
-        } else {
-            crate::task_profile::classify(&request)
-        };
         // A session with prior turns is a continuation. Only a new session
         // compiles a capability contract; start a new session for a new task.
         let continuation = !session_context.is_empty();
@@ -3531,11 +3520,7 @@ impl AgentRuntime {
             )
         } else {
             let system_prompt = if fast_chat {
-                crate::voice::with_voice_form(
-                    chat_system_prompt(),
-                    self.voice_mode,
-                    crate::voice::VoiceForm::for_task(mode),
-                )
+                crate::voice::with_voice_form(chat_system_prompt(), self.voice_mode, voice_form)
             } else if fast_mode {
                 fast_act_system_prompt().to_string()
             } else {
@@ -3557,11 +3542,7 @@ impl AgentRuntime {
                     followup: !session_context.is_empty() || memory_facts,
                     answer_style: interaction_mode != InteractionMode::Act,
                 };
-                agent_system_prompt_for_run(
-                    self.voice_mode,
-                    crate::voice::VoiceForm::for_task(mode),
-                    deltas,
-                )
+                agent_system_prompt_for_run(self.voice_mode, voice_form, deltas)
             };
             let mut initial_messages = vec![ModelMessage::system(system_prompt)];
             if !fast_mode && !request.known_facts.is_empty() {
