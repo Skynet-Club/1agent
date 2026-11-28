@@ -5036,7 +5036,21 @@ impl AgentRuntime {
                             ]
                         };
                         let mut audit_repair = None;
-                        for (call, observation) in group.iter().zip(observations) {
+                        for (call, mut observation) in group.iter().zip(observations) {
+                            // A gate in the same model turn cannot have seen the
+                            // write result. Return a retry instead of letting the
+                            // model believe an accepted receipt was recorded.
+                            if call.name == "acceptance_gate" && turn_has_write {
+                                observation = ToolObservation {
+                                    call_id: observation.call_id,
+                                    tool: observation.tool,
+                                    status: ToolStatus::InvalidArguments,
+                                    summary: "acceptance_gate must run after the write result; call it again in a new turn".into(),
+                                    content: String::new(),
+                                    error_code: Some("retry_after_write".into()),
+                                    metadata: BTreeMap::new(),
+                                };
+                            }
                             match observation.status {
                                 ToolStatus::Ok => tool_ok += 1,
                                 ToolStatus::PermissionDenied => tool_denied += 1,
@@ -12194,6 +12208,55 @@ mod tests {
         let requests = requests.lock().unwrap();
         assert_eq!(requests.len(), 2);
         assert!(requests[1].tools.is_empty());
+    }
+
+    #[tokio::test]
+    async fn batched_gate_with_write_is_retried_and_then_accepted() {
+        let workspace = tempfile::tempdir().unwrap();
+        let target = workspace.path().join("out.txt");
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![
+                ModelTurn::ToolCalls {
+                    calls: vec![
+                        write_call("write-1", &target, "hello"),
+                        ToolCall {
+                            id: "gate-1".into(),
+                            name: "acceptance_gate".into(),
+                            arguments: accepted_gate_arguments(&target),
+                        },
+                    ],
+                },
+                ModelTurn::ToolCalls {
+                    calls: vec![ToolCall {
+                        id: "gate-2".into(),
+                        name: "acceptance_gate".into(),
+                        arguments: accepted_gate_arguments(&target),
+                    }],
+                },
+                ModelTurn::Final {
+                    answer: completed_answer("wrote and accepted out.txt"),
+                },
+            ],
+            requests.clone(),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry());
+        let mut request =
+            TaskRequest::from_objective("write out.txt and accept", workspace.path().into());
+        request.permissions.allow_write = true;
+        let result = runtime
+            .run(request, CancellationToken::new())
+            .await
+            .unwrap();
+
+        assert_eq!(result.answer.status, AnswerStatus::Completed);
+        let events = read_events(&result.journal_path).unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.event,
+            JournalEventKind::ToolObserved { observation }
+                if observation.tool == "acceptance_gate"
+                    && observation.error_code.as_deref() == Some("retry_after_write")
+        )));
     }
 
     #[tokio::test]
