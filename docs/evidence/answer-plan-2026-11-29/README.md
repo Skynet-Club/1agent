@@ -25,11 +25,12 @@ Behavior mapping:
 - real-tasks-v1 eval, N=1, `deepseek-flash` via `127.0.0.1:8787`:
   8/8 passed, 0 hard-gate failures, rubric 18/18, decision completeness
   10,000 bps
+- follow-up N=3 eval: 24/24 attempts passed, pass^k 10,000 bps
+  (`../answer-plan-n3-2026-11-29/README.md`)
 - release binary sha256:
   `3ec673448b67ee777825e1b8b560989d2a374889ebaebeab7c5dd939b0299613`
 
 ## Limits
 
-- The eval is N=1, not N=3.
 - This wrapper centralizes the decisions but does not yet delete the duplicate
   classifiers. Removing those is the next slice.
