@@ -1,8 +1,8 @@
 use first_principles_agent::{
     CommitmentStatus, DataClass, DelegationMode, DelegationProfile, DelegationStore, DoctorStatus,
-    EvolutionKind, EvolutionProposalDraft, EvolutionStatus, EvolutionStore, GoalStatus, GoalStore,
-    MemoryKind, MemoryLayer, MemoryRecord, MemoryScope, MemoryService, MemorySource,
-    MemorySourceKind, MemoryTaint, RiskLevel, TaskGraphService, build_context_graph, runtime_home,
+    GoalStatus, GoalStore, MemoryKind, MemoryLayer, MemoryRecord, MemoryScope, MemoryService,
+    MemorySource, MemorySourceKind, MemoryTaint, RiskLevel, TaskGraphService, build_context_graph,
+    runtime_home,
 };
 
 fn record() -> MemoryRecord {
@@ -31,20 +31,8 @@ fn delegation_profile() -> DelegationProfile {
     }
 }
 
-fn evolution_draft() -> EvolutionProposalDraft {
-    EvolutionProposalDraft {
-        proposal_id: "proposal-1".into(),
-        proposer: "owner-1".into(),
-        kind: EvolutionKind::SkillDraft,
-        summary: "tighten release checklist".into(),
-        evidence: vec!["skill-eval:42".into()],
-        rollback_plan: "revert to previous skill version".into(),
-        risk: RiskLevel::Low,
-    }
-}
-
 #[test]
-fn goals_memory_delegation_and_evolution_survive_restart() {
+fn goals_memory_delegation_and_context_graph_survive_restart() {
     let workspace = tempfile::tempdir().unwrap();
     let home = workspace.path().join("home");
     runtime_home::init(&home, 1).unwrap();
@@ -73,13 +61,6 @@ fn goals_memory_delegation_and_evolution_survive_restart() {
             .with_registry_mut(|registry| registry.register(delegation_profile()))
             .unwrap();
     }
-    {
-        let mut evolution = EvolutionStore::open(home.join("evolution.json")).unwrap();
-        evolution
-            .with_registry_mut(|registry| registry.propose(evolution_draft(), 10))
-            .unwrap();
-    }
-
     // Reopen every store as a fresh process would.
     let memory = MemoryService::open(
         home.join("memory-journal.jsonl"),
@@ -109,12 +90,6 @@ fn goals_memory_delegation_and_evolution_survive_restart() {
             .registry()
             .profile("owner-1", "repo:1-agent")
             .is_some()
-    );
-
-    let evolution = EvolutionStore::open(home.join("evolution.json")).unwrap();
-    assert_eq!(
-        evolution.registry().proposal("proposal-1").unwrap().status,
-        EvolutionStatus::Proposed
     );
 
     let tasks = TaskGraphService::open(home.join("task-graph.jsonl")).unwrap();

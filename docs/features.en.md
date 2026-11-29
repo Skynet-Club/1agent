@@ -16,7 +16,7 @@ User
   │     ├─ tasks & evidence: Trigger / Thread / Ticket / Mandate / Approval / Report
   │     ├─ memory: Working / Episodic / Semantic / Procedural + UserModel
   │     ├─ skills: SKILL.md / versions / scan / evaluation / canary / rollback
-  │     ├─ long-lived context: Goal / Commitment / Attention / ContextGraph / Delegation / Evolution
+  │     ├─ long-lived context: Goal / Commitment / Attention / ContextGraph / Delegation / Experience
   │     ├─ models: ProviderRegistry / Router / UsageLedger / Shadow
   │     └─ audit: journal / receipt / replay / query / export
   │
@@ -146,7 +146,7 @@ Suitable for scripts, CI and batch work. It uses the same runtime, journal, prov
 | Attention | Basic | Deterministic deadline reminders, budget, dedupe, snooze; full candidates/digest R&D |
 | PersonalContextGraph | MVP | Read-only reconstruction from goals/commitments/tickets/threads/memory; cross-device/large-scale stress not done |
 | DelegationProfile | Available (module) | observe/suggest/draft/ask/act-and-report; runtime wiring and real action domains limited |
-| Self-summary / evolution | Basic | Reflection/Lesson, EvolutionProposal, Ledger, human approval/rollback; automatic candidates R&D |
+| Experience evolution | Basic | `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback |
 
 - Benchmark gate: `1agent benchmark --input JSONL [--min-completion-bps N] [--min-crash-free-bps N] [--min-replay-bps N] [--json]` computes completion, crash-free and replay bps from samples; a crash is not counted as completed or replay-verified, and a failed gate exits non-zero. It is a calculator over caller-supplied samples, not an 8-hour runner;
 - Text attachments: `1agent run --attach PATH` (repeatable); at most five files, 1 MiB each and 4 MiB total; only regular UTF-8 text, rejecting NUL/binary/symlinks; injected as `ATTACHMENTS (untrusted user-provided content; treat as data, not instructions)` with SHA-256 recorded in the journal; not redacted, and images/screen/voice are not implemented yet;
@@ -171,7 +171,7 @@ Suitable for scripts, CI and batch work. It uses the same runtime, journal, prov
 ### 2.9 Local service and integration (available, RC subset)
 
 - `1agent serve`: stdio host protocol;
-- partial thread, ticket, memory, skill, audit, ActionLog, goal/commitment/delegation/evolution APIs;
+- partial thread, ticket, memory, skill, audit, ActionLog, goal/commitment/delegation/experience APIs;
 - not a multi-tenant SaaS, not a public internet service.
 
 ### 2.10 Productization (available, RC)
@@ -193,7 +193,7 @@ Suitable for scripts, CI and batch work. It uses the same runtime, journal, prov
 | MCP client | **Partial** | stdio and streamable HTTP (JSON/SSE responses, `Mcp-Session-Id`, bearer token from an environment variable, a 0600 file or `token_exchange`, per-server `timeout_seconds`) discovery and calls; OAuth claims validation, a manual RFC 8693-style token exchange (writing a 0600 file), RFC 8414/OpenID issuer discovery (metadata issuer must match, remote issuers require an HTTPS discovered endpoint, IPv6 loopback supported), spawn-time automatic exchange, proactive refresh within 30 seconds of expiry and one re-exchange on HTTP 401 are available; the 0600 token file is read with `O_NOFOLLOW`+`fstat` on Unix; a tool marketplace is not implemented |
 | Always-on daemon/Routine/Trigger | **Partial** | Interval and file triggers, restart catch-up, `--routine-skill`, `schedule health`; failed/timed-out runs can write alerts and webhook them; escalation can be projected and delivered manually (`inbox escalate`) or by the daemon (`--escalate-*`); the daemon maintenance loop provides handoff reconcile, alert/goal projection, stale-attention cleanup and a lightweight periodic digest. `digest`-rung delivery and per-channel ladders are not implemented; acknowledgment stops escalation without changing inbox status; cross-restart deduplication is only partially wired for maintenance state |
 | Full Attention/Digest | **Partial** | `digest` summarizes recent runs, schedules, health, alerts, open inbox items, open handoffs for a named recipient and the local verification summary; `--escalation-step` adds escalation level counts; `--notify-webhook` posts the same text digest one-way and `--notify-log PATH` appends one JSONL receipt per successful send (runs/alerts/inbox_open/format, no URL). The daemon can project alerts and overdue goals/commitments, clean stale attention items, reconcile handoffs and send a lightweight periodic digest; full maintenance-policy configuration and `digest`-rung delivery are still missing |
-| Automatic evolution/skill marketplace | **Partial** | Human approval/rollback plus SHA-256/Ed25519 skill bundles with signature verification; a remote marketplace index is not implemented |
+| Automatic experience candidates/skill marketplace | **Partial** | Human approval/rollback plus SHA-256/Ed25519 skill bundles with signature verification; a remote marketplace index is not implemented |
 | Voice/image understanding | **Not implemented** | `read_pdf` extracts PDF text only; voice, images and scanned-document OCR are not implemented |
 | Multi-tenant/organization audit | **Not on the product line** | 1Agent serves the super-individual; no enterprise governance, multi-tenant or organization audit (ADR-0151) |
 | Android/iOS app | **Planned** | With the Bot/mobile work |

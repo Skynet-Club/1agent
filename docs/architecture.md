@@ -159,7 +159,7 @@ encrypts the master key and KEK ledger under a separate 0600 recovery key;
 The task-graph, memory, skill, goal and action stores take a sibling `flock`
 around tail repair/replay and append, and reject a stale writer by byte length.
 Memory payload/key operations take `<memory.key>.lock` and reload the keyring
-under it; delegation/evolution snapshots use a lock plus SHA-256 version check.
+under it; delegation snapshots use a lock plus SHA-256 version check.
 Long-lived services reload after a conflict and surface a retryable error. There
 is no cross-process index or automatic merge. Provider health alerts can be
 posted to an HTTPS webhook from `run`/`serve`. See ADR-0024 for the home/export
@@ -495,7 +495,7 @@ Rejected outcomes; Verified outcomes are not surfaced.
   and master-key rotation (`memory rotate-master-key`) adds a new master, rewraps the KEK
   ledger, then removes old masters. It refuses to run while schema-1 payloads exist.
 
-## Agent intent, attention and evolution
+## Agent intent, attention and experience
 
 - `GoalGraph`/`GoalStore`: append-only, hash-chained Goal/Commitment events with JSONL
   replay; commitments can reference a Ticket but do not grant execution authority.
@@ -524,8 +524,11 @@ Rejected outcomes; Verified outcomes are not surfaced.
   Authority, live approval and reversibility; `act_silently` is not representable.
 - `build_context_graph`: rebuildable Goal/Commitment/Ticket/Thread/Memory view with
   explicit edges; hard-forgotten memory is absent and superseded memory is marked.
-- `EvolutionRegistry`: human-gated proposals for skills/routines/strategy only, with
-  hash-chained receipts; authority/policy/persona changes are not representable.
+- `ExperienceStore`: the single self-evolution path. Candidates (memory, skill,
+  route policy, strategy) are drafted, reviewed, verified against held-out
+  evidence, approved, activated, degraded or rolled back; drafts stay inert.
+  The `1agent experience` CLI and journal audit expose it; authority, policy and
+  persona changes are not representable.
 - `UserModel` is a derived view over scoped memory records (ADR-0035). Besides
   preferences and boundaries it exposes `autonomy.<domain>` (`observe` /
   `suggest` / `act` / `auto`, default `suggest`), `voice` / `voice_mode`

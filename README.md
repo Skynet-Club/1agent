@@ -40,7 +40,7 @@
 | **可掌控** | 本地 CLI/TUI 默认满血：文件写入、终端执行和网络开启；`--read-only` 关闭写入，`--no-network` 关闭网络；不可逆动作逐次确认；随时打断/接管 |
 | **本地优先** | 单一 runtime home（`$HOME/.1a`）；数据可导出、可恢复；不要求云账户 |
 | **Provider 中立** | 确定性 provider、OpenAI-compatible provider；模型可替换，路由可解释 |
-| **可恢复** | 记忆软/硬遗忘、技能回滚、进化回滚；变更能撤回 |
+| **可恢复** | 记忆软/硬遗忘、技能回滚、经验回滚；变更能撤回 |
 | **简单优先** | Occam 输出契约：先给结论，再展开必要说明；不堆砌无关分析 |
 | **一个声音** | Worker 不对用户说话；由 1Agent 统一组装最终答案 |
 
@@ -56,7 +56,7 @@
 - **本地记忆与用户模型**：四层记忆、scope/taint/TTL、加密 payload、软/硬遗忘；`UserModel` 2.0 记录偏好、边界、自治档位、声音模式和记忆同意（`1agent user-model` 可查看）。
 - **技能生命周期**：SKILL.md、版本、扫描、静态评测、运行时 canary、回滚。
 - **长期目标**：Goal/Commitment、确定性 Attention 基础、个人上下文视图、DelegationProfile。
-- **自我总结与进化**：Reflection/Lesson、EvolutionProposal、Ledger、人工审批与回滚。
+- **经验演化**：`experience` 候选（Memory/Skill/RoutePolicy/Strategy）→ 审核 → held-out 验证 → 批准 → 激活/降级/回滚。
 - **模型路由**：确定性 provider、OpenAI-compatible provider、成本/延迟账本、影子执行。
 - **可回看**：哈希链 journal、replay、receipt、查询与导出。
 - **执行底座**：接入 Skynet Workshop 后，可在受控 Session/沙箱中执行并验收 Artifact；终端工具依赖该底座。
