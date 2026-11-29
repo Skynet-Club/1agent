@@ -3,7 +3,7 @@ name = "first-principles-agent"
 version = "1.0.0-rc.13"
 default-run = "first-principles-agent"
 edition = "2024"
-description = "Evidence-accountable, provider-neutral decision agent"
+description = "Super-agent for the super-individual: one person sets the goal, the agent finishes the work"
 license = "MIT"
 
 [dependencies]

@@ -78,9 +78,7 @@ file: <路径>              → 文件必须存在
 | 基准运行器：重复执行 eval suite，输出完成率/crash-free/结构回放并经 benchmark 门禁；失败非零，进程崩溃不算样本；新增任务级 M1（tasks_total/tasks_passed/task_completion_bps）与 completed-run M5（completed_cases/completed_replay_ok/completed_replay_bps），M5 只统计 `Completed` 且要求 audit+replay；`--min-task-completion-bps`/`--min-completed-replay-bps` 独立设门 | cmd: cargo test --test benchmark_run_cli && cargo test --offline --lib eval:: | ✅ | 契约夹具+确定性 provider；真实 8h/M1 仍需 model_quality suite；旧 8h JSON 无任务级字段；回放为结构 replay，不是模型重跑 |
 | answer repair 无工具：repair 请求 tools 为空，high-impact assumption 必须降级，evidence.source 要求精确路径 | cmd: cargo test --offline --lib invalid_final_answer_is_repaired_once_and_revalidated && cargo test --offline --lib unparseable_provider_text_is_preserved_and_repaired | ✅ | 修复仍可能返回无效 JSON 并硬错误；prompt 不能保证真实模型遵守；未用真实 provider 重跑 |
 | 记忆召回解释：按 bot scope 返回命中分数/来源/taint/置信度/有效期；空 query 失败关闭；输出可能含解密内容 | cmd: cargo test --test memory_recall_cli | ✅ | 子串/词项打分非语义检索；无冲突分组；解密内容需防日志泄露 |
-| Trust Center 审计报告：调用方提供审计机构/范围/状态/起止/P0/P1/摘要；JSON/Markdown/转义 HTML；校验失败关闭；固定 audit.status 不变 | cmd: cargo test trust_center --lib && cargo test --test trust_center_cli | ✅ | 调用方提供、未独立验证；不改变 not_audited；P0/P1 不自证 |
 | Cascade 基准：多场景遏制模拟，汇总最大深度/影响面/最小遏制率，任一失败非零；非法行报行号 | cmd: cargo test cascade --lib && cargo test --test cascade_bench_cli | ✅ | 确定性图模拟；非实时故障注入/24h 多 Agent 验收 |
-| Python 只读 SDK：封装 health/agent-card/trust-center/surface；env/参数 token；4 MiB 上限；HTTP/JSON 错误抛 ClientError | cmd: cd sdk/python && python3 -m unittest discover -s . -p 'test_*.py' | ✅ | 无任务运行/流式/重试/async；不在 verify.sh 中；fake HTTP server 测试 |
 | 看板门禁指标：dashboard 增加 crash-free/recovery/replay/tool/audit/denied/TTFT 卡片；静态转义 HTML | cmd: cargo test dashboard --lib | ✅ | 读 journal 两次；M19–M23 不在；M1–M3 仍需 8h benchmark；TTFT 已有 3 个真实样本 |
 | 首 token 计时：`--stream` 首次尝试记录 provider/model/elapsed_ms；metrics 输出 TTFT p50/p95；非流式无样本 | cmd: cargo test --offline stream_sink_receives_deltas_before_the_final_answer -- --quiet && cargo test --offline journal_metrics_count_completion_tools_and_audit -- --quiet | ✅ | 真实样本 n=20（DeepSeek `deepseek-flash`，10 短 + 10 长，p50 1.50 s / p95 2.77 s）；单 provider、tools 关闭；每次重试单独计数；非统计充分 |
 | M14/M17 本地证据：`crash_free_bps` 为有终止 stop 的 run 比例；强制压缩 run 可 replay/audit 且 compacted_replay_bps=100% | cmd: cargo test compacted_run_replays_and_audits --lib && cargo test journal_metrics --lib | ✅ | M14 是代理；M17 为确定性压缩夹具，非真实 1M 上下文 |
@@ -106,7 +104,6 @@ file: <路径>              → 文件必须存在
 | Onboarding 写入 memory 并可经 user-model 回读；非法值失败关闭；可 seed goal/commitment；`--interactive` 读 stdin；`--check` 只读检查路径/provider 环境且不创建文件 | cmd: cargo test --test onboard_cli && cargo test --test cli_e2e onboard_check_reports_paths_and_provider_without_writing | ✅ | 脚本化访谈；自由追问/文档/日历导入未做；memory 与 goal 写入非原子 |
 | TUI `/inbox` 列出并可 resolve/snooze/reopen；解析与应用契约与 CLI 一致 | cmd: cargo test inbox --lib && cargo test tui_commands --lib | ✅ | 只操作 inbox store；不绕过 Authority/Policy/Approval |
 | Inbox reopen：open/snoozed → open（取消 snooze），终态项拒绝 | cmd: cargo test --test inbox_cli | ✅ | 不重开终态；不改其他字段 |
-| Agent Card 列出能力状态与限制（含 verification store/team handoff/inbox notify 多目标/inbox escalation/repair runbook+mark/org audit/MCP HTTP/chat bridge/daemon maintenance/trust center 事故披露/skill lifecycle/skill capture/voice forms）；unsupported/untested 不标为 verified；HTTP 公开只读提供 | cmd: cargo test agent_card --lib && cargo test --test agent_card_cli && cargo test http_surface --lib | ✅ | 签名可选；非 A2A registry-signed 卡 |
 | skill scan 预检 frontmatter/控制字符/密钥/指令覆盖；不注册不执行 | cmd: cargo test skill --lib && cargo test --test skill_scan_cli | ✅ | 启发式扫描，不是 malware sandbox；签名/权限另算 |
 | skill verify 与 import 共用 verify_bundle；校验 SHA/schema/签名/重复/manifest/扫描，不导入 | cmd: cargo test skill_bundle --lib && cargo test --test skill_verify_cli | ✅ | 证明完整性，不证明运行安全 |
 | CUA 策略：untrusted high-risk deny；untrusted require_approval；planner 不看 untrusted；未规划 branch deny；`CuaPlan` 未冻结不授权、冻结后拒绝 replan；红队夹具覆盖屏幕注入改收款人/分支劫持 | cmd: cargo test cua --lib && cargo test --test cua_check_cli | ✅ | 仅策略，无浏览器执行/截图 |
@@ -115,11 +112,9 @@ file: <路径>              → 文件必须存在
 | OTel 投影生成 invoke_agent/chat/execute_tool spans，带 gen_ai 属性且确定性 | cmd: cargo test otel --lib && cargo test --test otel_cli | ✅ | JSON 投影，非完整 OTel SDK/exporter |
 | OTel OTLP/HTTP JSON 导出：resourceSpans/scopeSpans、hex trace/span id、kind/status/attributes；HTTPS/loopback、不跟随重定向、非 2xx 失败、token 仅环境变量 | cmd: cargo test --test otel_export_cli | ✅ | loopback collector；非 gRPC/SDK/批量重试；属性统一 stringValue；跨平台未测 |
 | Chat 适配契约：消息→TaskRequest；回复先结论+信任摘要+needs_approval+inbox_open，不泄露 schema；文件桥 task/reply/ingest spool（同 stem/同内容 SHA-256 跳过、可选 lock） | cmd: cargo test chat --lib && cargo test chat_bridge --lib && cargo test --test chat_bridge_cli | ✅ | 文件式适配器，非 Slack/Telegram/微信连接；状态上限 10k；崩溃残留锁需人工清理 |
-| 团队角色策略：owner/approver/member/viewer × read/write/approve/manage + scope；未知 actor/越权/未授权拒绝；可选写入组织审计链 | cmd: cargo test team --lib && cargo test --test team_check_cli | ✅ | 策略模块，非 IdP；审计 append 与判定非原子 |
-| Agent Card Ed25519 签名与信任公钥验签；私钥可写 0600 文件并从文件签名；篡改/错钥/未签名拒绝 | cmd: cargo test agent_card --lib && cargo test --test agent_card_cli && cargo test --test card_trust_cli | ✅ | 本地签名，非 A2A registry 发现/签名条目；`--sign-key` 仍会进 argv |
 | 持久幂等记录：key+fingerprint→response append-only JSONL，sync 后确认，跨重启重放；冲突/半条记录处理 | cmd: cargo test idempotency --lib && cargo test --test idempotency_cli | ✅ | 去重原语；未接入所有外部写 |
 | 带外 watchdog：daemon 每轮写心跳；缺失/过期/损坏非零退出；`--execute` 可显式暂停/恢复匹配进程 | cmd: cargo test watchdog --lib && cargo test --test watchdog_cli | ✅ | 默认只观察；不重启/不清理锁；Unix only |
-| 运行时 kill switch：`~/.1a/KILL` 存在时写工具 PermissionDenied/kill_switch_active，只读工具可用；run/resume/surface/TUI 接线 | cmd: cargo test kill_switch --lib | ✅ | 本地文件；同 UID 可创建/删除；检查与执行有竞态；非 OS 沙箱 |
+| 运行时 kill switch：`~/.1a/KILL` 存在时写工具 PermissionDenied/kill_switch_active，只读工具可用；run/resume/TUI 接线 | cmd: cargo test kill_switch --lib | ✅ | 本地文件；同 UID 可创建/删除；检查与执行有竞态；非 OS 沙箱 |
 | daemon 安静时段：窗口内跳过 due 任务、保持 due、窗口后运行 | cmd: cargo test --test daemon_quiet_cli | ✅ | 固定 UTC offset；DST 由调用方处理 |
 | daemon 安静时段边界唤醒：静默期睡眠取 `min(poll, 窗口剩余毫秒)`，窗口结束后立即重查 due | cmd: cargo test autonomy --lib | ✅ | 计算级单测（跨午夜/固定 offset/边界）；未做长驻 daemon 时钟实测 |
 | A-Gate 本地 soak：5 cycles 均通过（300 task events / 200 memories / skills） | cmd: for i in 1 2 3 4 5; do cargo test --offline --test a_gate_soak -- --ignored; done | ✅ | 本地软件 soak，非外部 A-Gate 清单/24h 真实多 Agent |
@@ -129,7 +124,6 @@ file: <路径>              → 文件必须存在
 | 升级确认：`inbox ack` 只写 escalation state，幂等；ack 项保持可见但 level=none/reason=acknowledged，不投递；不改 inbox 状态 | cmd: cargo test escalation --lib && cargo test inbox_escalation --lib && cargo test --test inbox_escalate_cli | ✅ | 只停止升级，不是 inbox 终态；同 state 的多目标共享确认 |
 | Inbox 升级投影/投递：`inbox escalate` 对 open/到期 snoozed 项按 `created_ms` 给出最高台阶；带 `--webhook --state` 或可重复 `--target FORMAT=URL` 时只投递新达到的 `notify`/`urgent` 台阶，终态项不出现 | cmd: cargo test --test inbox_escalate_cli | ✅ | 每次最多 50 条；多目标共享 state，任一失败不推进且重试可能重复；发送成功后才推进 watermark，崩溃窗口可重复一次；`digest` 台阶不投递；snoozed 未到期不出现 |
 | daemon 自动升级投递：每个 tick 投影 open inbox 并只投递新的 `notify`/`urgent` 台阶（webhook 或可重复 `--escalate-target`）；安静时段不投递；发送失败记录并在下个 tick 重试 | cmd: cargo test --test daemon_escalation_cli | ✅ | 单 daemon/单 state；多目标顺序发送、部分失败可重复；at-least-once；不投 `digest`；跨平台未测 |
-| 组织审计索引：actor/action/scope/decision 哈希链；改字段/换序/断链检测；list 尾部查看 | cmd: cargo test org_audit --lib && cargo test --test org_audit_cli | ✅ | 本地索引，非远程透明日志/IdP |
 | MCP OAuth claims：audience/过期/未生效/最大 TTL/精确 scope；拒绝时不泄露 subject | cmd: cargo test mcp_auth --lib && cargo test --test mcp_token_cli | ✅ | 调用方必须先验签；不实现 issuer discovery/token exchange |
 | MCP streamable HTTP：JSON/SSE 响应、Mcp-Session-Id、仅 loopback HTTP（含 IPv6 `[::1]`）、token 只读环境变量或 0600 普通文件（O_NOFOLLOW+fstat）、per-server timeout、2 MiB 响应上限；结果带 server/tool 审计元数据 | cmd: cargo test tools::mcp --lib | ✅ | 覆盖初始化/发现/调用；文件 token 拒绝符号链接/宽权限/空值/双来源；真实服务端互操作未验证 |
 | MCP HTTP 会话复用：initialize 返回的 Mcp-Session-Id 必须附加到后续 notifications/initialized、tools/list 与 tools/call，缺失即 400 | cmd: cargo test tools::mcp --lib | ✅ | fake loopback server 强制校验；stdio 单进程复用；终端持久 PTY 依赖 Workshop，原生 PTY 未做 |
@@ -139,21 +133,15 @@ file: <路径>              → 文件必须存在
 | Windows GNU 交叉编译/链接：`-D warnings` 下 all-targets（含测试）check 通过；`cross-check.sh --build` 用 MinGW 链接 release `.exe` | cmd: ./scripts/cross-check.sh --build | ✅ | 本机 release 链接成功（约 32 MB）；未在 Windows 运行/ConPTY/安装包；macOS/MSVC 被 Host C 工具链阻断 |
 | Onboarding 文本导入：按行写入 memory，大小/行数/行长限制，非法 kind/文件拒绝 | cmd: cargo test --test onboard_cli | ✅ | 纯文本；不脱敏；非日历/邮件导入 |
 | Inbox 接受交接：handoff:<id> approved 需要 store+actor，先接受再关闭；错 actor/终态拒绝 | cmd: cargo test --test handoff_inbox_cli | ✅ | 本地；非原子（接受后 inbox 写入失败可能部分完成） |
-| 组织审计 seal：Ed25519 签 entries+head_hash；追加/改 head/错钥拒绝 | cmd: cargo test org_audit --lib && cargo test --test org_audit_seal_cli | ✅ | 依赖 seal 公钥的带外信任；非远程透明日志 |
 | 每日摘要：运行/计划/健康/告警/inbox open/升级级别计数/指定收件人 open handoffs/验证摘要；可单向上推 webhook 并写回执 | cmd: cargo test --test digest_cli && cargo test --test digest_notify_cli | ✅ | 汇总只读；webhook 只发不收；回执不含 URL；不含维护循环；升级计数需显式传 `--escalation-step` |
 | Repair runbook：compensate/manual/errors/clean，require-clean 非零 | cmd: cargo test repair --lib && cargo test --test repair_plan_cli | ✅ | 只计划；不执行补偿/不调用 Authority |
 | Repair mark：人工执行补偿后记录 compensated；failed 副作用经人工确认无残留后可清除；actor+evidence 写入账本事件；重复/错 ticket/planned 失败关闭 | cmd: cargo test --test repair_mark_cli && cargo test task_graph --lib | ✅ | 记录人工声明，不验证补偿真实执行；不执行命令/不调用 Authority |
 | 单向 Inbox 通知：open items → webhook，HTTPS/loopback、拒绝凭证、不跟随重定向、空队列不发送、`--state` watermark 去重、`--log` 回执、`--dry-run`；`--target FORMAT=URL` 可多目标扇出（重复项拒绝） | cmd: cargo test notify --lib && cargo test --test inbox_notify_cli && cargo test --test inbox_notify_targets_cli | ✅ | 只发不收；不改 item 状态；多目标共享 watermark，部分失败不推进且重试可重复投递；非完整聊天传输 |
 | 通知回执汇总：`notify-receipts` 读 inbox/digest JSONL 回执，统计 total/inbox/digest/last_sent/formats；坏行/未知形状失败关闭，缺失文件为空 | cmd: cargo test --test notify_receipts_cli | ✅ | 只读；不验证真实送达；跨平台未测 |
-| 信任披露清单：能力计数/限制/数据政策/评测披露/本地验证摘要；JSON + Markdown + 静态转义 HTML；audit 固定 not_audited；HTTP 公开只读 `/v0/trust-center(.html)` | cmd: cargo test trust_center --lib && cargo test --test trust_center_cli && cargo test http_surface --lib | ✅ | 本地文件/loopback HTTP，非托管服务/外部审计；HTML 不含脚本，联系信息按文本转义 |
-| 事故披露：唯一安全 id、open/resolved 时间一致、http(s) link 校验；按开启时间倒序渲染，HTML 转义 | cmd: cargo test trust_center --lib && cargo test --test trust_center_cli | ✅ | 调用方提供事故 JSON；不独立验证事故真实性；不是托管事故页 |
-| eval 生成评测披露：suite/version/passed/total + 报告 SHA-256，可被 trust-center 读取 | cmd: cargo test --test eval_disclosure_cli | ✅ | 披露绑定本地报告；不证明评测真实/外部复现 |
 | 单位经济：contribution/net/gross margin bps/每结果成本/break-even | cmd: cargo test unit_economics --lib && cargo test --test unit_economics_cli | ✅ | 调用方提供价格/成本；不内置定价 |
 | 基准门禁：完成率/crash-free/replay bps；crash 不计入完成或 replay；空/超限/非法阈值失败关闭；JSONL 行号错误；CLI 失败非零 | cmd: cargo test benchmark --lib && cargo test --test benchmark_cli | ✅ | 只计算调用方样本，不是 8h runner；默认阈值为计划目标，不是证据 |
 | 文本附件：最多 5×1 MiB/总 4 MiB；仅普通 UTF-8 文本；拒绝 NUL/二进制/符号链接；作为 untrusted data 注入并记录 SHA-256 | cmd: cargo test attachment --lib && cargo test --test attachment_cli | ✅ | 不脱敏；不证明模型抵御提示注入；图片/屏幕/语音未实现 |
-| Agent Card well-known 公开发现路由与 /v0/agent-card 同 payload | cmd: cargo test http_surface --lib | ✅ | 发现入口；非 A2A registry 发现/签名条目 |
 | 安静时段持久化：onboard --quiet-hours 写入 preference，UserModel 读取并回显；autonomy-for 读取域档位+安静时段 | cmd: cargo test user_model --lib && cargo test --test onboard_cli && cargo test --test autonomy_cli | ✅ | 偏好视图；无窗口结束唤醒/调度 |
-| Agent Card 信任锚：受信/吊销公钥库；未受信/已吊销/篡改拒绝 | cmd: cargo test card_trust --lib && cargo test --test card_trust_cli | ✅ | 本地信任锚，非远程密钥发现 |
 | 团队交接：必须有 evidence、from≠to；仅 addressee 可接受；from/to 可 cancel；终态不可再转换；list 可按 open/to 过滤 | cmd: cargo test handoff --lib && cargo test --test handoff_cli | ✅ | 本地交接；无实时共享上下文/IdP |
 | 交接投影：open + to=recipient → inbox review，`handoff:<id>` 去重；reconcile 关闭 accepted/cancelled 项 | cmd: cargo test inbox --lib && cargo test --test handoff_inbox_cli | ✅ | 仅投影；通知/实时上下文未实现 |
 | daemon 定期 reconcile 交接项：terminal handoff → approved/dismissed，每个 tick 执行，安静时段跳过 | cmd: cargo test --test daemon_reconcile_cli | ✅ | 需显式三个 `--reconcile-*` flag；仅本地文件；跨平台未测 |
@@ -199,12 +187,11 @@ file: <路径>              → 文件必须存在
 | 保留期可 dry-run/apply 删除过期 run journal 并写 receipt | test: retention_dry_run_and_apply | ✅ | CLI e2e；默认 dry-run |
 | 委托 profile 可注册/列出/撤销并持久化 | cmd: cargo test --offline --lib tools::delegation | ✅ | 临时 store；写权限门控 |
 | provider 告警日志可按 provider/model 汇总 | test: provider_alerts_summarizes_the_alert_log | ✅ | CLI e2e；真实 webhook 接收端未覆盖 |
-| Surface goal/commitment 列表支持 limit/cursor | test: goal_and_commitment_lists_paginate_by_cursor | ✅ | 单元测试；skill 列表同代码路径 |
 | browser_read 校验网络权限/HTTPS 并抽取 DOM | cmd: cargo test --offline --lib tools::browser | ✅ | fake Chrome；私网校验复用 fetch_url |
 | 1A 可用无头 Chrome 渲染公网页面 | file: docs/evidence/browser-2026-11-09/README.md | ✅ | 单次 DeepSeek 实机；example.com |
 | notify 可向 loopback/HTTPS webhook 发送通知 | test: notify_sends_a_loopback_webhook | ✅ | CLI e2e；真实 HTTPS 接收端未覆盖 |
 | 记忆整合保留最新副本并软遗忘旧副本 | test: duplicates_keep_the_newest_and_apply_soft_forgets_the_rest | ✅ | 单元测试；dry-run 默认 |
-| 上下文图缓存按输入指纹命中并可失效 | test: cache_hits_and_invalidates_on_fingerprint_change | ✅ | 文件缓存；Surface 接线测试 |
+| 上下文图缓存按输入指纹命中并可失效 | test: cache_hits_and_invalidates_on_fingerprint_change | ✅ | 文件缓存；TUI/context 接线测试 |
 | TUI 输入框可用鼠标拖拽选择并反色显示 | test: ratatui_composer_centers_input_and_supports_mouse_selection | ✅ | 整个 composer 为命中区；另有 transcript 选择测试 |
 | TUI 编辑在粘贴、空格、退格、方向键和鼠标混合序列下保持 UTF-8 光标安全 | test: editing_fuzz_keeps_the_cursor_on_a_character_boundary | ✅ | 2500 次确定性随机编辑；PTY 脚本 `scripts/pty_edit_stability.py` 另有 400 次真实输入 |
 | TUI 运行卡显示中英双语阶段、第 N 步、请求/返回摘要、token、缓存和上下文进度 | test: tool_activity_shows_step_and_context_with_minimal_fence | ✅ | `第 N 步` 是实际模型请求序号；`⎿` 行显示请求消息数/上下文/工具数和返回类型；上下文条为 `─`，宽屏 20 格、窄屏 10 格 |

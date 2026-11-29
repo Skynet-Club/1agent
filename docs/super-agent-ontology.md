@@ -48,7 +48,7 @@ journal / session.json / subagent registry        （事实层，唯一审计源
 | **Commitment/ACL 研究**（Boella 等；FIPA ACL） | 多 Agent 通信不仅是消息，还有承诺、接受、拒绝、责任 | 补 `Commitment/Delegation/Acceptance/Refusal`，用于 Super-Agent 任务委派 |
 | **Microsoft GraphRAG**（Edge et al., 2024） | LLM 抽实体/关系 + 社区摘要，适合全局语料问答 | 可作为“非结构化证据检索”补充；不能替代 journal 事实与 provenance |
 | **LLM ontology engineering 综述（2025）** | LLM 可辅助抽取/建模，但评估碎片化、缺标准、需 human-in-the-loop | LLM 只做候选映射/草稿；人工评审 + CQ/SHACL 测试后才能入库 |
-| **A2A / Agent Card** | Agent Card、Task 状态、Message/Part、Artifact、contextId；跨组织互操作 | Super-Agent 的对外任务/产物可映射 A2A；内部仍用 journal |
+| **A2A / Agent Card** | Agent Card、Task 状态、Message/Part、Artifact、contextId；跨组织互操作 | 仅作外部互操作参考；1Agent 当前不实现 Agent Card，也不做 Agent 市场互操作 |
 | **OpenTelemetry GenAI semconv** | `invoke_agent`、`execute_tool`、conversation/agent/tool 属性；trace 树 | 导出 OTel span 作为运行时可观测层；与 PROV/本体互链，不混为事实 |
 
 ### 0.2 由此产生的更优建议

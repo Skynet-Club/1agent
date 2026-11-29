@@ -464,35 +464,6 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    #[command(about = "信任中心与安全证据")]
-    TrustCenter {
-        /// Repeatable evaluation disclosure JSON file.
-        #[arg(long)]
-        evaluation: Vec<PathBuf>,
-        /// Include the all-time local verification summary.
-        #[arg(long)]
-        verification_store: Option<PathBuf>,
-        #[arg(long)]
-        security_contact: Option<String>,
-        #[arg(long)]
-        incident_url: Option<String>,
-        /// Repeatable incident report JSON file.
-        #[arg(long)]
-        incident_report: Vec<PathBuf>,
-        /// Repeatable third-party audit report JSON file.
-        #[arg(long)]
-        audit_report: Vec<PathBuf>,
-        #[arg(long)]
-        out: Option<PathBuf>,
-        /// Write a human-readable Markdown disclosure.
-        #[arg(long)]
-        markdown_out: Option<PathBuf>,
-        /// Write a static, escaped HTML disclosure.
-        #[arg(long)]
-        html_out: Option<PathBuf>,
-        #[arg(long)]
-        json: bool,
-    },
     #[command(about = "价值周报与已验收结果成本")]
     ValueReport {
         #[arg(long, default_value_os_t = home_or_legacy("journals", ".journal"))]
@@ -637,32 +608,6 @@ enum Command {
     Platform {
         #[arg(long)]
         json: bool,
-    },
-    #[command(about = "生成和校验 Agent Card")]
-    AgentCard {
-        #[arg(long)]
-        json: bool,
-        #[arg(long)]
-        generate_key: bool,
-        /// Write the generated private key to a new 0600 file.
-        #[arg(long)]
-        private_out: Option<PathBuf>,
-        #[arg(long)]
-        public_out: Option<PathBuf>,
-        #[arg(long, value_name = "PKCS8_HEX")]
-        sign_key: Option<String>,
-        /// Read the signing key from a 0600 file (preferred over --sign-key).
-        #[arg(long, value_name = "PATH")]
-        sign_key_file: Option<PathBuf>,
-        #[arg(long, value_name = "PATH")]
-        verify: Option<PathBuf>,
-        #[arg(long, value_name = "HEX")]
-        trusted_key: Option<String>,
-    },
-    #[command(about = "校验 Agent Card 信任链")]
-    CardTrust {
-        #[command(subcommand)]
-        command: CardTrustCommand,
     },
     #[command(about = "生成静态运行看板")]
     Dashboard {
@@ -908,11 +853,6 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    #[command(about = "组织级审计链查询")]
-    OrgAudit {
-        #[command(subcommand)]
-        command: OrgAuditCommand,
-    },
     #[command(about = "创建、接受或取消交接")]
     Handoff {
         #[command(subcommand)]
@@ -1132,24 +1072,6 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    #[command(about = "校验团队角色与权限")]
-    TeamCheck {
-        #[arg(long, default_value = "member")]
-        role: String,
-        #[arg(long, default_value = "read")]
-        action: String,
-        #[arg(long, default_value = "workspace")]
-        scope: String,
-        #[arg(long)]
-        granted_scope: Vec<String>,
-        /// Append the allow/deny verdict to an organization audit chain.
-        #[arg(long)]
-        audit_store: Option<PathBuf>,
-        #[arg(long, default_value = "actor")]
-        actor_id: String,
-        #[arg(long)]
-        json: bool,
-    },
     #[command(about = "引导式首次设置")]
     Onboard {
         #[arg(long, default_value_os_t = home_or_legacy("memory-journal.jsonl", ".1a/memory-journal.jsonl"))]
@@ -1205,11 +1127,6 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    #[command(about = "本地 HTTP Surface API")]
-    Surface {
-        #[command(subcommand)]
-        command: SurfaceCommand,
-    },
     #[command(about = "结构重放运行日志")]
     Replay {
         #[arg(long)]
@@ -1262,9 +1179,6 @@ enum Command {
         allow_network: bool,
         #[arg(long, default_value_t = 120)]
         timeout_seconds: u64,
-        /// Write a trust-center evaluation disclosure for this run.
-        #[arg(long)]
-        disclosure_out: Option<PathBuf>,
         /// Keep per-case journals and a cases.jsonl index under this directory.
         #[arg(long)]
         artifacts_dir: Option<PathBuf>,
@@ -2812,112 +2726,6 @@ enum HandoffCommand {
 }
 
 #[derive(Subcommand)]
-enum CardTrustCommand {
-    #[command(about = "添加 Agent Card 信任锚 · Add a trust anchor")]
-    Add {
-        #[arg(long, default_value_os_t = home_or_legacy("card-trust.json", ".1a/card-trust.json"))]
-        store: PathBuf,
-        #[arg(long, value_name = "HEX")]
-        public_key: String,
-        #[arg(long, default_value = "")]
-        note: String,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "撤销信任锚 · Revoke a trust anchor")]
-    Revoke {
-        #[arg(long, default_value_os_t = home_or_legacy("card-trust.json", ".1a/card-trust.json"))]
-        store: PathBuf,
-        #[arg(long, value_name = "HEX")]
-        public_key: String,
-        #[arg(long, default_value = "")]
-        reason: String,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "列出信任锚 · List trust anchors")]
-    List {
-        #[arg(long, default_value_os_t = home_or_legacy("card-trust.json", ".1a/card-trust.json"))]
-        store: PathBuf,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "校验信任链 · Verify the trust chain")]
-    Verify {
-        #[arg(long, default_value_os_t = home_or_legacy("card-trust.json", ".1a/card-trust.json"))]
-        store: PathBuf,
-        #[arg(long)]
-        card: PathBuf,
-        #[arg(long)]
-        json: bool,
-    },
-}
-
-#[derive(Subcommand)]
-enum OrgAuditCommand {
-    #[command(about = "追加组织审计事件 · Append an org audit event")]
-    Append {
-        #[arg(long, default_value_os_t = home_or_legacy("org-audit.jsonl", ".1a/org-audit.jsonl"))]
-        store: PathBuf,
-        #[arg(long)]
-        actor: String,
-        #[arg(long)]
-        action: String,
-        #[arg(long, default_value = "")]
-        scope: String,
-        #[arg(long)]
-        decision: String,
-        /// Defaults to the current clock.
-        #[arg(long)]
-        at_ms: Option<u128>,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "校验组织审计链 · Verify the org audit chain")]
-    Verify {
-        #[arg(long, default_value_os_t = home_or_legacy("org-audit.jsonl", ".1a/org-audit.jsonl"))]
-        store: PathBuf,
-        /// Optional signed head seal; requires --public-key.
-        #[arg(long)]
-        seal: Option<PathBuf>,
-        #[arg(long, value_name = "HEX")]
-        public_key: Option<String>,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "列出组织审计事件 · List org audit events")]
-    List {
-        #[arg(long, default_value_os_t = home_or_legacy("org-audit.jsonl", ".1a/org-audit.jsonl"))]
-        store: PathBuf,
-        #[arg(long, default_value_t = 20)]
-        limit: usize,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "封存审计链 · Seal the audit chain")]
-    Seal {
-        #[arg(long, default_value_os_t = home_or_legacy("org-audit.jsonl", ".1a/org-audit.jsonl"))]
-        store: PathBuf,
-        /// PKCS#8 Ed25519 private key (hex) in a 0600 file.
-        #[arg(long)]
-        key: PathBuf,
-        #[arg(long)]
-        out: Option<PathBuf>,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "生成审计签名密钥 · Generate an audit signing key")]
-    GenerateKey {
-        #[arg(long)]
-        private_out: PathBuf,
-        #[arg(long)]
-        public_out: Option<PathBuf>,
-        #[arg(long)]
-        json: bool,
-    },
-}
-
-#[derive(Subcommand)]
 enum SkillCommand {
     #[command(about = "列出技能 · List skills")]
     List {
@@ -3430,53 +3238,6 @@ enum KeyCommand {
         recovery_key: PathBuf,
         #[arg(long)]
         json: bool,
-    },
-}
-
-#[derive(Subcommand)]
-#[allow(clippy::large_enum_variant)]
-enum SurfaceCommand {
-    #[command(about = "输出 OpenAPI 描述 · Print the OpenAPI description")]
-    Openapi,
-    #[command(about = "校验请求 · Validate a request")]
-    Validate {
-        #[arg(long)]
-        request: PathBuf,
-    },
-    #[command(about = "启动本地 Surface 服务 · Start the local Surface service")]
-    Serve {
-        #[arg(long, default_value = "127.0.0.1:8788")]
-        addr: String,
-        #[arg(long, default_value_os_t = home_or_legacy("task-graph.jsonl", ".1a/task-graph.jsonl"))]
-        store: PathBuf,
-        #[arg(long)]
-        token: Option<String>,
-        #[arg(long, default_value = "operator")]
-        actor_id: String,
-        #[arg(long = "scope", default_value = "*")]
-        scopes: Vec<String>,
-        #[arg(long)]
-        authority: Option<PathBuf>,
-        #[arg(long)]
-        memory_journal: Option<PathBuf>,
-        #[arg(long)]
-        memory_payloads: Option<PathBuf>,
-        #[arg(long)]
-        memory_key: Option<PathBuf>,
-        #[arg(long)]
-        skill_journal: Option<PathBuf>,
-        #[arg(long)]
-        goal_journal: Option<PathBuf>,
-        #[arg(long)]
-        delegation_store: Option<PathBuf>,
-        #[arg(long)]
-        evolution_store: Option<PathBuf>,
-        #[arg(long)]
-        audit_task_graph: Option<PathBuf>,
-        #[arg(long)]
-        audit_memory: Option<PathBuf>,
-        #[arg(long)]
-        audit_skill: Option<PathBuf>,
     },
 }
 
@@ -5321,7 +5082,6 @@ const ENGLISH_COMMANDS: &[(&str, &str)] = &[
     ("notify", "Send local or HTTPS notifications"),
     ("digest", "Summarize recent runs, alerts and inbox"),
     ("unit-economics", "Unit economics and cost accounting"),
-    ("trust-center", "Trust center and security evidence"),
     ("value-report", "Value report and verified-outcome cost"),
     ("benchmark", "Run benchmark evaluations"),
     (
@@ -5333,8 +5093,6 @@ const ENGLISH_COMMANDS: &[(&str, &str)] = &[
     ("away-digest", "What happened while you were away"),
     ("user-model", "Inspect and edit the user model"),
     ("platform", "Platform capabilities and status"),
-    ("agent-card", "Generate and validate an Agent Card"),
-    ("card-trust", "Validate Agent Card trust chains"),
     ("dashboard", "Generate a static run dashboard"),
     ("daemon", "Run the resident scheduler daemon"),
     ("watchdog", "Heartbeat monitoring and pause/resume advice"),
@@ -5347,7 +5105,6 @@ const ENGLISH_COMMANDS: &[(&str, &str)] = &[
     ("chat-bridge", "Chat entry points and task bridge"),
     ("inbox-notify", "Project inbox items into notifications"),
     ("notify-receipts", "Inspect notification delivery receipts"),
-    ("org-audit", "Organization audit-chain queries"),
     ("handoff", "Create, accept or cancel handoffs"),
     (
         "verification",
@@ -5367,9 +5124,7 @@ const ENGLISH_COMMANDS: &[(&str, &str)] = &[
     ("cascade-check", "Check cascade containment configuration"),
     ("cascade-bench", "Run cascade fault-injection scenarios"),
     ("budget-check", "Check budget and cost gates"),
-    ("team-check", "Validate team roles and permissions"),
     ("onboard", "Guided first-run onboarding"),
-    ("surface", "Local HTTP Surface API"),
     ("otel", "Inspect OpenTelemetry export configuration"),
     ("otel-export", "Export journal spans to OTLP/HTTP"),
     ("eval", "Run evaluation suites"),
@@ -5410,7 +5165,7 @@ fn english_group(group: &str) -> &'static str {
     match group {
         "模型与路由" => "Models & Routing",
         "记忆与协作" => "Memory & Collaboration",
-        "信任与审计" => "Trust & Audit",
+        "验收与回看" => "Verification & Review",
         "运行与运维" => "Operations",
         "多 Agent 与自治" => "Multi-Agent & Autonomy",
         "技能与进化" => "Skills & Evolution",
@@ -5446,14 +5201,10 @@ const ADVANCED_GROUPS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "信任与审计",
+        "验收与回看",
         &[
             "approval",
             "verification",
-            "trust-center",
-            "agent-card",
-            "card-trust",
-            "org-audit",
             "provenance",
             "ontology",
             "release",
@@ -5475,16 +5226,7 @@ const ADVANCED_GROUPS: &[(&str, &[&str])] = &[
             "alarm-budget",
         ],
     ),
-    (
-        "多 Agent 与自治",
-        &[
-            "master",
-            "team-check",
-            "autonomy",
-            "autonomy-for",
-            "surface",
-        ],
-    ),
+    ("多 Agent 与自治", &["master", "autonomy", "autonomy-for"]),
     (
         "技能与进化",
         &[
@@ -7909,144 +7651,6 @@ async fn main() -> Result<()> {
                 );
             }
         }
-        Command::TrustCenter {
-            evaluation,
-            verification_store,
-            security_contact,
-            incident_url,
-            incident_report,
-            audit_report,
-            out,
-            markdown_out,
-            html_out,
-            json,
-        } => {
-            let mut evaluations = Vec::with_capacity(evaluation.len());
-            for path in evaluation {
-                let raw = std::fs::read_to_string(&path)
-                    .with_context(|| format!("cannot read {}", path.display()))?;
-                evaluations.push(
-                    serde_json::from_str::<
-                        first_principles_agent::trust_center::EvaluationDisclosure,
-                    >(&raw)
-                    .with_context(|| format!("invalid evaluation disclosure {}", path.display()))?,
-                );
-            }
-            let mut incidents = Vec::with_capacity(incident_report.len());
-            for path in incident_report {
-                let raw = std::fs::read_to_string(&path)
-                    .with_context(|| format!("cannot read {}", path.display()))?;
-                incidents.push(
-                    serde_json::from_str::<
-                        first_principles_agent::trust_center::IncidentDisclosure,
-                    >(&raw)
-                    .with_context(|| format!("invalid incident report {}", path.display()))?,
-                );
-            }
-            let mut audit_reports = Vec::with_capacity(audit_report.len());
-            for path in audit_report {
-                let raw = std::fs::read_to_string(&path)
-                    .with_context(|| format!("cannot read {}", path.display()))?;
-                audit_reports.push(
-                    serde_json::from_str::<
-                        first_principles_agent::trust_center::AuditReportDisclosure,
-                    >(&raw)
-                    .with_context(|| format!("invalid audit report {}", path.display()))?,
-                );
-            }
-            let verification = match verification_store {
-                Some(path) => {
-                    let store =
-                        first_principles_agent::verification_store::VerificationStore::open(path)?;
-                    Some(store.summary())
-                }
-                None => None,
-            };
-            let disclosure = first_principles_agent::trust_center::build_disclosure_with_reports(
-                env!("CARGO_PKG_VERSION"),
-                current_time_ms(),
-                security_contact,
-                incident_url,
-                verification,
-                evaluations,
-                incidents,
-                audit_reports,
-            )?;
-            if let Some(out) = &out {
-                std::fs::write(
-                    out,
-                    format!("{}\n", serde_json::to_string_pretty(&disclosure)?),
-                )
-                .with_context(|| format!("cannot write {}", out.display()))?;
-            }
-            if let Some(path) = &markdown_out {
-                std::fs::write(
-                    path,
-                    first_principles_agent::trust_center::render_markdown(&disclosure),
-                )
-                .with_context(|| format!("cannot write {}", path.display()))?;
-            }
-            if let Some(path) = &html_out {
-                std::fs::write(
-                    path,
-                    first_principles_agent::trust_center::render_html(&disclosure),
-                )
-                .with_context(|| format!("cannot write {}", path.display()))?;
-            }
-            if json {
-                println!("{}", serde_json::to_string_pretty(&disclosure)?);
-            } else {
-                println!("1Agent Trust Disclosure");
-                println!(
-                    "version: {} platform: {}",
-                    disclosure.version, disclosure.platform
-                );
-                println!(
-                    "capabilities: verified={} degraded={} unsupported={} untested={}",
-                    disclosure.capabilities.verified,
-                    disclosure.capabilities.degraded,
-                    disclosure.capabilities.unsupported,
-                    disclosure.capabilities.untested
-                );
-                println!(
-                    "audit: {} (external={})",
-                    disclosure.audit.status, disclosure.audit.external_audit
-                );
-                println!(
-                    "data: storage={} telemetry={}",
-                    disclosure.data_policy.storage, disclosure.data_policy.telemetry
-                );
-                if let Some(verification) = &disclosure.verification {
-                    println!(
-                        "verification: verified={} hacked={} rejected={} resolved={} hacked_resolved_bps={}",
-                        verification.verified,
-                        verification.hacked,
-                        verification.rejected,
-                        verification.resolved,
-                        verification.hacked_resolved_bps
-                    );
-                }
-                for evaluation in &disclosure.evaluations {
-                    println!(
-                        "- evaluation {} {}: {}/{}",
-                        evaluation.name, evaluation.version, evaluation.passed, evaluation.total
-                    );
-                }
-                for report in &disclosure.audit_reports {
-                    println!(
-                        "- audit {} [{}] {} P0={} P1={}",
-                        report.id,
-                        report.status.as_str(),
-                        report.title,
-                        report.p0_findings,
-                        report.p1_findings
-                    );
-                }
-                if let Some(out) = &out {
-                    println!("written: {}", out.display());
-                }
-            }
-        }
         Command::ValueReport {
             journal_dir,
             verification_store,
@@ -8762,173 +8366,6 @@ async fn main() -> Result<()> {
                 }
             }
         }
-        Command::AgentCard {
-            json,
-            generate_key,
-            private_out,
-            public_out,
-            sign_key,
-            sign_key_file,
-            verify,
-            trusted_key,
-        } => {
-            if generate_key {
-                let (private_key, public_key) = first_principles_agent::generate_signing_key()?;
-                if let Some(path) = private_out {
-                    write_key_file(&path, &private_key)?;
-                    if let Some(public_path) = &public_out {
-                        std::fs::write(public_path, format!("{public_key}\n"))
-                            .with_context(|| format!("cannot write {}", public_path.display()))?;
-                    }
-                    if json {
-                        println!(
-                            "{}",
-                            serde_json::to_string_pretty(&serde_json::json!({
-                                "private_key_path": path,
-                                "public_key_hex": public_key,
-                                "public_key_path": public_out,
-                            }))?
-                        );
-                    } else {
-                        println!("private key: {}", path.display());
-                        println!("public key: {public_key}");
-                    }
-                } else {
-                    eprintln!(
-                        "warning: printing a private key to stdout; prefer --private-out PATH"
-                    );
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
-                            "private_key_pkcs8_hex": private_key,
-                            "public_key_hex": public_key,
-                        }))?
-                    );
-                }
-            } else if let Some(path) = verify {
-                let Some(trusted_key) = trusted_key.as_deref() else {
-                    anyhow::bail!("--trusted-key is required with --verify");
-                };
-                let raw = std::fs::read_to_string(&path)?;
-                let card: first_principles_agent::AgentCard = serde_json::from_str(&raw)?;
-                first_principles_agent::verify_card(&card, trusted_key)?;
-                if json {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
-                            "verified": true,
-                            "name": card.name,
-                            "version": card.version,
-                        }))?
-                    );
-                } else {
-                    println!("verified: {} {}", card.name, card.version);
-                }
-            } else {
-                if trusted_key.is_some() {
-                    anyhow::bail!("--trusted-key requires --verify");
-                }
-                let mut card = first_principles_agent::build_card(env!("CARGO_PKG_VERSION"));
-                let signing_key = match (sign_key, sign_key_file) {
-                    (Some(_), Some(_)) => {
-                        anyhow::bail!("use either --sign-key or --sign-key-file, not both")
-                    }
-                    (Some(key), None) => Some(key),
-                    (None, Some(path)) => Some(read_key_hex(&path, true)?),
-                    (None, None) => None,
-                };
-                if let Some(key) = signing_key {
-                    first_principles_agent::sign_card(&mut card, &key)?;
-                }
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&card)?);
-                } else {
-                    println!("1Agent Agent Card");
-                    println!("version: {} platform: {}", card.version, card.platform);
-                    for capability in &card.capabilities {
-                        println!(
-                            "- {}: {} ({})",
-                            capability.id,
-                            capability.status.as_str(),
-                            capability.note
-                        );
-                    }
-                    println!("limits:");
-                    for limit in &card.limits {
-                        println!("- {limit}");
-                    }
-                    if let Some(signature) = &card.signature {
-                        println!("signature: {}", signature.signature);
-                        println!("public_key: {}", signature.public_key);
-                    }
-                }
-            }
-        }
-        Command::CardTrust { command } => match command {
-            CardTrustCommand::Add {
-                store,
-                public_key,
-                note,
-                json,
-            } => {
-                let mut trust = first_principles_agent::card_trust::CardTrustStore::open(&store)?;
-                let key = trust.add(&store, &public_key, &note, current_time_ms())?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(key)?);
-                } else {
-                    println!("trusted {}", key.public_key);
-                }
-            }
-            CardTrustCommand::Revoke {
-                store,
-                public_key,
-                reason,
-                json,
-            } => {
-                let mut trust = first_principles_agent::card_trust::CardTrustStore::open(&store)?;
-                let key = trust.revoke(&store, &public_key, &reason, current_time_ms())?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(key)?);
-                } else {
-                    println!("revoked {}", key.public_key);
-                }
-            }
-            CardTrustCommand::List { store, json } => {
-                let trust = first_principles_agent::card_trust::CardTrustStore::open(store)?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&trust)?);
-                } else if trust.keys.is_empty() {
-                    println!("(no trusted keys)");
-                } else {
-                    for key in &trust.keys {
-                        println!(
-                            "- {} note={} revoked_at={:?}",
-                            key.public_key, key.note, key.revoked_at_ms
-                        );
-                    }
-                }
-            }
-            CardTrustCommand::Verify { store, card, json } => {
-                let trust = first_principles_agent::card_trust::CardTrustStore::open(&store)?;
-                let raw = std::fs::read_to_string(&card)
-                    .with_context(|| format!("cannot read {}", card.display()))?;
-                let card: first_principles_agent::AgentCard =
-                    serde_json::from_str(&raw).context("invalid agent card JSON")?;
-                trust.verify(&card)?;
-                if json {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
-                            "verified": true,
-                            "name": card.name,
-                            "version": card.version,
-                        }))?
-                    );
-                } else {
-                    println!("verified: {} {}", card.name, card.version);
-                }
-            }
-        },
         Command::Dashboard {
             journal_dir,
             schedule_store,
@@ -12764,153 +12201,6 @@ async fn main() -> Result<()> {
                 }
             }
         },
-        Command::OrgAudit { command } => match command {
-            OrgAuditCommand::Append {
-                store,
-                actor,
-                action,
-                scope,
-                decision,
-                at_ms,
-                json,
-            } => {
-                let mut store = first_principles_agent::org_audit::OrgAuditStore::open(store)?;
-                let entry = store.append(
-                    at_ms.unwrap_or_else(current_time_ms),
-                    &actor,
-                    &action,
-                    &scope,
-                    &decision,
-                )?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(entry)?);
-                } else {
-                    println!(
-                        "seq={} actor={} action={} scope={} decision={} hash={}",
-                        entry.seq,
-                        entry.actor,
-                        entry.action,
-                        entry.scope,
-                        entry.decision,
-                        entry.hash
-                    );
-                }
-            }
-            OrgAuditCommand::Verify {
-                store,
-                seal,
-                public_key,
-                json,
-            } => {
-                let store = first_principles_agent::org_audit::OrgAuditStore::open(store)?;
-                let mut report = store.verify();
-                if let Some(seal_path) = seal {
-                    let Some(public_key) = public_key else {
-                        anyhow::bail!("--public-key is required with --seal");
-                    };
-                    let raw = std::fs::read_to_string(&seal_path)
-                        .with_context(|| format!("cannot read {}", seal_path.display()))?;
-                    let seal: first_principles_agent::org_audit::OrgAuditSeal =
-                        serde_json::from_str(&raw).context("invalid organization audit seal")?;
-                    if let Err(error) = store.verify_seal(&seal, &public_key) {
-                        report.valid = false;
-                        report.reason = format!("seal: {error}");
-                        report.seal_verified = Some(false);
-                    } else {
-                        report.seal_verified = Some(true);
-                    }
-                } else if public_key.is_some() {
-                    anyhow::bail!("--public-key requires --seal");
-                }
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&report)?);
-                } else {
-                    println!(
-                        "valid={} entries={} first_invalid_seq={:?} seal_verified={:?} reason={}",
-                        report.valid,
-                        report.entries,
-                        report.first_invalid_seq,
-                        report.seal_verified,
-                        report.reason
-                    );
-                }
-                if !report.valid {
-                    anyhow::bail!("organization audit verification failed");
-                }
-            }
-            OrgAuditCommand::List { store, limit, json } => {
-                let store = first_principles_agent::org_audit::OrgAuditStore::open(store)?;
-                let entries = store.entries();
-                let start = entries.len().saturating_sub(limit.min(entries.len()));
-                let tail = &entries[start..];
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&tail)?);
-                } else if tail.is_empty() {
-                    println!("(empty)");
-                } else {
-                    for entry in tail {
-                        println!(
-                            "seq={} at={} actor={} action={} scope={} decision={} hash={}",
-                            entry.seq,
-                            entry.at_ms,
-                            entry.actor,
-                            entry.action,
-                            entry.scope,
-                            entry.decision,
-                            entry.hash
-                        );
-                    }
-                }
-            }
-            OrgAuditCommand::Seal {
-                store,
-                key,
-                out,
-                json,
-            } => {
-                let store = first_principles_agent::org_audit::OrgAuditStore::open(store)?;
-                let key = read_key_hex(&key, true)?;
-                let seal = store.seal(key.trim(), current_time_ms())?;
-                let encoded = serde_json::to_string_pretty(&seal)?;
-                if let Some(out) = out {
-                    std::fs::write(&out, format!("{encoded}\n"))
-                        .with_context(|| format!("cannot write {}", out.display()))?;
-                }
-                if json {
-                    println!("{encoded}");
-                } else {
-                    println!(
-                        "sealed {} entries head={} public_key={}",
-                        seal.entries, seal.head_hash, seal.public_key
-                    );
-                }
-            }
-            OrgAuditCommand::GenerateKey {
-                private_out,
-                public_out,
-                json,
-            } => {
-                let (private, public) = first_principles_agent::org_audit::generate_signing_key()?;
-                write_key_file(&private_out, &private)?;
-                if let Some(path) = &public_out {
-                    std::fs::write(path, format!("{public}\n"))
-                        .with_context(|| format!("cannot write {}", path.display()))?;
-                }
-                if json {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
-                            "private_key_path": private_out,
-                            "public_key": public,
-                            "public_key_path": public_out,
-                        }))?
-                    );
-                } else {
-                    println!("private key: {}", private_out.display());
-                    println!("public key: {public}");
-                }
-            }
-        },
         Command::Verification { command } => match command {
             VerificationCommand::Record {
                 store,
@@ -13664,61 +12954,6 @@ async fn main() -> Result<()> {
                 anyhow::bail!("budget exceeded");
             }
         }
-        Command::TeamCheck {
-            role,
-            action,
-            scope,
-            granted_scope,
-            audit_store,
-            actor_id,
-            json,
-        } => {
-            let role = match role.trim().to_ascii_lowercase().as_str() {
-                "owner" => first_principles_agent::team::TeamRole::Owner,
-                "approver" => first_principles_agent::team::TeamRole::Approver,
-                "member" => first_principles_agent::team::TeamRole::Member,
-                "viewer" => first_principles_agent::team::TeamRole::Viewer,
-                _ => anyhow::bail!("role must be owner, approver, member or viewer"),
-            };
-            let action = match action.trim().to_ascii_lowercase().as_str() {
-                "read" => first_principles_agent::team::TeamAction::Read,
-                "write" => first_principles_agent::team::TeamAction::Write,
-                "approve" => first_principles_agent::team::TeamAction::Approve,
-                "manage" => first_principles_agent::team::TeamAction::Manage,
-                _ => anyhow::bail!("action must be read, write, approve or manage"),
-            };
-            let policy = first_principles_agent::team::TeamPolicy {
-                team_id: "local".into(),
-                members: vec![first_principles_agent::team::TeamMember {
-                    member_id: "actor".into(),
-                    role,
-                    scopes: granted_scope,
-                }],
-            };
-            let verdict = first_principles_agent::team::authorize(&policy, "actor", action, &scope);
-            let decision = match verdict.decision {
-                first_principles_agent::team::TeamDecision::Allow => "allow",
-                first_principles_agent::team::TeamDecision::Deny => "deny",
-            };
-            if let Some(path) = audit_store {
-                let mut audit = first_principles_agent::org_audit::OrgAuditStore::open(path)?;
-                audit.append(
-                    current_time_ms(),
-                    &actor_id,
-                    action.as_str(),
-                    &scope,
-                    decision,
-                )?;
-            }
-            if json {
-                println!("{}", serde_json::to_string_pretty(&verdict)?);
-            } else {
-                println!("{decision} ({})", verdict.reason);
-            }
-            if verdict.decision == first_principles_agent::team::TeamDecision::Deny {
-                anyhow::bail!("team check denied");
-            }
-        }
         Command::Onboard {
             memory_journal,
             memory_payloads,
@@ -13988,122 +13223,6 @@ async fn main() -> Result<()> {
                 }
             }
         }
-        Command::Surface { command } => match command {
-            SurfaceCommand::Openapi => {
-                let document = first_principles_agent::openapi_document();
-                first_principles_agent::validate_openapi(&document).map_err(anyhow::Error::msg)?;
-                println!("{}", serde_json::to_string_pretty(&document)?);
-            }
-            SurfaceCommand::Validate { request } => {
-                let bytes = std::fs::read(&request)
-                    .with_context(|| format!("cannot read {}", request.display()))?;
-                let request: first_principles_agent::SurfaceRequest =
-                    serde_json::from_slice(&bytes).context("invalid surface request")?;
-                request.validate().map_err(anyhow::Error::msg)?;
-                println!(
-                    "ok: request_id={} trace_id={} fingerprint={}",
-                    request.request_id,
-                    request.trace_id,
-                    request.fingerprint().map_err(anyhow::Error::msg)?
-                );
-            }
-            SurfaceCommand::Serve {
-                addr,
-                store,
-                token,
-                actor_id,
-                scopes,
-                authority,
-                memory_journal,
-                memory_payloads,
-                memory_key,
-                skill_journal,
-                goal_journal,
-                delegation_store,
-                evolution_store,
-                audit_task_graph,
-                audit_memory,
-                audit_skill,
-            } => {
-                let token = token
-                    .or_else(|| std::env::var("SURFACE_TOKEN").ok())
-                    .filter(|token| !token.is_empty())
-                    .context("surface serve requires --token or SURFACE_TOKEN")?;
-                let mut service = first_principles_agent::SurfaceService::open(&store)
-                    .with_context(|| format!("cannot open {}", store.display()))?;
-                if let Some(path) = authority {
-                    let bytes = std::fs::read(&path)
-                        .with_context(|| format!("cannot read {}", path.display()))?;
-                    let config: first_principles_agent::AuthorityConfig =
-                        serde_json::from_slice(&bytes).context("invalid authority config")?;
-                    service
-                        .graph_mut()
-                        .authority_mut()
-                        .apply_config(&config)
-                        .map_err(anyhow::Error::msg)?;
-                }
-                let mut resources = first_principles_agent::SurfaceResources::default();
-                if let Some(path) = goal_journal {
-                    resources.goals = Some(
-                        first_principles_agent::GoalStore::open(path)
-                            .map_err(anyhow::Error::msg)?,
-                    );
-                }
-                if let Some(path) = delegation_store {
-                    resources.delegation =
-                        Some(first_principles_agent::DelegationStore::open(path)?);
-                }
-                if let Some(path) = evolution_store {
-                    resources.evolution = Some(first_principles_agent::EvolutionStore::open(path)?);
-                }
-                match (memory_journal, memory_payloads, memory_key) {
-                    (Some(journal), Some(payloads), Some(key)) => {
-                        resources.memory = Some(
-                            first_principles_agent::MemoryService::open(journal, payloads, key)
-                                .map_err(anyhow::Error::msg)?,
-                        );
-                    }
-                    (None, None, None) => {}
-                    _ => bail!(
-                        "surface serve requires --memory-journal, --memory-payloads and --memory-key together"
-                    ),
-                }
-                if let Some(path) = skill_journal {
-                    resources.skills = Some(
-                        first_principles_agent::SkillService::open(path)
-                            .map_err(anyhow::Error::msg)?,
-                    );
-                }
-                resources.audit_paths.insert(
-                    first_principles_agent::AuditKind::TaskGraph,
-                    audit_task_graph.unwrap_or_else(|| store.clone()),
-                );
-                if let Some(path) = audit_memory {
-                    resources
-                        .audit_paths
-                        .insert(first_principles_agent::AuditKind::Memory, path);
-                }
-                if let Some(path) = audit_skill {
-                    resources
-                        .audit_paths
-                        .insert(first_principles_agent::AuditKind::Skill, path);
-                }
-                service = service.with_resources(resources);
-                let service = std::sync::Arc::new(std::sync::Mutex::new(service));
-                let events = std::sync::Arc::new(std::sync::Mutex::new(
-                    first_principles_agent::SurfaceEventBus::default(),
-                ));
-                let shutdown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-                first_principles_agent::serve_surface_http(
-                    &addr,
-                    token,
-                    first_principles_agent::AuthContext { actor_id, scopes },
-                    service,
-                    events,
-                    shutdown,
-                )?;
-            }
-        },
         Command::Replay { journal } => {
             let events = read_events(&journal)
                 .with_context(|| format!("cannot read {}", journal.display()))?;
@@ -14246,7 +13365,6 @@ async fn main() -> Result<()> {
             config,
             allow_network,
             timeout_seconds,
-            disclosure_out,
             artifacts_dir,
             repeats,
             fast,
@@ -14300,9 +13418,6 @@ async fn main() -> Result<()> {
                 bail!("--repeats must be between 1 and 20");
             }
             if repeats > 1 {
-                if disclosure_out.is_some() {
-                    bail!("--disclosure-out requires --repeats 1");
-                }
                 if min_pass_power_k_bps > 10_000 {
                     bail!("--min-pass-power-k-bps must be between 0 and 10000");
                 }
@@ -14372,25 +13487,6 @@ async fn main() -> Result<()> {
                 fast,
             )
             .await?;
-            if let Some(path) = disclosure_out {
-                let encoded = serde_json::to_vec_pretty(&report)?;
-                let disclosure = first_principles_agent::trust_center::EvaluationDisclosure {
-                    name: report.suite.clone(),
-                    version: env!("CARGO_PKG_VERSION").into(),
-                    passed: u32::try_from(report.passed).unwrap_or(u32::MAX),
-                    total: u32::try_from(report.total).unwrap_or(u32::MAX),
-                    evidence_sha256: Some(hex::encode(Sha256::digest(&encoded))),
-                    note: format!(
-                        "kind={:?} hard_gate_failures={}",
-                        report.kind, report.hard_gate_failures
-                    ),
-                };
-                std::fs::write(
-                    &path,
-                    format!("{}\n", serde_json::to_string_pretty(&disclosure)?),
-                )
-                .with_context(|| format!("cannot write {}", path.display()))?;
-            }
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {

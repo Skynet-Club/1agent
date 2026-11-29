@@ -23,7 +23,7 @@ change.
 | Layer | Typical modules | May depend on |
 |---|---|---|
 | Domain | `domain`, `journal`, `context`, `router`, `provider`, `runtime`, `cua`, `clarify`, `verification`, `memory*`, `skill*` | Other domain modules, `tools` contracts |
-| Application | `scheduler`, `production_*`, `worker_runtime`, `master*`, `surface_*`, `inbox*`, `watchdog` | Domain |
+| Application | `scheduler`, `production_*`, `worker_runtime`, `master*`, `inbox*`, `watchdog` | Domain |
 | Adapters | `main.rs`, `tui*`, `config`, `tools/*` transports, HTTP | Domain + application |
 | Platform | `platform`, `runtime_home`, `tui_terminal`, `tools/terminal` | OS APIs; platform branching is allowed here only |
 

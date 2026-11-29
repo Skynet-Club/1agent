@@ -103,7 +103,7 @@ skyget watch <job-id> --since 0
 
 - 1Agent 不依赖 Bot 即可运行；
 - Bot 不拥有 memory/skill/authority 的权威副本；
-- Bot 只能通过 1Agent Surface API 调用；
+- Bot 未实现；未来接入走本地 CLI/stdio host 协议，不复用企业 Surface API；
 - 没有 Bot 之前，1Agent 仍可作为独立 Super-Agent 使用；
 - Bot 不改变 1Agent 的审计、权限或记忆所有权。
 

@@ -102,7 +102,7 @@ skyget watch <job-id> --since 0
 
 - 1Agent does not depend on Bot;
 - Bot does not own an authoritative copy of memory, skills or authority;
-- Bot can only call 1Agent through the Surface API;
+- Bot is not implemented; future integration uses the local CLI/stdio host protocol, not the enterprise Surface API;
 - without Bot, 1Agent remains a standalone Super-Agent;
 - Bot does not change 1Agent's audit, authority or memory ownership.
 

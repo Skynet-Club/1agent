@@ -339,21 +339,6 @@ The binary removal does not delete `$HOME/.1a` unless `--purge` is used.
 
 See repository `docs/io-contracts.md` for protocol details.
 
-### Surface HTTP (loopback)
-
-```bash
-export SURFACE_TOKEN="$(openssl rand -hex 32)"
-1agent surface serve \
-  --addr 127.0.0.1:8788 \
-  --store "$HOME/.1a/task-graph.jsonl" \
-  --token "$SURFACE_TOKEN"
-```
-
-- binds to loopback by default;
-- requires a Bearer token;
-- not a public SaaS, not multi-tenant;
-- see repository `docs/` and `surface` help for the supported subset.
-
 ## 10. Troubleshooting
 
 | Symptom | Action |
