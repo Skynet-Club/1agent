@@ -5,6 +5,7 @@
 
 > “可用”指有本地测试/实机证据，不指生产稳定或第三方认证。
 > 命令入口以 `1agent <command>` 为准；完整参数见 `docs/manual.md`。
+> 历史版本：0.97 的 Agent Card、Trust Center、组织审计、团队角色、Surface API 与 Python SDK 已在 1.1 产品线移除（ADR-0151）。
 
 ## 1. 入口与运行
 

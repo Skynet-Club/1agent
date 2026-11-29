@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use first_principles_agent::{
-    ApprovalDecision, AuditKind, IdempotencyRegistry, MandateStrength, MemoryBackupError,
-    MemoryKind, MemoryLayer, MemoryRecord, MemoryScope, MemoryService, MemorySource,
-    MemorySourceKind, ReportStatus, SideEffectDraft, SideEffectStatus, SkillManifest, SkillRisk,
-    SkillService, SurfaceErrorCode, SurfaceMethod, SurfaceRequest, TaskGraph, TaskGraphError,
-    TicketDraft, Trigger, TriggerSource, audit_store, export_memory_backup, verify_memory_backup,
+    ApprovalDecision, AuditKind, MandateStrength, MemoryBackupError, MemoryKind, MemoryLayer,
+    MemoryRecord, MemoryScope, MemoryService, MemorySource, MemorySourceKind, ReportStatus,
+    SideEffectDraft, SideEffectStatus, SkillManifest, SkillRisk, SkillService, TaskGraph,
+    TaskGraphError, TicketDraft, Trigger, TriggerSource, audit_store, export_memory_backup,
+    verify_memory_backup,
 };
 
 fn trigger(id: &str) -> Trigger {
@@ -274,32 +274,4 @@ fn audit_refuses_symlinked_stores() {
     let link = dir.path().join("link.jsonl");
     std::os::unix::fs::symlink(&path, &link).unwrap();
     assert!(audit_store(AuditKind::TaskGraph, &link, 20).is_err());
-}
-
-#[test]
-fn surface_idempotency_and_bad_requests_fail_closed() {
-    let request = SurfaceRequest {
-        protocol_version: "v0".into(),
-        request_id: "request-1".into(),
-        trace_id: "trace-1".into(),
-        idempotency_key: Some("idem-1".into()),
-        method: SurfaceMethod::ThreadGet {
-            thread_id: "thread-1".into(),
-        },
-    };
-    request.validate().unwrap();
-    let fingerprint = request.fingerprint().unwrap();
-    let response =
-        first_principles_agent::SurfaceResponse::success(&request, serde_json::json!({"ok": true}));
-    let mut registry = IdempotencyRegistry::default();
-    registry.record("idem-1", &fingerprint, response);
-    assert_eq!(
-        registry.replay("idem-1", "different").unwrap_err().code,
-        SurfaceErrorCode::IdempotencyConflict
-    );
-    let mut bad = request;
-    bad.method = SurfaceMethod::ThreadGet {
-        thread_id: "bad/id".into(),
-    };
-    assert!(bad.validate().is_err());
 }

@@ -42,7 +42,7 @@ entry does not mean the threat does not exist; it means it was not reviewed.
 | P0-3 | Unauthorized write/execute | `PermissionSet`, write tools hidden without `allow_write`, execution gate, approval, dry-run/repair receipts | Same-UID local processes remain unrestricted unless capability policy is configured |
 | P0-4 | SSRF / private-network access | `fetch_url`/`web_search` reject private, loopback, link-local and metadata targets; redirects revalidated; no redirects for webhook/MCP clients | DNS rebinding and platform-specific address classes are not exhaustively tested |
 | P0-5 | Approval/authority bypass | Authority profiles, actor checks, HMAC approval envelopes, ticket state machine, audit chain | Approval UI is local; no external identity provider |
-| P0-6 | Journal tampering or hidden tool effects | Contiguous seq, run-id checks, duplicate/unpaired tool-call audit, replay, checkpoint deltas, org audit hash chain | Run journals have no cryptographic hash chain or external anchor |
+| P0-6 | Journal tampering or hidden tool effects | Contiguous seq, run-id checks, duplicate/unpaired tool-call audit, replay, checkpoint deltas | Run journals have no cryptographic hash chain or external anchor |
 | P0-7 | MCP token theft / token passthrough | 0600 token file, audience/TTL/scope claims, token exchange, no redirects, session reuse checks | Token file TOCTOU was fixed by review; host key storage varies |
 | P0-8 | Malicious skill or bundle | Scan, manifest validation, signature verification, immutable versions, held-out eval, canary/rollback | Static marker suite is not malware sandboxing; no marketplace reputation |
 | P0-9 | CUA screen injection / branch steering / irreversible click | Single-shot plan, freeze/authorize, provenance, red-team fixtures, human takeover policy | No browser executor exists yet; execution safety is unproven |
@@ -81,9 +81,8 @@ entry does not mean the threat does not exist; it means it was not reviewed.
 1. **No CUA executor**: the policy is ready, but clicking, typing and
    screenshotting do not exist. When an executor lands it must call
    `CuaPlan::authorize` before every action.
-2. **No cryptographic run-journal chain**: org audit is hash-chained, run
-   journals are not. A local writer can rewrite a journal without a
-   cryptographic anchor.
+2. **No cryptographic run-journal chain**: run journals are not hash-chained.
+   A local writer can rewrite a journal without a cryptographic anchor.
 3. **Same-UID isolation is not configured by default**; the doctor reports
    this. A local process running as the same user can read state.
 4. **Windows/macOS secret storage and ACLs are untested**; Linux is the only

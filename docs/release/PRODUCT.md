@@ -2,10 +2,9 @@
 
 ## What it is
 
-1Agent is a local-first, evidence-accountable super-agent runtime. It plans and
-executes tasks, remembers user context under explicit scopes, evaluates skills,
-tracks goals and commitments, and makes every material decision reconstructable
-from a journal.
+1Agent is a super-agent for the super-individual: one person sets the goal, and
+the agent finishes the work. It plans and executes tasks, remembers user context
+under explicit scopes, evaluates skills, and tracks goals and commitments.
 
 The product is split into three layers:
 
@@ -15,8 +14,7 @@ The product is split into three layers:
 
 ## Who it is for
 
-- Individuals who want an agent that can explain what it did and why.
-- Teams integrating a local agent through a typed Surface API.
+- Individuals who need team-level output without a team.
 - Builders who need a dependable agent core before adding a Bot persona or
   multi-channel distribution.
 
@@ -32,8 +30,7 @@ The product is split into three layers:
   context graph and an evolution ledger.
 - Append-only journals with hash chains, replay, audit receipts and
   cross-process write protection.
-- Single runtime home with init/doctor/export/restore/upgrade/uninstall and a
-  typed Surface API for local integrations.
+- Single runtime home with init/doctor/export/restore/upgrade/uninstall.
 - Optional Workshop adapter for real execution; without Workshop, the product is
   analysis/planning only.
 - A conversational standalone TUI: answers do not open unsolicited command
@@ -45,18 +42,18 @@ The product is split into three layers:
 - Not a thin chat wrapper around one model provider.
 - Not a self-modifying agent: authority, policy, audit and persona cannot be
   changed by a proposal.
-- Not a multi-tenant SaaS or an organization-wide identity system yet.
+- Not an enterprise governance platform, multi-tenant SaaS or organization-wide
+  identity system.
 - Not a guaranteed-delivery notification service.
 - Not G2: the long-running daemon, Routine scheduler and Watchdog are future
   work.
 - Not a production-signed release. The current checkpoint is an R1 release
-  candidate; external IdP, third-party audit and the Workshop release gate are
-  still open.
+  candidate. Enterprise IdP and third-party audit are out of scope, not pending.
 
 ## Why it is different
 
-1. **Evidence first**: journals, receipts, replay and audit are product
-   primitives, not logging afterthoughts.
+1. **Delivery first**: the agent owns the full loop from goal to usable result;
+   journals and receipts are the floor that keeps “done” honest.
 2. **Local-first secrets**: keys stay under the runtime home; exports exclude
    key material; escrow is explicit and encrypted.
 3. **Deny-by-default execution**: tool calls can be authorized by Authority and

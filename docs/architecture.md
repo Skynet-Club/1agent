@@ -296,16 +296,9 @@ Rejected outcomes; Verified outcomes are not surfaced.
 - Dashboard gate metrics: `1agent dashboard` adds an optional card grid for runs, crash-free,
   recovery, replay, tool success, audit completeness, denied observations and TTFT p95, computed
   by `summarize_journal_dir`. The dashboard is still static, escaped HTML.
-- Python SDK: `sdk/python/oneagent_client.py` wraps `/v0/health`, `/v0/agent-card`,
-  `/v0/trust-center` and `POST /v0/surface`, with env/argument bearer auth, a 4 MiB response
-  cap and `ClientError` on HTTP/JSON/transport failures. Read/surface only, no retries.
 - Cascade bench: `CascadeScenario` JSONL plus `1agent cascade-bench --input PATH` summarize
   containment rate, depth and blast radius across scenarios and fail the command when any
   scenario misses its policy. Deterministic graph simulation, not live fault injection.
-- Trust Center audit reports: `AuditReportDisclosure` records a caller-supplied auditor, scope,
-  status, started/completed timestamps and P0/P1 counts; `trust-center --audit-report PATH` is
-  repeatable and renders Markdown/escaped HTML. The fixed audit status remains `not_audited`;
-  a caller-supplied report is not an independent audit.
 - Memory recall explainability: `1agent memory recall --query TEXT [--bot-id ID]` prints each
   hit's score, layer/kind/content, source event, taint, confidence, validity and scope; output
   may contain decrypted memory content and must not be piped to shared logs.
@@ -556,7 +549,7 @@ Rejected outcomes; Verified outcomes are not surfaced.
 - Runtime kill switch: `AgentRuntime::with_kill_switch(path)` checks the file before
   every tool call. When present, write-capable tools return `PermissionDenied` with
   `kill_switch_active`; read-only tools remain available. The CLI uses
-  `~/.1a/KILL` (or legacy `.1a/KILL`) and installs it in run, resume, surface and TUI
+  `~/.1a/KILL` (or legacy `.1a/KILL`) and installs it in run, resume and TUI
   runtimes. It does not signal, restart or clear locks, and it is not an OS sandbox.
 - `alarm_budget`: given the delivery window counts, an ordinary alert is
   delivered while the budget and false-alarm ceiling hold, otherwise moved to
@@ -627,46 +620,11 @@ Rejected outcomes; Verified outcomes are not surfaced.
   `1agent benchmark --input PATH` prints the report and exits non-zero when
   the gate fails. Empty, oversized or invalid-threshold input fails closed. It
   is a calculator, not an 8-hour runner.
-- `trust_center`: `build_disclosure` derives capability counts and limits from
-  the Agent Card, states the data policy, and includes caller-supplied
-  evaluation disclosures. The audit section is always `not_audited` with
-  `external_audit: false`; the module does not invent certifications. It emits
-  a JSON manifest, not a hosted Trust Center page. `--verification-store PATH`
-  adds the local all-time `HackSuiteSummary`; `--incident-report PATH`
-  validates and sorts caller-supplied incident disclosures (safe unique id,
-  open/resolved timestamp consistency, http(s) link); `--markdown-out` renders
-  the same disclosure as Markdown, and `--html-out` as a static, script-free
-  page with every caller-supplied value escaped and contact/incident URLs kept
-  as text.
-  `1agent eval --disclosure-out
-  PATH` writes an `EvaluationDisclosure` whose `evidence_sha256` is the SHA-256
-  of the pretty-printed evaluation report.
 - `handoff`: grounded team handoff notes. `create` requires distinct from/to,
   a non-empty summary and at least one evidence reference; only the addressee
   may `accept`, and from/to may `cancel` while open. Accepted/cancelled states
   are terminal. Snapshots are appended and synced to JSONL; the latest per id
   wins.
-- `agent_card`: `AgentCard` states schema version, name, version, platform,
-  capability statuses and limits. Platform-constrained capabilities come from
-  the platform registry; core capabilities reflect contract tests;
-  `cross_platform` is untested, team collaboration is degraded (policy, handoff
-  notes and local audit only) and marketplace is unsupported. Verified
-  capabilities include the verification store, team handoff, inbox
-  notifications, repair runbook, organization audit, MCP HTTP transport, chat
-  bridge and trust disclosure.
-  `1agent agent-card` prints it and `GET /v0/agent-card` plus the A2A-style
-  `GET /.well-known/agent-card.json` serve the same payload on the public
-  read-only HTTP Surface. `GET /v0/trust-center` and
-  `GET /v0/trust-center.html` serve the baseline trust disclosure and static
-  page the same way; caller-supplied evaluations remain CLI-file inputs. `--generate-key [--private-out --public-out]`
-  creates an Ed25519 key pair (0600 private file), `--sign-key-file` signs the
-  canonical payload (the card without the signature field), and `--verify PATH
-  --trusted-key HEX` rejects tampered, wrong-key and unsigned cards. This is a local trust statement, not A2A
-  registry discovery or a signed registry entry. `card_trust` keeps a local
-  JSON store of trusted/revoked Ed25519 public keys; verification requires the
-  card's embedded key to be trusted and unrevoked before delegating to
-  `agent_card::verify_card`. The store is a trust anchor and must be protected
-  like a keyring; it does not discover or fetch keys remotely.
 - `onboard`: `1agent onboard --voice ... --autonomy DOMAIN=LEVEL --boundary
   TEXT --quiet-hours HH:MM-HH:MM` writes ordinary memory records
   (`autonomy.<domain>=...`, `voice_mode=...`, `quiet_hours=...`,
@@ -761,11 +719,6 @@ Rejected outcomes; Verified outcomes are not surfaced.
 
 ## Security behavior
 
-- Surface HTTP derives its `AuthContext` from the server configuration (bearer principal),
-  not from the request body. A caller cannot claim another actor or extra scopes.
-- `ContextSummary` requires `context:read` + `memory:read` and filters memory by `bot_id`.
-- `SurfaceService::open` persists security actions to a sibling
-  `<graph-stem>-action-log.jsonl`; the log is verified on open and tampering fails closed.
 - Gated CLI runs (`run --authority`) write one `ActionRecord` per tool call to
   `<journal-dir>/action-records.jsonl`: an `allowed` record before execution,
   then `executed`/`failed`/`cancelled`/`needs_approval`/`denied` with risk,
@@ -800,8 +753,8 @@ Rejected outcomes; Verified outcomes are not surfaced.
 - Read access is disabled without configured roots.
 - Canonicalized file paths must remain below a configured read root.
 - Write authority is true by default for local CLI/TUI; `--read-only` disables it.
-  Surface/API callers must opt in. Write tools are filtered from the provider
-  tool list and denied by the registry while it is off.
+  Write tools are filtered from the provider tool list and denied by the registry
+  while it is off.
 - Terminal tools are high-risk host adapters backed by Skynet Workshop sessions.
   They require write authority, cap observations at 64 KiB and strip ANSI/control
   characters before journaling; command output is still journaled, so secrets
@@ -998,12 +951,6 @@ Rejected outcomes; Verified outcomes are not surfaced.
   `allow_loopback=true`; `action=audit` then captures real 390/768/1440
   scrollWidth/clientWidth, placeholder hits, tap-target sizes, h1 count and
   PNGs. This is local design-review evidence, not a public-network exemption.
-- `team`: role/action/scope policy. Owner allows all; approver allows
-  read+approve; member allows read+write; viewer allows read. Empty scopes mean
-  all; a non-empty list must contain the requested scope. Unknown actors,
-  disallowed actions and ungranted scopes are denied. `1agent team-check
-  --audit-store PATH --actor-id NAME` appends the verdict to the organization
-  audit chain, including denials. This is policy, not an identity provider.
 - `idempotency`: `IdempotencyStore` persists key → fingerprint → response as
   append-only JSON lines and `sync_data`s each record before acknowledging.
   Re-opening the store replays the original response for the same key and
@@ -1131,9 +1078,6 @@ Rejected outcomes; Verified outcomes are not surfaced.
   condition. `StepModelMetrics.max_steps` reports the configured budget.
 - Delegation tools expose profile registration/revocation through the existing
   snapshot store; they do not grant authority by themselves.
-- Surface goal, commitment, skill and evolution-ledger lists accept
-  `limit`/`cursor`; cursors are ids (skill cursors use `name@version`) and the
-  per-actor quota still applies.
 - The context graph can be cached by a deterministic fingerprint of goals,
   tasks and memory references; stale fingerprints miss and rebuild, and the
   graph remains a projection rather than a second source of truth.

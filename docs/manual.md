@@ -593,21 +593,6 @@ TUI 的 `/workspace` 可以：
 
 适合本地进程集成；协议细节见仓库 `docs/io-contracts.md`。
 
-### Surface HTTP（loopback）
-
-```bash
-export SURFACE_TOKEN="$(openssl rand -hex 32)"
-1agent surface serve \
-  --addr 127.0.0.1:8788 \
-  --store "$HOME/.1a/task-graph.jsonl" \
-  --token "$SURFACE_TOKEN"
-```
-
-- 默认只绑定 loopback；
-- 需要 Bearer token；
-- 不是公网 SaaS，不是多租户服务；
-- API 子集和权限边界见仓库 `docs/` 与 `surface` 帮助。
-
 ## 10. 故障排查
 
 | 现象 | 处理 |

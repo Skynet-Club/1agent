@@ -29,13 +29,11 @@ responsibility and R1–R9 real-user metrics remain **blocked**; no GA claim.
 | QG1 goal closure | pass; negative cases covered | `docs/evidence/0.99-qg1-verification/README.md`, ADR-0147 |
 | QG2 action chain | pass; reconciliation is on-demand | `docs/evidence/0.99-acceptance/README.md` §3 |
 | QG3 spawn lineage | pass with named residuals | `docs/evidence/0.99-acceptance/README.md` §3 |
-| SDK Python | 6/6 unit tests; health/openapi/agent-card/trust-center/surface | `sdk/python/test_client.py` |
 | Windows GNU check/link | **pass**; `.exe` SHA-256 `535eb260…` | `docs/evidence/platform-1.0-2026-11-17.md` |
 | macOS | **blocked** by host C toolchain (`ring/cc`) | same |
-| HTTP surface e2e | **pass** | `docs/evidence/1.0-local-qa-2026-11-17/http-e2e.log` |
 | TUI interaction | **pass** (real provider; two Ctrl+Q quit) | `docs/evidence/1.0-local-qa-2026-11-17/tui-interaction-rc.6.log` |
 | 5-cycle soak | **pass** | `docs/evidence/1.0-local-qa-2026-11-17/soak.log` |
-| `release-check.sh` | fmt/clippy/tests/http pass; `ci.sh` blocked at attribution history | `docs/evidence/1.0-local-qa-2026-11-17/release-check.log` |
+| `release-check.sh` | fmt/clippy/tests pass; `ci.sh` blocked at attribution history | `docs/evidence/1.0-local-qa-2026-11-17/release-check.log` |
 | Local package | `1.0.0-rc.11` Linux tar, `reproducible=true`, archive SHA `3f8dc770…`, binary `d469f9cf…`; SHA256SUMS/version/install smoke pass | `docs/evidence/release-1.0.0-rc.11-2026-11-18.md` |
 
 ## 2. Hard gates (local vs blocked)
