@@ -5,22 +5,25 @@
 
 > **先问一句，再动手。**
 
-**本地优先、可审计、可修复的 Agent 运行时；1.0.0 目标是 Super-Partner。**
+**超级个体的 super-agent：一个人定目标，agent 把完整工作做完。**
+
+产品定义：[docs/product-definition.md](docs/product-definition.md)
 
 [![Status: R1 release candidate](https://img.shields.io/badge/status-R1%20release%20candidate-orange)](#current-status)
 [![Platform: Linux x86_64](https://img.shields.io/badge/platform-Linux%20x86__64-blue)](docs/ecosystem.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://opensource.org/licenses/MIT)
 [![Rust 2024](https://img.shields.io/badge/rust-2024-orange)](https://www.rust-lang.org/)
 
-1Agent 不是“接一个大模型就能聊天”的壳。它把**任务、证据、授权、执行、验收、审计**做成一条可回放的链路：  
-它先说清楚为什么做，再决定做什么；能分析；接上受控执行底座后，也能执行；每一步都留下可验证的记录。
+1Agent 不是“接一个大模型就能聊天”的壳。它是一个人的能力放大器：记住你的项目，自己计划、执行、排错，最后交付可用的结果。
+
+能交付、有连续、能自主、可掌控。多 Agent 是手段，不是主题；企业治理、组织审计、Agent 市场互操作不在产品主线。
 
 大多数 Agent 会直接给你一份“电钻推荐清单”。  
 1Agent 会先问：你打孔，是为了穿线，还是为了挂东西？
 
 > **项目仍在持续开发。** 当前代码线 **1.0.0-rc.11**（2026-11-18，code-level release candidate，**不是 GA**）；0.99 code-level 验收通过，Track Q 99/100。  
 > 1.0 状态与阻塞项：[status-v1.0](docs/status-v1.0.md) · [code-complete plan](docs/1.0-code-complete-plan.md)。  
-> 外部审计、真实 Windows/macOS GA、marketplace 与 R1–R9 用户指标仍 **blocked**；不宣称 GA。  
+> 真实 Windows/macOS GA 与 R1–R9 用户指标仍 **blocked**；企业治理、组织审计、Agent 市场互操作不在产品主线；不宣称 GA。
 > 加入 [Skynet-Club](https://skynet.club)，一起完善 1Agent 与开放生态。  
 > 0.97 证据与入口：[RELEASE_0.97.md](docs/release/RELEASE_0.97.md) · [0.97 功能矩阵](docs/release/FEATURES-0.97.md)  
 > 1.0.0-rc.11 本地候选说明：[release notes draft](docs/release/RELEASE_NOTES-1.0.0-rc.11-draft.md)
@@ -31,13 +34,14 @@
 
 | 原则 | 具体做法 |
 |---|---|
-| **先问目的** | 区分“目标”与“手段”；必要时只问一个能改变方案的问题 |
-| **证据优先** | journal、receipt、replay 是产品原语；没有 journal 的“完成”不算完成 |
-| **人在回路** | 本地 CLI/TUI 默认满血：文件写入、终端执行和网络开启；`--read-only` 关闭写入，`--no-network` 关闭网络；不可逆动作逐次确认 |
+| **能交付** | 不把建议当结果；完成要有验收，交付要能用 |
+| **有连续** | 跨会话记住人、项目、偏好和历史，不用每次重讲 |
+| **能自主** | 自己计划、执行、排错、推进；该问时只问一个能改变方案的问题 |
+| **可掌控** | 本地 CLI/TUI 默认满血：文件写入、终端执行和网络开启；`--read-only` 关闭写入，`--no-network` 关闭网络；不可逆动作逐次确认；随时打断/接管 |
 | **本地优先** | 单一 runtime home（`$HOME/.1a`）；数据可导出、可恢复；不要求云账户 |
 | **Provider 中立** | 确定性 provider、OpenAI-compatible provider；模型可替换，路由可解释 |
-| **可逆** | 记忆软/硬遗忘、技能回滚、进化回滚；变更必须能撤回 |
-| **简单优先** | Occam 输出契约：先给结论，再给证据；不堆砌无关分析 |
+| **可恢复** | 记忆软/硬遗忘、技能回滚、进化回滚；变更能撤回 |
+| **简单优先** | Occam 输出契约：先给结论，再展开必要说明；不堆砌无关分析 |
 | **一个声音** | Worker 不对用户说话；由 1Agent 统一组装最终答案 |
 
 更完整的设计取舍见 [DESIGN.md](docs/design-philosophy.md)。
@@ -48,13 +52,13 @@
 
 - **交互式 TUI**：对话模式、`/` 命令抽屉、分类与最近命令、上下文滚动、复制、运行状态。
 - **Headless 运行**：`1agent run`，适合脚本、CI 和批处理。
-- **证据化任务**：任务图、Ticket、Mandate、审批、SideEffect、Report、Receipt。
+- **可验收的任务**：任务图、Ticket、Mandate、审批、SideEffect、Report、Receipt。
 - **本地记忆与用户模型**：四层记忆、scope/taint/TTL、加密 payload、软/硬遗忘；`UserModel` 2.0 记录偏好、边界、自治档位、声音模式和记忆同意（`1agent user-model` 可查看）。
 - **技能生命周期**：SKILL.md、版本、扫描、静态评测、运行时 canary、回滚。
 - **长期目标**：Goal/Commitment、确定性 Attention 基础、个人上下文视图、DelegationProfile。
 - **自我总结与进化**：Reflection/Lesson、EvolutionProposal、Ledger、人工审批与回滚。
 - **模型路由**：确定性 provider、OpenAI-compatible provider、成本/延迟账本、影子执行。
-- **审计**：哈希链 journal、replay、receipt、查询与导出。
+- **可回看**：哈希链 journal、replay、receipt、查询与导出。
 - **执行底座**：接入 Skynet Workshop 后，可在受控 Session/沙箱中执行并验收 Artifact；终端工具依赖该底座。
 - **工具面**：`read_file` / `read_pdf` / `search_files`、`write_file` / `edit_file`、真实 PTY 终端、`fetch_url` / `web_search` / `browser_read`、`browser`（CDP 点击/输入/截图/录屏）、stdio/HTTP MCP（dual-era + 工具定义固定）、`spawn_agent`。
 - **浏览器安全**：每任务独立 Chrome profile、出口代理与 DNS pinning、`secret://` 来源绑定凭据、`browser open` 人工接管；按钮/提交/跨域或下载链接/密码输入/Enter 必须经持久动作卡人工确认（`browser approvals|approve|deny`），审批单次有效；不宣称通用提示注入免疫。
@@ -70,14 +74,14 @@
 
 ## 版本路线：Super-Agent 0.97–1.0
 
-0.97.0 仍是“可审计 Runtime”的 R1 候选，不是已验收的 Super-Agent。下一步按公开路线推进，以指标和证据为退出条件，不以功能数量为退出条件：
+0.97.0 仍是 R1 候选，不是已验收的 Super-Agent。下一步按公开路线推进，以指标和证据为退出条件，不以功能数量为退出条件：
 
 | 版本 | 主题 | 目标窗口 | 核心结果 |
 |---|---|---|---|
 | **0.97.0** | Reliable Loop | 2026-11-14（RC） | 长时程可靠闭环：流式输出、并行只读工具、增量 journal、崩溃恢复/断点续跑、验证门、memory MVP、沙箱、结果先行的回答契约；User Model 2.0、Trust & Repair、Value Report v0、跨平台适配层 |
 | **0.98.0** | Real World | 2027-02-02 | 真实世界操作：浏览器写操作 / computer-use、MCP 扩展、技能学习、常驻 MVP；Agent Inbox、桌面/聊天入口、自治档位、伙伴声音、跨平台 Alpha |
-| **0.99.0** | Multi-Agent Organization | 2027-03-16 | 多 Agent 组织：Master/Worker 可靠性、成本治理、级联遏制、团队共享伙伴、外部审计准备、跨平台 Beta |
-| **1.0.0** | Trusted Super-Partner | 2027-05-11 | 可信 Super-Partner：用户模型、Agent Inbox、外部审计、SDK/API、团队协作、跨平台 GA、生态 |
+| **0.99.0** | Multi-Agent Execution | 2027-03-16 | 多 Agent 执行：Master/Worker 可靠性、成本治理、级联遏制、跨平台 Beta |
+| **1.0.0** | Super-Agent for Super-Individuals | 2027-05-11 | 超级个体的 Super-Agent：用户模型、Agent Inbox、技能生态、个人自动化、跨平台 GA |
 
 日期是目标窗口，不是无条件承诺；**指标门未过，不发布，不宣称 Super-Agent**。
 
@@ -131,7 +135,7 @@ Headless 运行：
 
 | 能力 | 状态 | 说明 |
 |---|---|---|
-| 1Agent 核心运行时 | **R1 候选** | TUI/CLI、任务、授权、记忆、技能、审计、打包 |
+| 1Agent 核心运行时 | **R1 候选** | TUI/CLI、任务、授权、记忆、技能、可回看、打包 |
 | Linux x86_64 | **当前验证平台** | 发布包、安装脚本、SHA256SUMS、provenance |
 | Windows x86_64 | **不发布（未测试）** | 仅内部构建；不提供下载，不作为支持平台 |
 | macOS / Android / iOS | **规划中** | 后续跟进；移动端与 Bot 一起推进 |
@@ -142,7 +146,7 @@ Headless 运行：
 | 通用子 Agent | **部分** | `spawn_agent` 有界子进程（深度 2、独立 journal/工作区）；Master→Worker 调度仍独立 |
 | 常驻 daemon / Routine | **部分** | `schedule` + `daemon`（interval、文件 trigger、持久化、pid 锁、重启补跑）；`--routine-skill`；`schedule health`；失败/超时告警可写日志并发 webhook；升级阶梯和跨重启去重未实现 |
 | 成本/延迟看板 | **部分** | `cost` 按 provider/model/任务聚合并统计工具调用/失败；`dashboard` 生成静态 HTML 看板；工具级 token 归因未实现 |
-| 保留期/删除 | **部分** | `retention` 可 dry-run/apply 删除过期 run journal 并写 receipt；memory/audit 保留期未覆盖 |
+| 保留期/删除 | **部分** | `retention` 可 dry-run/apply 删除过期 run journal 并写 receipt；memory/回看记录保留期未覆盖 |
 | 记忆整合 | **部分** | `memory consolidate` 重复内容软遗忘；语义检索/embedding 未实现 |
 | 通知渠道 | **部分** | `notify` 通用 HTTPS/loopback webhook，支持 slack/discord payload；邮件/日历连接器与真实外部送达未验证 |
 | 技能运行时 | **部分** | `skill_list/eval/register/activate/rollback` 工具已暴露；`skill export/import` 支持 SHA-256 门禁与 Ed25519 签名；真实示范语料、shadow/canary、远程市场与撤销列表未完成 |
@@ -185,7 +189,7 @@ Headless 运行：
 
 1Agent 还在持续开发。我们欢迎各路开发者、测试者、研究者、安全专家、产品与设计伙伴参与：
 
-- **试用与反馈**：下载 Linux 包，报告安装、TUI、任务、记忆、技能、审计问题；
+- **试用与反馈**：下载 Linux 包，报告安装、TUI、任务、记忆、技能、可回看问题；
 - **贡献代码与文档**：提交 issue / PR，补充测试、Provider、工具、场景和文档；
 - **安全与评测**：参与红队、隔离测试、长周期任务和真实工作流验证；
 - **加入社区**：加入 [Skynet-Club](https://skynet.club)，一起完善产品、计划和生态。

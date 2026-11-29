@@ -2,7 +2,9 @@
 
 > **Ask what it is for before reaching for the drill.**
 
-**A local-first, evidence-accountable Agent runtime; 1.0.0 targets a Super-Partner.**
+**A super-agent for the super-individual: you set the goal, the agent finishes the work.**
+
+Product definition: [docs/product-definition.md](docs/product-definition.md) (Chinese)
 
 [![Status: R1 release candidate](https://img.shields.io/badge/status-R1%20release%20candidate-orange)](#current-status)
 [![Platform: Linux x86_64](https://img.shields.io/badge/platform-Linux%20x86__64-blue)](docs/ecosystem.en.md)
@@ -11,13 +13,15 @@
 
 [简体中文](README.md) · **English**
 
-1Agent is not a thin chat wrapper around a model. It makes **task, evidence, authority, execution, verification and audit** one replayable chain. It clarifies why it is doing something before deciding what to do. It can analyze; once connected to a controlled execution substrate, it can also execute. Every step leaves a verifiable record.
+1Agent is not a thin chat wrapper around a model. It is a multiplier for one person: it remembers your projects, plans and executes, recovers from failures, and delivers a usable result.
+
+Deliver, stay continuous, act autonomously, stay controllable. Multi-agent is a means, not the theme; enterprise governance, organization audit and agent-market interoperability are not on the product line.
 
 Most agents hand you a polished drill recommendation.  
 1Agent first asks: are you drilling to run a cable, or to hang a picture?
 
 > **This project is under active development.** Current code line: **1.0.0-rc.11** (2026-11-18, code-level release candidate, **not GA**). 0.99 code-level acceptance passed; Track Q is 99/100. Testing, feedback and contributions are welcome.  
-> 1.0 status and blocked gates: [status-v1.0](docs/status-v1.0.md) · [code-complete plan](docs/1.0-code-complete-plan.md). External audit, real Windows/macOS GA, marketplace and R1–R9 metrics remain **blocked**; no GA claim.  
+> 1.0 status and blocked gates: [status-v1.0](docs/status-v1.0.md) · [code-complete plan](docs/1.0-code-complete-plan.md). Real Windows/macOS GA and R1–R9 metrics remain **blocked**; enterprise governance, organization audit and agent-market interoperability are not on the product line; no GA claim.
 > This line includes the 0.98 real-world/presence work and the 0.99 Goal/Action/Delegation kernels, plus QG1 goal-closure evidence and the Track Q safety/quality fixes.  
 > Join [Skynet-Club](https://skynet.club) to help build 1Agent and its open ecosystem.  
 > 1.0.0-rc.11 local candidate notes: [release notes draft](docs/release/RELEASE_NOTES-1.0.0-rc.11-draft.md)  
@@ -29,13 +33,14 @@ Most agents hand you a polished drill recommendation.
 
 | Principle | What it means |
 |---|---|
-| **Ask for the purpose** | Distinguish goals from means; ask the one question that can change the plan |
-| **Evidence first** | Journals, receipts and replay are product primitives; “done” without a journal is not done |
-| **Humans stay in control** | Local CLI/TUI run at full power by default: writes, terminal execution and network are on; `--read-only` disables writes and `--no-network` disables network; irreversible actions still need confirmation |
+| **Deliver** | Advice is not a result; completion needs acceptance and the deliverable must be usable |
+| **Stay continuous** | Remember the person, project, preferences and history across sessions |
+| **Act autonomously** | Plan, execute, recover and push forward; ask only the one question that can change the plan |
+| **Stay controllable** | Local CLI/TUI run at full power by default: writes, terminal execution and network are on; `--read-only` disables writes and `--no-network` disables network; irreversible actions still need confirmation; interrupt or take over at any time |
 | **Local-first** | One runtime home (`$HOME/.1a`); data can be exported and restored; no cloud account required |
 | **Provider-neutral** | Deterministic provider and OpenAI-compatible providers; models are replaceable and routing is explainable |
-| **Reversible** | Soft/hard memory forget, skill rollback and evolution rollback; changes can be undone |
-| **Simplicity first** | Occam output contract: conclusion first, then evidence; no padding |
+| **Recoverable** | Soft/hard memory forget, skill rollback and evolution rollback; changes can be undone |
+| **Simplicity first** | Occam output contract: conclusion first, then only the needed explanation; no padding |
 | **One voice** | Workers do not talk to the user; 1Agent assembles the final answer |
 
 Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en.md).
@@ -46,13 +51,13 @@ Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en
 
 - **Interactive TUI**: conversation modes, `/` command drawer, categories and recent commands, transcript scrolling, copy and run status.
 - **Headless runs**: `1agent run` for scripts, CI and batch work.
-- **Evidence-backed tasks**: task graph, tickets, mandates, approvals, side effects, reports and receipts.
+- **Verifiable tasks**: task graph, tickets, mandates, approvals, side effects, reports and receipts.
 - **Local memory and user model**: four layers, scope/taint/TTL, encrypted payloads, soft/hard forget; `UserModel` 2.0 records preferences, boundaries, autonomy, voice mode and memory consent (inspect with `1agent user-model`).
 - **Skill lifecycle**: SKILL.md validation, versions, execution eval, blind A/B comparison, active lockfile, bwrap script sandbox, runtime canary and rollback.
 - **Long-lived context**: goals/commitments, deterministic attention basics, personal context graph and delegation profiles.
 - **Self-summary and evolution**: reflection/lesson, evolution proposals, ledger, human approval and rollback.
 - **Model routing**: deterministic and OpenAI-compatible providers, cost/latency ledger, shadow execution.
-- **Audit**: hash-chained journal, replay, receipts, paginated query and export.
+- **Reviewable**: hash-chained journal, replay, receipts, paginated query and export.
 - **Execution substrate**: with Skynet Workshop, controlled Session/sandbox execution and Artifact verification.
 - **Tool surface**: `read_file` / `read_pdf` / `search_files`, `write_file` / `edit_file`, real PTY terminal, `fetch_url` / `web_search` / `browser_read`, CDP `browser` with action cards, stdio/HTTP MCP (dual-era, pinning, OAuth/CIMD) and `spawn_agent`.
 - **Always-on skills**: `schedule` / `daemon` / `schedule health`, durable run ledger, systemd user unit + `sd_notify`, `--routine-skill`, SHA-256-gated `skill export/import` and Ed25519 bundle signing.
@@ -65,7 +70,7 @@ These are listed honestly in [Status & Roadmap](docs/status.en.md).
 
 ## Roadmap: Super-Agent 0.97–1.0
 
-0.97.0 is still an auditable runtime at the R1-candidate stage, not an accepted
+0.97.0 is still at the R1-candidate stage, not an accepted
 Super-Agent. The next steps are public and gated by metrics and evidence rather
 than feature count:
 
@@ -73,8 +78,8 @@ than feature count:
 |---|---|---|---|
 | **0.97.0** | Reliable Loop | 2026-11-14 (RC) | Long-horizon reliable closure: streaming, parallel read-only tools, incremental journal, crash recovery/checkpoint resume, verification gate, memory MVP, sandbox and a result-first answer contract; User Model 2.0, Trust & Repair, Value Report v0, cross-platform adapter layer |
 | **0.98.0** | Real World | 2027-02-02 | Browser writes / computer-use, MCP expansion, skill learning and a resident MVP; Agent Inbox, desktop/chat surface, autonomy dial, partner voice, cross-platform Alpha |
-| **0.99.0** | Multi-Agent Organization | 2027-03-16 | Master/Worker reliability, cost governance, cascade containment, shared team partner, external-audit preparation, cross-platform Beta |
-| **1.0.0** | Trusted Super-Partner | 2027-05-11 | User model, Agent Inbox, external audit, SDK/API, team collaboration, cross-platform GA and ecosystem |
+| **0.99.0** | Multi-Agent Execution | 2027-03-16 | Master/Worker reliability, cost governance, cascade containment and cross-platform Beta |
+| **1.0.0** | Super-Agent for Super-Individuals | 2027-05-11 | User model, Agent Inbox, skill ecosystem, personal automation, cross-platform GA |
 
 Dates are target windows, not unconditional promises. **If a metric gate does
 not pass, we do not release and do not claim Super-Agent.**
@@ -128,7 +133,7 @@ See the full installation, provider, TUI, export/restore, upgrade and troublesho
 
 | Capability | Status | Notes |
 |---|---|---|
-| 1Agent core runtime | **R1 candidate** | TUI/CLI, tasks, authority, memory, skills, audit, packaging |
+| 1Agent core runtime | **R1 candidate** | TUI/CLI, tasks, authority, memory, skills, review/recovery, packaging |
 | Linux x86_64 | **Validated platform** | Release archive, installer, SHA256SUMS and provenance |
 | Windows x86_64 | **Not published (untested)** | Internal build only; no download, not a supported platform |
 | macOS / Android / iOS | **Planned** | To follow the Linux release and, for mobile, the Bot work |
@@ -174,7 +179,7 @@ See [Ecosystem & Platforms](docs/ecosystem.en.md).
 
 1Agent is still under active development. We welcome developers, testers, researchers, security specialists, product and design partners:
 
-- **Test and report**: try the Linux package and report installation, TUI, task, memory, skill and audit issues;
+- **Test and report**: try the Linux package and report installation, TUI, task, memory, skill and review/recovery issues;
 - **Contribute code and docs**: submit issues/PRs for tests, providers, tools, scenarios and documentation;
 - **Security and evaluation**: join red-team, isolation, long-horizon and real-workflow validation;
 - **Join the community**: [Skynet-Club](https://skynet.club), to help improve the product, the plan and the ecosystem.
