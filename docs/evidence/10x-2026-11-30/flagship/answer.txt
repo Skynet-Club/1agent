@@ -1,0 +1,19 @@
+状态：有条件完成
+结论：Fixed /home/skynet/.cache/1agent-flagship/repo/counter.rs
+
+Change (off-by-one fix in last_index):
+- before: `    len`
+- after:  `    len.saturating_sub(1)`
+
+Rationale: the last valid index of a slice of length len is len - 1; saturating_sub avoids underflow at len == 0, and for the non-empty case it returns the last valid index exactly.
+
+File evidence: counter.rs, 69 bytes, new sha256 c7c78b8ac7d84bc3dcd2781e56f6bfee81cbbf59af2ae7d16c186605fb5dd297 (previous sha256 f83d876da95472a013aac778d27c8130590739cc84d5a56046c078d26b4a2628).
+信任摘要：我的判断 0 · 依据 0 · 假设 0 · 还没确定 1 · 改判 1
+还没确定：
+- [影响中] 交付验收在运行结束后进行
+什么情况会改变结论：
+- 若 异步验收通过，则 可以标记为完成
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：docs/evidence/10x-2026-11-30/flagship/journals/d9419861-00a2-4031-8825-8a68cd678634.jsonl
+验收 "conditional" · run d9419861-00a2-4031-8825-8a68cd678634 · manifest 7794ab41eaf9
