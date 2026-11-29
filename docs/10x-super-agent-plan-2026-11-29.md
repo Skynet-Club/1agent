@@ -28,6 +28,24 @@ A 10/10 build must pass all gates below. A gate is evidence, not intention.
 4. **Distribution**: push the validated tree to GitHub and update release notes.
 5. **Quality**: fix any eval regression; keep answer structure readable.
 
+## Gate status (2026-11-30)
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Product | green | `docs/flagship-solo-developer.md`; live `run` fixed `counter.rs`; answer structure 100 |
+| Delivery | green | `scripts/verify.sh`: fmt, clippy `-D warnings`, tests, core-v3 8/8 |
+| Answer quality | green | `real-tasks-v1` v1.3, N=3: 36/36, rubric 33/33; no `wall_of_text` |
+| Continuity | green | `1agent context` + `context_cli`; goals/commitments/threads/tickets |
+| Control | green | `standing_approval` explicitly marked library-only; one-shot approval remains |
+| Simplicity | green | `evolution` prototype removed; no parallel evolution store |
+| Distribution | green | GitHub `1.1-dev` and checkpoint tags; remote tree matched |
+| Safety | green | no new write bypass; residual risks in release notes and threat model |
+
+Caveats, not gate failures: the evidence run uses one local model
+(`deepseek-flash`), Linux x86_64 only, and the live fast-delivery run reports
+`conditional` because post-run acceptance is queued. External human review and
+platform breadth are the next real-world gates.
+
 ## Exit
 
 Stop only when every gate is green or a gate is explicitly blocked with the
