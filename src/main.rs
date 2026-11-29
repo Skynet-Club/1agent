@@ -797,6 +797,18 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    #[command(about = "查看个人上下文图 · Show the personal context graph")]
+    Context {
+        #[arg(long, default_value_os_t = home_or_legacy("goal-journal.jsonl", ".1a/goal-journal.jsonl"))]
+        goal_journal: PathBuf,
+        #[arg(long, default_value_os_t = home_or_legacy("task-graph.jsonl", ".1a/task-graph.jsonl"))]
+        task_graph: PathBuf,
+        /// Explain one node id, for example `goal:goal-1`.
+        #[arg(long)]
+        explain: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
     #[command(about = "查看任务图快照或演示")]
     TaskGraph {
         #[command(subcommand)]
@@ -5098,6 +5110,7 @@ const ENGLISH_COMMANDS: &[(&str, &str)] = &[
     ("watchdog", "Heartbeat monitoring and pause/resume advice"),
     ("key", "Manage local encryption keys"),
     ("audit-store", "Query and export the audit store"),
+    ("context", "Show the personal context graph"),
     ("task-graph", "Snapshot or demo the task graph"),
     ("memory", "Search, export and rotate layered memory"),
     ("inbox", "Inspect and process the Agent Inbox"),
@@ -5193,6 +5206,7 @@ const ADVANCED_GROUPS: &[(&str, &[&str])] = &[
         &[
             "memory",
             "user-model",
+            "context",
             "task-graph",
             "inbox",
             "idempotency",
@@ -11175,6 +11189,66 @@ async fn main() -> Result<()> {
                     result.receipt.head_sha256.as_deref().unwrap_or("-"),
                     result.exported.as_deref().unwrap_or("-")
                 );
+            }
+        }
+        Command::Context {
+            goal_journal,
+            task_graph,
+            explain,
+            json,
+        } => {
+            let goals_store = if goal_journal.exists() {
+                Some(first_principles_agent::GoalStore::open(&goal_journal)?)
+            } else {
+                None
+            };
+            let empty_goals = first_principles_agent::GoalGraph::default();
+            let goals = goals_store
+                .as_ref()
+                .map(|store| store.graph())
+                .unwrap_or(&empty_goals);
+            let tasks = first_principles_agent::TaskGraphService::open_read_only(&task_graph)?;
+            let graph = first_principles_agent::build_context_graph(
+                goals,
+                &tasks.snapshot(),
+                &[],
+                first_principles_agent::runtime_home::current_time_ms(),
+            );
+            if let Some(id) = explain {
+                let explanation = graph
+                    .explain(&id)
+                    .ok_or_else(|| anyhow::anyhow!("context node `{id}` not found"))?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&explanation)?);
+                } else {
+                    println!(
+                        "node: {} [{}] {} ({})",
+                        explanation.node.id,
+                        explanation.node.status,
+                        explanation.node.label,
+                        explanation.node.source
+                    );
+                    for edge in &explanation.incoming {
+                        println!("  <- {} --{}", edge.from, edge.relation);
+                    }
+                    for edge in &explanation.outgoing {
+                        println!("  -> {} --{}", edge.to, edge.relation);
+                    }
+                }
+            } else if json {
+                println!("{}", serde_json::to_string_pretty(&graph)?);
+            } else {
+                println!(
+                    "context: {} nodes, {} edges",
+                    graph.nodes.len(),
+                    graph.edges.len()
+                );
+                for node in &graph.nodes {
+                    println!(
+                        "- {} [{}] {} ({})",
+                        node.id, node.status, node.label, node.source
+                    );
+                }
             }
         }
         Command::TaskGraph { command } => match command {

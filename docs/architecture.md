@@ -524,6 +524,8 @@ Rejected outcomes; Verified outcomes are not surfaced.
   Authority, live approval and reversibility; `act_silently` is not representable.
 - `build_context_graph`: rebuildable Goal/Commitment/Ticket/Thread/Memory view with
   explicit edges; hard-forgotten memory is absent and superseded memory is marked.
+  `1agent context` exposes the goal/task portion read-only and `--explain <id>`
+  prints one node's incoming and outgoing edges.
 - `ExperienceStore`: the single self-evolution path. Candidates (memory, skill,
   route policy, strategy) are drafted, reviewed, verified against held-out
   evidence, approved, activated, degraded or rolled back; drafts stay inert.

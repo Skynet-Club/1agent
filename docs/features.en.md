@@ -144,7 +144,7 @@ Suitable for scripts, CI and batch work. It uses the same runtime, journal, prov
 |---|---|---|
 | Goal / Commitment | Available (RC) | State machine, persistence, Commitment→Ticket link; dependencies/evidence/recurrence still being completed |
 | Attention | Basic | Deterministic deadline reminders, budget, dedupe, snooze; full candidates/digest R&D |
-| PersonalContextGraph | MVP | Read-only reconstruction from goals/commitments/tickets/threads/memory; cross-device/large-scale stress not done |
+| PersonalContextGraph | MVP | Read-only reconstruction from goals/commitments/tickets/threads/memory; `1agent context [--explain ID] [--json]` exposes the CLI view; cross-device/large-scale stress not done |
 | DelegationProfile | Available (module) | observe/suggest/draft/ask/act-and-report; runtime wiring and real action domains limited |
 | Experience evolution | Basic | `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback |
 
