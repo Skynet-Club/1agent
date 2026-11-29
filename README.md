@@ -55,7 +55,7 @@
 - **可验收的任务**：任务图、Ticket、Mandate、审批、SideEffect、Report、Receipt。
 - **本地记忆与用户模型**：四层记忆、scope/taint/TTL、加密 payload、软/硬遗忘；`UserModel` 2.0 记录偏好、边界、自治档位、声音模式和记忆同意（`1agent user-model` 可查看）。
 - **技能生命周期**：SKILL.md、版本、扫描、静态评测、运行时 canary、回滚。
-- **长期目标**：Goal/Commitment、确定性 Attention 基础、个人上下文视图、DelegationProfile。
+- **长期目标**：Goal/Commitment、确定性 Attention 基础、个人上下文视图、DelegationProfile；`1agent context` 只读展示上下文图，`--explain` 解释单个节点。
 - **经验演化**：`experience` 候选（Memory/Skill/RoutePolicy/Strategy）→ 审核 → held-out 验证 → 批准 → 激活/降级/回滚。
 - **模型路由**：确定性 provider、OpenAI-compatible provider、成本/延迟账本、影子执行。
 - **可回看**：哈希链 journal、replay、receipt、查询与导出。

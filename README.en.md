@@ -54,7 +54,7 @@ Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en
 - **Verifiable tasks**: task graph, tickets, mandates, approvals, side effects, reports and receipts.
 - **Local memory and user model**: four layers, scope/taint/TTL, encrypted payloads, soft/hard forget; `UserModel` 2.0 records preferences, boundaries, autonomy, voice mode and memory consent (inspect with `1agent user-model`).
 - **Skill lifecycle**: SKILL.md validation, versions, execution eval, blind A/B comparison, active lockfile, bwrap script sandbox, runtime canary and rollback.
-- **Long-lived context**: goals/commitments, deterministic attention basics, personal context graph and delegation profiles.
+- **Long-lived context**: goals/commitments, deterministic attention basics, personal context graph and delegation profiles; `1agent context` shows the graph read-only and `--explain` explains one node.
 - **Experience evolution**: `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback.
 - **Model routing**: deterministic and OpenAI-compatible providers, cost/latency ledger, shadow execution.
 - **Reviewable**: hash-chained journal, replay, receipts, paginated query and export.
