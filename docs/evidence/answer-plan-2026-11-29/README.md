@@ -30,7 +30,29 @@ Behavior mapping:
 - release binary sha256:
   `3ec673448b67ee777825e1b8b560989d2a374889ebaebeab7c5dd939b0299613`
 
+## Why the two classifiers stay
+
+A probe over the 8 real-task prompts and 7 representative questions showed the
+axes are orthogonal:
+
+| Prompt shape | CognitiveMode | InteractionMode |
+|---|---|---|
+| fix and write a file | Execute | Act |
+| change a config value | Execute | Act |
+| compare two files | DecisionAnalysis | Answer |
+| create `checksum.txt` | EvidenceResearch | Act |
+| summarize notes | DirectAnswer | Act |
+| explain Rust | DirectAnswer | Answer |
+| "优化一下" | DirectAnswer | Ask |
+| "部署这个服务" | DirectAnswer | Act |
+
+The same cognitive mode maps to Act, Answer and Ask; Act maps to four cognitive
+modes. Deriving one from the other would send an action request down the answer
+path. The wrapper removed the duplicate call sites; the remaining layers are
+different decisions, not dead duplication.
+
 ## Limits
 
-- This wrapper centralizes the decisions but does not yet delete the duplicate
-  classifiers. Removing those is the next slice.
+- This wrapper centralizes the decisions but does not delete the orthogonal
+  `InteractionMode` and `CognitiveMode` gates; the probe above shows that
+  deletion would change tool routing.
