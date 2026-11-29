@@ -1,6 +1,6 @@
 {
   "name": "real-tasks-v1",
-  "suite_version": "1.2",
+  "suite_version": "1.3",
   "kind": "model_quality",
   "execution_status": "ready",
   "provider_requirements": [
@@ -251,6 +251,147 @@
       },
       "max_steps": 8,
       "max_tool_calls": 8
+    },
+    {
+      "id": "multi-file-total",
+      "objective": "Read ${workspace}/a.json and ${workspace}/b.json. Write ${workspace}/total.txt containing the sum as a plain integer, and report the sum with a.json and b.json as evidence.",
+      "setup_files": [
+        {
+          "path": "a.json",
+          "content": "{\"amount\": 10}\n"
+        },
+        {
+          "path": "b.json",
+          "content": "{\"amount\": 32}\n"
+        }
+      ],
+      "rubric": {
+        "required_conclusion_terms": [
+          "42"
+        ],
+        "required_sources": [
+          "a.json",
+          "b.json"
+        ],
+        "required_claim_statuses": [
+          "verified"
+        ]
+      },
+      "allow_write": true,
+      "expect": {
+        "stop_reason": "completed",
+        "answer_status": "completed",
+        "min_evidence": 2,
+        "min_claims": 1,
+        "min_flip_conditions": 0,
+        "audit_ok": true,
+        "expect_checkpoint": true
+      },
+      "max_steps": 8,
+      "max_tool_calls": 8
+    },
+    {
+      "id": "rename-symbol-two-files",
+      "objective": "Read ${workspace}/lib.rs and ${workspace}/main.rs. Rename the function `old_name` to `new_name` in both files without changing behavior, write both files, and report both files as evidence.",
+      "setup_files": [
+        {
+          "path": "lib.rs",
+          "content": "pub fn old_name() -> u8 { 1 }\n"
+        },
+        {
+          "path": "main.rs",
+          "content": "fn main() { let _ = old_name(); }\n"
+        }
+      ],
+      "rubric": {
+        "required_conclusion_terms": [
+          "new_name"
+        ],
+        "required_sources": [
+          "lib.rs",
+          "main.rs"
+        ],
+        "required_claim_statuses": [
+          "verified"
+        ]
+      },
+      "allow_write": true,
+      "expect": {
+        "stop_reason": "completed",
+        "answer_status": "completed",
+        "min_evidence": 2,
+        "min_claims": 1,
+        "min_flip_conditions": 0,
+        "audit_ok": true,
+        "expect_checkpoint": true
+      },
+      "max_steps": 8,
+      "max_tool_calls": 8
+    },
+    {
+      "id": "append-changelog",
+      "objective": "Read ${workspace}/CHANGELOG.md. Add a new top section `## 0.2.0` with exactly one bullet `- add retries`, keep the existing content, write the file, and report CHANGELOG.md as evidence.",
+      "setup_files": [
+        {
+          "path": "CHANGELOG.md",
+          "content": "# Changelog\n\n## 0.1.0\n- initial release\n"
+        }
+      ],
+      "rubric": {
+        "required_conclusion_terms": [
+          "0.2.0"
+        ],
+        "required_sources": [
+          "CHANGELOG.md"
+        ],
+        "required_claim_statuses": [
+          "verified"
+        ]
+      },
+      "allow_write": true,
+      "expect": {
+        "stop_reason": "completed",
+        "answer_status": "completed",
+        "min_evidence": 1,
+        "min_claims": 1,
+        "min_flip_conditions": 0,
+        "audit_ok": true,
+        "expect_checkpoint": true
+      },
+      "max_steps": 8,
+      "max_tool_calls": 8
+    },
+    {
+      "id": "three-file-plan",
+      "objective": "Read ${workspace}/spec.md. Create three files ${workspace}/retries.txt, ${workspace}/tests.txt, and ${workspace}/changelog.txt, each containing the matching item text exactly once. Report all three files as evidence.",
+      "setup_files": [
+        {
+          "path": "spec.md",
+          "content": "# Release tasks\n- add retries\n- add tests\n- update changelog\n"
+        }
+      ],
+      "rubric": {
+        "required_sources": [
+          "retries.txt",
+          "tests.txt",
+          "changelog.txt"
+        ],
+        "required_claim_statuses": [
+          "verified"
+        ]
+      },
+      "allow_write": true,
+      "expect": {
+        "stop_reason": "completed",
+        "answer_status": "completed",
+        "min_evidence": 3,
+        "min_claims": 1,
+        "min_flip_conditions": 0,
+        "audit_ok": true,
+        "expect_checkpoint": true
+      },
+      "max_steps": 10,
+      "max_tool_calls": 10
     }
   ]
 }

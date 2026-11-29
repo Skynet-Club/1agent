@@ -3335,7 +3335,10 @@ mod tests {
         validate_suite(&suite).unwrap();
         assert_eq!(suite.kind, EvalSuiteKind::ModelQuality);
         assert_eq!(suite.execution_status, EvalExecutionStatus::Ready);
-        assert_eq!(suite.cases.len(), 8);
+        assert!(
+            suite.cases.len() >= 12,
+            "real-task suite must keep at least 12 cases"
+        );
         assert!(
             suite.cases.iter().filter(|case| case.allow_write).count() >= 4,
             "real tasks must be able to opt into writes"

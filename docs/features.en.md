@@ -59,7 +59,7 @@ Suitable for scripts, CI and batch work. It uses the same runtime, journal, prov
 
 - Event → Thread → Gate → Eval → Ticket → Mandate → Assignment → Report;
 - AuthorityProfile / PolicyEngine / ExecutionGate;
-- one-time approvals, standing approvals and a side-effect ledger;
+- one-time approvals and a side-effect ledger; standing approvals are a library primitive, not yet wired into the CLI/runtime;
 - retry, takeover, cancel, compensation and reconciliation;
 - unauthorized actions are rejected before tool execution;
 - independent verification and hack-verifiable acceptance: executor ≠ verifier; a public pass with a hidden failure is `hacked`, not clean; reports expose `hacked_resolved_bps`;

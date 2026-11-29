@@ -3,6 +3,9 @@
 //! A standing approval is a scoped, expiring, use-limited substitute for a
 //! one-time approval. It never grants scope or strength beyond the profile that
 //! the authority layer already allows.
+//!
+//! Status: library primitive. The current CLI/runtime path uses one-shot tool
+//! approval cards; this registry is not yet wired into execution.
 
 use std::collections::BTreeMap;
 

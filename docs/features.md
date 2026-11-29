@@ -60,7 +60,7 @@
 
 - 事件 → Thread → Gate → Eval → Ticket → Mandate → Assignment → Report；
 - AuthorityProfile / PolicyEngine / ExecutionGate；
-- 一次性 Approval、StandingApproval、SideEffect 账本；
+- 一次性 Approval、SideEffect 账本；StandingApproval 是库原语，当前未接 CLI/runtime；
 - 重试、接管、取消、补偿、对账；
 - 未授权动作在工具执行前拒绝；
 - 独立验证器与 hack-verifiable 验收：执行者≠验证者；public 通过但 hidden 失败记为 `hacked`，不计 clean；输出 `hacked_resolved_bps`；

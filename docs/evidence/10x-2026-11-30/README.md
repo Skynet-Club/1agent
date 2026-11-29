@@ -1,0 +1,28 @@
+# 10x Super-Agent checkpoint — 2026-11-30
+
+Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
+
+## Landed
+
+- `1agent context` exposes the personal context graph (goals, commitments,
+  threads, tickets) with `--explain` and `--json`; previously test-only after
+  the enterprise Surface removal.
+- The unused `evolution` prototype is removed; `experience` is the single
+  self-evolution path.
+- `standing_approval` is explicitly marked as a library primitive, not wired
+  into the CLI/runtime.
+- `real-tasks-v1` expanded from 8 to 12 cases: multi-file sum, two-file symbol
+  rename, changelog append and three-file plan.
+
+## Evidence
+
+- Expanded suite N=1: 12/12 passed, rubric 33/33, hard gates 0.
+- Expanded suite N=3: 36/36 attempts passed, pass^k 10,000 bps, hard gates 0.
+- `scripts/verify.sh`: pass (fmt, clippy `-D warnings`, all tests, core-v3
+  8/8, claims check).
+
+## Limits
+
+- One model (`deepseek-flash` via the local OpenAI-compatible endpoint).
+- Linux x86_64 only.
+- No external audit; that is now out of the product line, not a gap.
