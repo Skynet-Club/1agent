@@ -15,7 +15,10 @@ fn eval_validate_only_accepts_the_real_task_suite() {
     );
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["valid"], true);
-    assert_eq!(report["cases"], 8);
+    assert!(
+        report["cases"].as_u64().unwrap_or(0) >= 12,
+        "real-task suite must keep at least 12 cases"
+    );
     assert_eq!(report["kind"], "model_quality");
     assert_eq!(report["execution_status"], "ready");
 }
