@@ -23,6 +23,14 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
 - Distribution: `1.1-dev` and the checkpoint tag were pushed to GitHub through
   the Git Data API; the remote tree matched the local tree at verification.
 
+## Flagship live run
+
+`1agent run` on a temporary `counter.rs` fixed the off-by-one with
+`saturating_sub`, wrote the file and reported the old/new SHA-256. The journal
+is `flagship/journals/`; the answer structure score is 100 with no
+`wall_of_text` flag. The CLI reported `conditional` because the run queued
+post-run acceptance; the edit itself is verified in the journal.
+
 ## Limits
 
 - One model (`deepseek-flash` via the local OpenAI-compatible endpoint).
