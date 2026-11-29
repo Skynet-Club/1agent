@@ -98,14 +98,14 @@ It can already:
 - goal/commitment dependencies and evidence;
 - full attention;
 - skill capture→evaluation→activation→rollback;
-- self-summary/evolution closure;
+- experience-evolution closure;
 - bounded subagents mapped to Workshop Workers;
 - S-Gate.
 
 ### G2 / R4+
 
 - daemon / Routine / Trigger / Source / Watchdog;
-- automatic evolution and skill library;
+- automatic experience candidates and skill library;
 - multi-Bot, multi-tenant, organization audit;
 - mobile and ecosystem.
 
@@ -121,7 +121,7 @@ It can already:
 | MCP client | stdio MVP | R2 |
 | daemon/Routine | Interval/trigger/restart catch-up/health work; automatic watchdog missing | G2 |
 | Full Attention/Digest | Digest works; maintenance loop missing | G2 |
-| Automatic evolution/skill marketplace | Approval/rollback + SHA-256 bundles; signatures/remote marketplace missing | G2/G3 |
+| Automatic experience candidates/skill marketplace | Approval/rollback + SHA-256 bundles; signatures/remote marketplace missing | G2/G3 |
 | Multi-tenant/organization audit | Not implemented | R6 |
 | Bot (persona/channels) | R&D | R4+ |
 | Official Windows support | Internal build | Later |

@@ -39,7 +39,7 @@ Most agents hand you a polished drill recommendation.
 | **Stay controllable** | Local CLI/TUI run at full power by default: writes, terminal execution and network are on; `--read-only` disables writes and `--no-network` disables network; irreversible actions still need confirmation; interrupt or take over at any time |
 | **Local-first** | One runtime home (`$HOME/.1a`); data can be exported and restored; no cloud account required |
 | **Provider-neutral** | Deterministic provider and OpenAI-compatible providers; models are replaceable and routing is explainable |
-| **Recoverable** | Soft/hard memory forget, skill rollback and evolution rollback; changes can be undone |
+| **Recoverable** | Soft/hard memory forget, skill rollback and experience rollback; changes can be undone |
 | **Simplicity first** | Occam output contract: conclusion first, then only the needed explanation; no padding |
 | **One voice** | Workers do not talk to the user; 1Agent assembles the final answer |
 
@@ -55,7 +55,7 @@ Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en
 - **Local memory and user model**: four layers, scope/taint/TTL, encrypted payloads, soft/hard forget; `UserModel` 2.0 records preferences, boundaries, autonomy, voice mode and memory consent (inspect with `1agent user-model`).
 - **Skill lifecycle**: SKILL.md validation, versions, execution eval, blind A/B comparison, active lockfile, bwrap script sandbox, runtime canary and rollback.
 - **Long-lived context**: goals/commitments, deterministic attention basics, personal context graph and delegation profiles.
-- **Self-summary and evolution**: reflection/lesson, evolution proposals, ledger, human approval and rollback.
+- **Experience evolution**: `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback.
 - **Model routing**: deterministic and OpenAI-compatible providers, cost/latency ledger, shadow execution.
 - **Reviewable**: hash-chained journal, replay, receipts, paginated query and export.
 - **Execution substrate**: with Skynet Workshop, controlled Session/sandbox execution and Artifact verification.

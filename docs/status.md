@@ -136,14 +136,14 @@
 - Goal/Commitment 依赖与证据；
 - Attention 全量；
 - 技能捕获→评测→激活→回滚闭环；
-- 自我总结/进化闭环；
+- 经验演化闭环；
 - 有界子 Agent 映射 Workshop Worker；
 - S-Gate 通过。
 
 ### G2 / R4+
 
 - daemon / Routine / Trigger / Source / Watchdog；
-- 自动进化、技能库；
+- 自动经验候选、技能库；
 - 多 Bot、多租户、组织级审计；
 - 移动端与生态。
 
@@ -159,7 +159,7 @@
 | MCP 客户端 | stdio 部分可用 | R2 |
 | 常驻 daemon/Routine | interval/trigger/重启补跑/health 可用；自动 Watchdog 未实现 | G2 |
 | 全量 Attention/Digest | Digest 可用；维护循环未实现 | G2 |
-| 自动进化/技能市场 | 审批/回滚 + SHA-256 技能包；签名/远程市场未实现 | G2/G3 |
+| 自动经验候选/技能市场 | 审批/回滚 + SHA-256 技能包；签名/远程市场未实现 | G2/G3 |
 | 多租户/组织级审计 | 未实现 | R6 |
 | Bot（人格/通道） | 研发中 | R4+ |
 | Windows 正式支持 | 内部构建，未测试，不发布 | 后续 |

@@ -154,3 +154,4 @@ One line per decision. New ADRs are added as numbered Markdown files in this dir
 | 0149 | Standard Harness Profile, Not a Benchmark Platform | [0149-standard-harness-profile.md](0149-standard-harness-profile.md) |
 | 0150 | Decision and Action Ontology Layer | [0150-decision-action-ontology.md](0150-decision-action-ontology.md) |
 | 0151 | Super-Individual Product Cut Removes Enterprise Surfaces | [0151-super-individual-product-cut.md](0151-super-individual-product-cut.md) |
+| 0152 | Experience Is the Single Self-Evolution Path | [0152-experience-single-evolution-path.md](0152-experience-single-evolution-path.md) |

@@ -27,7 +27,7 @@ The product is split into three layers:
   separate key-escrow path.
 - Skill registry with static held-out evaluation, runtime canary and rollback.
 - Goals, commitments, attention candidates, delegation profiles, personal
-  context graph and an evolution ledger.
+  context graph and an experience-candidate ledger.
 - Append-only journals with hash chains, replay, audit receipts and
   cross-process write protection.
 - Single runtime home with init/doctor/export/restore/upgrade/uninstall.
