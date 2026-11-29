@@ -20,6 +20,8 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
 - Expanded suite N=3: 36/36 attempts passed, pass^k 10,000 bps, hard gates 0.
 - `scripts/verify.sh`: pass (fmt, clippy `-D warnings`, all tests, core-v3
   8/8, claims check).
+- Distribution: `1.1-dev` and the checkpoint tag were pushed to GitHub through
+  the Git Data API; the remote tree matched the local tree at verification.
 
 ## Limits
 
