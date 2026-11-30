@@ -2,17 +2,81 @@
   "answer": {
     "action_receipts": [],
     "assumptions": [],
-    "claims": [],
-    "conclusion": "三个子代理均已并行启动并成功完成：a.txt 写入 “a”、b.txt 写入 “b”、c.txt 写入 “c”，均在工作区 /tmp/e8multi3.2PVrc4 且 allow_write=true。随后用 bash 校验（ls -l 显示三个文件各 1 字节，cat a.txt b.txt c.txt 输出 abc，wc -c 为 3），命令 exit 0 通过。\n\nabc\n\n无遗留阻塞。",
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "a.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 a.txt 已在本轮读取（sha256 87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7）"
+      },
+      {
+        "id": "delivery-c2",
+        "scope": null,
+        "sources": [
+          "b.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 b.txt 已在本轮读取（sha256 0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f）"
+      },
+      {
+        "id": "delivery-c3",
+        "scope": null,
+        "sources": [
+          "c.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 c.txt 已在本轮读取（sha256 a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478）"
+      }
+    ],
+    "conclusion": "三个子代理已并行启动并全部完成（allow_write=true，workspace 均为 /tmp/rfmulti3.mnRYnD，各自的 write_file 作业已生成 a.txt、b.txt、c.txt，内容分别为 a、b、c，各 2 字节）。我随后读取三个文件并拼接校验，`cat a.txt b.txt c.txt | tr -d '\\n'` 校验通过（exit 0）：abc。无阻塞项。",
     "conflicts": [],
     "constraints": [],
-    "evidence": [],
-    "flip_conditions": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "a.txt",
+        "statement": "read_file recorded sha256 87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+      },
+      {
+        "claim_ids": [
+          "delivery-c2"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "b.txt",
+        "statement": "read_file recorded sha256 0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f"
+      },
+      {
+        "claim_ids": [
+          "delivery-c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "c.txt",
+        "statement": "read_file recorded sha256 a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
     "schema_version": 2,
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/e8multi3.2PVrc4/journal/b649eebe-1fa3-4088-bdc7-b6fe98b2c192.jsonl",
-  "run_id": "b649eebe-1fa3-4088-bdc7-b6fe98b2c192",
+  "journal_path": "/tmp/rfmulti3.mnRYnD/journal/d85c5411-6a39-44d1-b62c-0d08bf3af4b3.jsonl",
+  "run_id": "d85c5411-6a39-44d1-b62c-0d08bf3af4b3",
   "stop_reason": "completed"
 }

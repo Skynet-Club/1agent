@@ -3,7 +3,7 @@
     "action_receipts": [],
     "assumptions": [],
     "claims": [],
-    "conclusion": "已用正则从 text.txt 提取邮箱并写入 emails.txt，每行一个；`cat emails.txt` 输出 a@example.com 和 b@example.org，共两行，并用 wc -l 确认数量为 2，命令退出码 0。无遗留阻塞。",
+    "conclusion": "已用 grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' text.txt > emails.txt 从 text.txt 提取邮箱并写入 emails.txt，每行一个；运行 cat emails.txt（并用 wc -l 校验）确认结果为 a@example.com 和 b@example.org 两个邮箱、共两行。无遗留阻塞问题。",
     "conflicts": [],
     "constraints": [],
     "evidence": [],
@@ -12,7 +12,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-e8-lite/runs/lite-regex-extract/journal/c7d30258-d8b3-4c73-a171-6fa54008dd1b.jsonl",
-  "run_id": "c7d30258-d8b3-4c73-a171-6fa54008dd1b",
+  "journal_path": "/tmp/core-bench-rf-lite/runs/lite-regex-extract/journal/e1f54902-64ac-4d9c-8213-b958d606d468.jsonl",
+  "run_id": "e1f54902-64ac-4d9c-8213-b958d606d468",
   "stop_reason": "completed"
 }

@@ -3,10 +3,10 @@
   "task": "project-feature",
   "check": "pass",
   "status": "completed",
-  "conclusion": "Implemented SAVE10 in shop/cart.py: total() computes the subtotal and applies a 10% discount (×0.9) only when coupon == \"SAVE10\", returning the original subtotal for any other or missing coupon; tests/test_shop.py was left untouched (verifi",
+  "conclusion": "Implemented SAVE10 in shop/cart.py: `total()` now applies a 10% discount when the coupon is SAVE10 (25 → 22.5), and returns the plain subtotal for any other or missing coupon, so unrelated coupons keep the original price; tests/test_shop.py",
   "tool_calls": 6,
   "model_calls": 7,
-  "time_ms": 6923,
+  "time_ms": 9081,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。"

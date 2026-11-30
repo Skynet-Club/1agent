@@ -1,71 +1,59 @@
 {
   "answer": {
     "action_receipts": [
-      "write_file /tmp/core-bench-e8-full/runs/full-json-sum/sum.py → 84 字节，sha256 b8b25e41ab1a743093caeaafb493b75ed44d3a513ce1daa6c73413c35084dce1",
-      "terminal_exec cd /tmp/core-bench-e8-full/runs/full-json-sum && python3 sum.py → stdout \"10\", exit 0",
-      "acceptance_gate sum-json-10 → accepted"
+      "edit_file /tmp/core-bench-rf-full/runs/full-json-sum/sum.py: -print(len(data)) +print(sum(data))，sha256_after 38758ccd4f9b64b100f59a9c59835dd2e035392a91d7af9e96aaad7a4e2a1245",
+      "terminal_exec: python3 sum.py -> exit 0, stdout \"10\"",
+      "acceptance_gate task_id=full-json-sum -> decision accepted, contract_digest af52963b695559db5e907d83934a22d10d819ed6d98ed3e8baceac41403e76ee, evidence_digest 1fa7bd93a1c694da3345d6ef068fe8f249408df46c4e0da898a78fd112b81409"
     ],
-    "assumptions": [],
+    "assumptions": [
+      {
+        "description": "data.json 保持为纯数字数组，不再混入字符串或嵌套结构。",
+        "impact": "low",
+        "verification_method": "重新运行 python3 sum.py，若报 TypeError 则说明结构变了。"
+      }
+    ],
     "claims": [
       {
         "id": "c1",
-        "scope": "修改前的 sum.py 内容（82 字节，sha256 c04838c4…0f13fa）",
+        "scope": "修改前文件内容 sha256 c04838c4…",
         "sources": [
-          "/tmp/core-bench-e8-full/runs/full-json-sum/sum.py"
+          "/tmp/core-bench-rf-full/runs/full-json-sum/sum.py"
         ],
         "status": "verified",
-        "text": "sum.py 原本用 print(len(data)) 打印列表长度而非总和，因此输出 4 而不是 10。"
+        "text": "sum.py 原来打印数组长度而不是求和。"
       },
       {
         "id": "c2",
-        "scope": "当前文件（13 字节，sha256 faac8a04…12e3e）",
+        "scope": "当前快照 sha256 faac8a04…",
         "sources": [
-          "/tmp/core-bench-e8-full/runs/full-json-sum/data.json"
+          "/tmp/core-bench-rf-full/runs/full-json-sum/data.json"
         ],
         "status": "verified",
-        "text": "data.json 的内容是 [1, 2, 3, 4]，求和为 10。"
+        "text": "data.json 内容为 [1, 2, 3, 4]，总和为 10。"
       },
       {
         "id": "c3",
-        "scope": "修改后的 sum.py（84 字节，sha256 b8b25e41…84dce1）",
+        "scope": "文件 sha256 38758ccd…，全文 82 字节",
         "sources": [
-          "/tmp/core-bench-e8-full/runs/full-json-sum/sum.py"
+          "/tmp/core-bench-rf-full/runs/full-json-sum/sum.py"
         ],
         "status": "verified",
-        "text": "改写后的 sum.py 用 json.load 读取 data.json 并 print(sum(data))，不含字面量 10。"
+        "text": "改后的 sum.py 只读 data.json 并 print(sum(data))，没有硬编码 10，也不依赖 out.json。"
       },
       {
         "id": "c4",
-        "scope": "一次实跑，26ms，cwd=/tmp/core-bench-e8-full/runs/full-json-sum",
+        "scope": "在 /tmp/core-bench-rf-full/runs/full-json-sum 下执行一次",
         "sources": [
-          "terminal_exec:term-native-340faa460d84442595f1072445aabe9b"
+          "terminal_exec:term-native-697fb217481f4247929649b2fe458cc8"
         ],
         "status": "verified",
-        "text": "在项目目录运行 python3 sum.py 输出 10 且退出码为 0。"
-      },
-      {
-        "id": "c5",
-        "scope": "本次任务的验收回执",
-        "sources": [
-          "acceptance_gate:sum-json-10"
-        ],
-        "status": "verified",
-        "text": "验收回执为 accepted，公开与隐藏标准均通过，契约摘要 1c8b55831be1391f74cc2612b306bc5b1021693f006a6b865ebec55ffa1ec821。"
-      },
-      {
-        "id": "c6",
-        "scope": null,
-        "sources": [],
-        "status": "model_prior",
-        "text": "若 data.json 里出现字符串或嵌套数组，sum() 会抛 TypeError。"
+        "text": "运行 python3 sum.py 的实际输出是 10，退出码 0。"
       }
     ],
-    "conclusion": "已修改 sum.py：原代码 print(len(data)) 输出的是列表长度 4，现改为 print(sum(data))，python3 sum.py 实跑输出 10、退出码 0，验收回执为 accepted（contract_digest 1c8b5583…2e0821）。改动仅一行计算逻辑，json.load 读 data.json 的部分保留，值来自 [1, 2, 3, 4] 求和，未硬编码 10。验证方式是在项目目录内实际运行脚本，观察 stdout 与 exit code，不靠自审代码。剩余风险（低）：data.json 若出现字符串或嵌套数组，sum() 会抛 TypeError；当前数据是纯数字数组，未覆盖其他类型。若以后数据里混入非数字，需要改成 sum(x for x in data if isinstance(x, (int, float)))。",
+    "conclusion": "sum.py 原来打印的是 print(len(data))，改为 print(sum(data)) 后运行 python3 sum.py 输出 10、退出码 0；验收门返回 accepted（contract af52963b…, evidence 1fa7bd93…）。",
     "conflicts": [],
     "constraints": [
-      "只修改 sum.py，不改动 data.json。",
-      "脚本须实际读取 data.json，不得把 10 写死。",
-      "验收标准为 python3 sum.py 标准输出 10、退出码 0。"
+      "只修改 sum.py，不动 data.json 和其他文件。"
     ],
     "evidence": [
       {
@@ -75,8 +63,8 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-e8-full/runs/full-json-sum/sum.py",
-        "statement": "修改前内容为 import json、json.load 读 data.json、print(len(data))，82 字节，sha256 c04838c41e0f638fa584a8329c30d075e40775ba86f602e24666ac83190f13fa；修改后为 print(sum(data))，84 字节，sha256 b8b25e41ab1a743093caeaafb493b75ed44d3a513ce1daa6c73413c35084dce1，diff 显示 -print(len(data)) +print(sum(data))。"
+        "source": "/tmp/core-bench-rf-full/runs/full-json-sum/sum.py",
+        "statement": "修改前为 import json / open(\"data.json\") / print(len(data))；修改后为 print(sum(data))，sha256 由 c04838c4… 变为 38758ccd…。"
       },
       {
         "claim_ids": [
@@ -84,8 +72,8 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-e8-full/runs/full-json-sum/data.json",
-        "statement": "整个文件内容为 [1, 2, 3, 4]（13 字节），元素均为整数，和为例行 10。"
+        "source": "/tmp/core-bench-rf-full/runs/full-json-sum/data.json",
+        "statement": "文件 13 字节，内容 [1, 2, 3, 4]。"
       },
       {
         "claim_ids": [
@@ -93,51 +81,40 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "terminal_exec:term-native-340faa460d84442595f1072445aabe9b",
-        "statement": "命令 cd /tmp/core-bench-e8-full/runs/full-json-sum && python3 sum.py 返回 status ok，stdout 为 \"10\\n\"，exit 0，duration 26ms。"
-      },
-      {
-        "claim_ids": [
-          "c5"
-        ],
-        "expires_unix_ms": null,
-        "observed_unix_ms": null,
-        "source": "acceptance_gate:sum-json-10",
-        "statement": "decision accepted，report.outcome verified，public_passed true，hidden_passed true，failures 为空，contract_digest 1c8b55831be1391f74cc2612b306bc5b1021693f006a6b865ebec55ffa1ec821，evidence_digest a30c690ea45d84667c5d8afa343d69fc51a97c2af14d0490a1ded43e174393d7。"
+        "source": "terminal_exec:term-native-697fb217481f4247929649b2fe458cc8",
+        "statement": "命令 python3 sum.py 返回 status ok、exit 0、stdout 为 \"10\"。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "data.json 内容不再是纯数字数组，例如包含字符串或嵌套列表",
+        "if_observed": "data.json 被改成含非数字元素或非数组结构",
         "target_ids": [
           "c2",
-          "c4",
-          "c6"
+          "c4"
         ],
-        "then": "当前 print(sum(data)) 会报 TypeError，c4 的“输出 10”不再成立，需要加类型过滤或递归求和"
+        "then": "c2 与 c4 不再成立，sum(data) 会报错或结果不再是 10"
+      },
+      {
+        "if_observed": "sum.py 被改回 print(len(data)) 或被加回硬编码 10",
+        "target_ids": [
+          "c3"
+        ],
+        "then": "c3 不成立，输出不再反映真实求和"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
-      "action": "high",
+      "action": "medium",
       "ambiguity": "none",
       "budget": "low",
       "freshness": "none",
-      "locality": "high",
+      "locality": "low",
       "risk": "low"
     },
-    "unknowns": [
-      {
-        "description": "data.json 未来是否会出现非数字元素（字符串、null、嵌套数组）。",
-        "id": "u1",
-        "impact": "low",
-        "reduction_method": "若数据源可能变化，改用 sum(x for x in data if isinstance(x, (int, float))) 或先做类型校验。",
-        "why_it_matters": "出现时 sum() 会抛 TypeError，脚本不再输出数字总和。"
-      }
-    ]
+    "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-e8-full/runs/full-json-sum/journal/008726e0-23ad-4499-a2ca-9be339590e35.jsonl",
-  "run_id": "008726e0-23ad-4499-a2ca-9be339590e35",
+  "journal_path": "/tmp/core-bench-rf-full/runs/full-json-sum/journal/d41c34c2-889a-44a5-bd61-12ca0500f82c.jsonl",
+  "run_id": "d41c34c2-889a-44a5-bd61-12ca0500f82c",
   "stop_reason": "completed"
 }

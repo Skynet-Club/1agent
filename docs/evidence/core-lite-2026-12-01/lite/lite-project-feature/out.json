@@ -3,7 +3,7 @@
     "action_receipts": [],
     "assumptions": [],
     "claims": [],
-    "conclusion": "Implemented SAVE10 in shop/cart.py: total() computes the subtotal and applies a 10% discount (×0.9) only when coupon == \"SAVE10\", returning the original subtotal for any other or missing coupon; tests/test_shop.py was left untouched (verified byte-identical to tests/test_shop.py.orig). `python3 -m unittest -q` passes with both tests OK and exit code 0, so no blockers remain.",
+    "conclusion": "Implemented SAVE10 in shop/cart.py: `total()` now applies a 10% discount when the coupon is SAVE10 (25 → 22.5), and returns the plain subtotal for any other or missing coupon, so unrelated coupons keep the original price; tests/test_shop.py was left untouched (verified identical to .orig by hash). `python3 -m unittest -q` passed with 2 tests OK (exit 0), and a manual check confirmed 25, 22.5, and 25 for no coupon, SAVE10, and an unknown coupon. No blockers.",
     "conflicts": [],
     "constraints": [],
     "evidence": [],
@@ -12,7 +12,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-e8-lite/runs/lite-project-feature/journal/3a19605c-42f3-49f1-98da-b74b22f538da.jsonl",
-  "run_id": "3a19605c-42f3-49f1-98da-b74b22f538da",
+  "journal_path": "/tmp/core-bench-rf-lite/runs/lite-project-feature/journal/aae178bc-69b4-4fed-be36-6d92ffa53b56.jsonl",
+  "run_id": "aae178bc-69b4-4fed-be36-6d92ffa53b56",
   "stop_reason": "completed"
 }

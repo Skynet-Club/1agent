@@ -1,9 +1,15 @@
-# README
+# Project
+
+一个小型项目的说明文档。
 
 ## Install
 
-No dependencies. Clone the repository and run it directly.
+```bash
+npm install project
+```
 
 ## Usage
 
-Run the program from the project directory.
+```bash
+npx project --help
+```

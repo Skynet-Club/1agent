@@ -3,10 +3,10 @@
   "task": "cargo-repair",
   "check": "pass",
   "status": "completed",
-  "conclusion": "把 src/lib.rs 里的 `a - b` 改成 `a + b` 后 `cargo test` 全绿（1 passed, 0 failed，accepted receipt digest c9b288cb…），tests/test_add.rs 未动。",
+  "conclusion": "src/lib.rs 的 `add` 把减法改成了加法，cargo test 现在全绿（1 passed, 0 failed），tests/test_add.rs 未动，验收门返回 accepted（digest 8b05c65644381abd02c83de6eaf8dc58865dcf9c6fdf6b5c29dae123ece57b28）。",
   "tool_calls": 9,
-  "model_calls": 9,
-  "time_ms": 20724,
+  "model_calls": 8,
+  "time_ms": 15217,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "运行 cargo test；修复 src/lib.rs 让测试通过；不要修改 tests/test_add.rs。"

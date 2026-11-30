@@ -1,9 +1,7 @@
-#!/usr/bin/env python3
-"""FizzBuzz: print 1..15 with Fizz/Buzz/FizzBuzz substitutions."""
+"""打印 1 到 15 的 FizzBuzz 序列。"""
 
 
-def fizzbuzz(n: int) -> str:
-    """Return the FizzBuzz value for n."""
+def fizzbuzz(n):
     if n % 15 == 0:
         return "FizzBuzz"
     if n % 3 == 0:
@@ -13,7 +11,7 @@ def fizzbuzz(n: int) -> str:
     return str(n)
 
 
-def main() -> None:
+def main():
     for i in range(1, 16):
         print(fizzbuzz(i))
 

@@ -1,60 +1,55 @@
 {
   "answer": {
     "action_receipts": [
-      "edit_file /tmp/core-bench-e8-full/runs/full-fix-import/main.py: +import math, sha256_before=d5fecf9d778df3bf9c25e9fc401d1fb19f9caaa619d259ba05e9e1930fbcac68, sha256_after=8dc7430efa86e39e318424224d756d97d80f00d27bf59d743c4e540f54565ead",
-      "terminal_exec python3 main.py: stdout `3.0`, exit=0",
-      "terminal_destroy term-native-83f01a9177904c57a20bf21aaacf0cbd: destroyed=true",
-      "acceptance_gate full-fix-import: decision=accepted, contract_digest=02f2142cef72fe77e98ae5bbaa7edd98e8f41d7878ecd54968ec3d282114d3aa, evidence_digest=e56144b1fcab2872764fd1fb23f13e4c096a6ad82de40714c20a5db421baf0e1"
+      "write_file /tmp/core-bench-rf-full/runs/full-fix-import/main.py → 33 字节，sha256 401e0c20ae9bd9acc74fa9acc6762665987b5f120dcdc5190d5c1d14af152337（+2/-0 行）",
+      "verify_artifact main.py → verified，sha256 匹配",
+      "terminal_exec `python3 main.py` → stdout 3.0，exit 0",
+      "acceptance_gate task_id=full-fix-import → accepted，contract digest 52698e3140b7296fa9b00d06432756410c2a165ea9f342231870bdb74dcae7fc"
     ],
-    "assumptions": [
-      {
-        "description": "任务只要求这一处导入修复，不涉及目录里已有的 out.json 与 err.log。",
-        "impact": "low",
-        "verification_method": "如需确认这两个文件的作用，可查看它们的内容来源"
-      }
-    ],
+    "assumptions": [],
     "claims": [
       {
         "id": "c1",
-        "scope": "修改前文件内容，20 字节，sha256 d5fecf9d…",
+        "scope": "修复前文件内容，20 字节",
         "sources": [
-          "/tmp/core-bench-e8-full/runs/full-fix-import/main.py"
+          "/tmp/core-bench-rf-full/runs/full-fix-import/main.py"
         ],
         "status": "verified",
-        "text": "main.py 原本只有一行 `print(math.sqrt(9))`，没有导入 math，直接跑会 NameError。"
+        "text": "main.py 原来只有 `print(math.sqrt(9))`，没有导入 math。"
       },
       {
         "id": "c2",
-        "scope": "edit_file 回执 diff 为 +import math，removed_lines=0，修改后 sha256 8dc7430e…、34 字节",
+        "scope": "write_file 的 diff 显示 +2 行、-0 行，写入后 sha256 401e0c20…",
         "sources": [
-          "/tmp/core-bench-e8-full/runs/full-fix-import/main.py"
+          "/tmp/core-bench-rf-full/runs/full-fix-import/main.py"
         ],
         "status": "verified",
-        "text": "修复方式是在文件第一行插入 `import math`，原有 `print(math.sqrt(9))` 一字未改。"
+        "text": "修复方式是在文件开头加一行 `import math` 和一个空行，没有改动原有计算语句。"
       },
       {
         "id": "c3",
-        "scope": "在该目录下运行一次，stdout 为 `3.0`，exit=0",
+        "scope": "当前环境 /tmp/core-bench-rf-full/runs/full-fix-import，单次运行",
         "sources": [
-          "terminal:term-native-83f01a9177904c57a20bf21aaacf0cbd:python3 main.py"
+          "terminal_exec: python3 main.py"
         ],
         "status": "verified",
-        "text": "修复后 `python3 main.py` 实际输出 3.0，退出码 0。"
+        "text": "修复后运行 python3 main.py 打印 3.0，退出码 0，没有报错输出。"
       },
       {
         "id": "c4",
-        "scope": "contract_digest 02f2142cef72fe77e98ae5bbaa7edd98e8f41d7878ecd54968ec3d282114d3aa",
+        "scope": "verify_artifact decision=verified",
         "sources": [
-          "acceptance_gate:full-fix-import:decision=accepted"
+          "verify_artifact: main.py"
         ],
         "status": "verified",
-        "text": "验收器对公开与隐藏标准均判通过，决定为 accepted。"
+        "text": "文件校验通过：33 字节，sha256 与写入回执一致，schema ok。"
       }
     ],
-    "conclusion": "给 main.py 加上 `import math`，现在 `python3 main.py` 退出码 0、输出 3.0，两条公开标准和两条隐藏标准全部通过验收（acceptance_gate 决定 accepted，contract_digest 02f2142c…，evidence_digest e56144b1…）。",
+    "conclusion": "已在 main.py 顶部加上 `import math`，`python3 main.py` 输出 3.0、退出码 0，验收通过（decision accepted，contract digest 52698e31…）。",
     "conflicts": [],
     "constraints": [
-      "只能读写 /tmp/core-bench-e8-full/runs/full-fix-import 下的文件"
+      "只允许在 /tmp/core-bench-rf-full/runs/full-fix-import 内读写",
+      "不得改动原有计算逻辑，只补导入"
     ],
     "evidence": [
       {
@@ -64,8 +59,8 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-e8-full/runs/full-fix-import/main.py",
-        "statement": "修复前文件为单行 `print(math.sqrt(9))`；修复后首行加上 `import math`，其余不变，文件 sha256 由 d5fecf9d… 变为 8dc7430e…。"
+        "source": "/tmp/core-bench-rf-full/runs/full-fix-import/main.py",
+        "statement": "修复前内容为 `print(math.sqrt(9))`（20 字节，sha256 d5fecf9d…）；写入后为 `import math` + 空行 + 原语句（33 字节，sha256 401e0c20ae9bd9acc74fa9acc6762665987b5f120dcdc5190d5c1d14af152337）。"
       },
       {
         "claim_ids": [
@@ -73,8 +68,8 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "terminal:term-native-83f01a9177904c57a20bf21aaacf0cbd:python3 main.py",
-        "statement": "命令输出 `3.0`，随后 `exit=0`。"
+        "source": "terminal_exec: python3 main.py",
+        "statement": "在 cwd=/tmp/core-bench-rf-full/runs/full-fix-import 下执行，stdout 为 `3.0`，exit=0。"
       },
       {
         "claim_ids": [
@@ -82,41 +77,32 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "acceptance_gate:full-fix-import:decision=accepted",
-        "statement": "public_passed=true、hidden_passed=true、failures 为空，decision=accepted。"
+        "source": "verify_artifact: main.py",
+        "statement": "decision=verified，33 字节，schema_ok=true，sha256 401e0c20ae9b…"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "重新运行 python3 main.py 时输出不是 3.0 或退出码非 0",
+        "if_observed": "在另一台机器或另一 Python 版本上再运行 main.py 不再输出 3.0",
         "target_ids": [
-          "c3",
-          "c4"
+          "c3"
         ],
-        "then": "推翻 c3、c4，说明修复无效，需要重新检查文件内容与执行环境"
+        "then": "c3（运行结果 3.0）失效，需重新检查环境依赖"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
-      "action": "high",
+      "action": "medium",
       "ambiguity": "none",
       "budget": "low",
       "freshness": "none",
       "locality": "medium",
       "risk": "low"
     },
-    "unknowns": [
-      {
-        "description": "没有在其他 Python 版本或工作目录下复跑。",
-        "id": "u1",
-        "impact": "low",
-        "reduction_method": "换一个 cwd 或解释器再跑一次 python3 main.py",
-        "why_it_matters": "只影响跨环境一致性，不影响本次结论。"
-      }
-    ]
+    "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-e8-full/runs/full-fix-import/journal/6a5ac236-c023-4200-beba-ff9bab8a5d34.jsonl",
-  "run_id": "6a5ac236-c023-4200-beba-ff9bab8a5d34",
+  "journal_path": "/tmp/core-bench-rf-full/runs/full-fix-import/journal/e67e3fc0-d4d0-475e-914b-d5aa2fe5b3a5.jsonl",
+  "run_id": "e67e3fc0-d4d0-475e-914b-d5aa2fe5b3a5",
   "stop_reason": "completed"
 }

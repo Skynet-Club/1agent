@@ -23,12 +23,11 @@ class Store:
             if item.id == item_id:
                 if qty > item.qty:
                     raise ValueError(
-                        f"cannot sell {qty} of item {item.id}: only {item.qty} in stock"
+                        f"cannot sell {qty} of item {item_id}: only {item.qty} in stock"
                     )
                 item.qty -= qty
                 return item
         raise KeyError(item_id)
 
     def low_stock(self, threshold=5):
-        # 阈值本身也算低库存
         return [item for item in self.items if item.qty <= threshold]

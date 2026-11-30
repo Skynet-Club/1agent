@@ -3,10 +3,10 @@
   "task": "regex-extract",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已用正则从 text.txt 提取邮箱并写入 emails.txt，每行一个；`cat emails.txt` 输出 a@example.com 和 b@example.org，共两行，并用 wc -l 确认数量为 2，命令退出码 0。无遗留阻塞。",
+  "conclusion": "已用 grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' text.txt > emails.txt 从 text.txt 提取邮箱并写入 emails.txt，每行一个；运行 cat emails.txt（并用 wc -l 校验）确认结果为 a@example.com 和 b@example.org 两个邮箱、共两行。无遗留阻塞问题。",
   "tool_calls": 3,
-  "model_calls": 3,
-  "time_ms": 2216,
+  "model_calls": 4,
+  "time_ms": 3198,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "从 text.txt 提取所有邮箱到 emails.txt，每行一个；运行 cat emails.txt 确认有两个邮箱。"
