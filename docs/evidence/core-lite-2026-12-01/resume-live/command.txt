@@ -1,0 +1,5 @@
+# run, killed with SIGKILL after 12 seconds
+1agent run --lite --task "在当前工作区创建十个文件 f1.txt 到 f10.txt，内容分别是 1 到 10；每写完一个用 read_file 读回确认；最后用 bash 输出 done。" --config ~/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 30 --max-tool-calls 40 --timeout-seconds 300 --json
+
+# resume the same journal
+1agent resume --journal <tmp>/journal/<run>.jsonl --lite --config ~/.1a/config.json --json

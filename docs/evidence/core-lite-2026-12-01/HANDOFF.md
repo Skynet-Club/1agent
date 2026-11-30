@@ -26,7 +26,8 @@
   their files with zero failed spawns. The child inherits the lite/multi
   profile, so `bash` in `allowed_tools` is accepted on the first attempt.
 - `resume --lite` matches the four-tool checkpoint; a deterministic resume test
-  passes. A crash during an in-flight tool still fails closed.
+  passes. A live run killed with SIGKILL between model calls resumed and
+  completed ten files. A kill during an in-flight tool still fails closed.
 - Large-repo read-only lookup on the real 1Agent tree found `LITE_TOOL_NAMES`
   and its three uses in 10 tool calls and 8 model calls.
 - 20 synthetic coding tasks: lite **20/20** at 5.6s; full **20/20** at 21.7s.

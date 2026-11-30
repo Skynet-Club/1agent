@@ -10,7 +10,8 @@ prompt+schema, six TUI commands; bare `1agent` opens lite, lite default budget
 5.6s average (20-task N=3 on 0db1: 60/60), full 20/20 at 21.7s average
 (N=3 on 0db1: 60/60 checks, 59/60 completed). Child lite/multi profile
 propagation, lite bash allowlist order, read-only command hardening and lite
-read-only guidance are in. `scripts/verify.sh` passes. Evidence:
+read-only guidance are in. A live SIGKILL between model calls resumed and
+completed a ten-file task. `scripts/verify.sh` passes. Evidence:
 `docs/evidence/core-lite-2026-12-01/` (binary `461e85d3`).
 
 One sentence: **给个目标，拿走结果。**

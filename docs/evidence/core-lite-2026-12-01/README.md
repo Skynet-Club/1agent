@@ -69,6 +69,12 @@ not contain `/audit`. A second run sent `只回复 TUI-LITE-OK`; the TUI returne
 commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
 `tui/bare-transcript.txt`.
 
+Live resume: a lite run creating `f1.txt`…`f10.txt` was killed with SIGKILL after
+12 seconds (seven files written, journal ending at a model request). `1agent
+resume --journal <path> --lite` continued the same journal, finished all ten
+files and returned completed; the files read `12345678910`. Evidence:
+`resume-live/`.
+
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,
 3408 and 3451, and returned completed without modifying files. It used 10 tool
@@ -106,8 +112,8 @@ claims check. Read-only bash rules are summarized in `security.md`.
   need their own provider/session setup. This is recorded as blocked, not
   passed.
 - `--multi` has one-, two- and three-child smoke runs; no larger fan-out
-  benchmark yet. No live interrupted-run resume in this slice; the checkpoint
-  resume is covered by a deterministic test.
+  benchmark yet. Live resume was tested after a kill between model calls; a
+  kill during an in-flight tool still fails closed.
 - The installed release binary is the measured artifact; debug runs are not
   used for the table.
 
