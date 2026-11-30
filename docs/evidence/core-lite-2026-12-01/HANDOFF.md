@@ -1,0 +1,46 @@
+# Lite session handoff — 2026-12-01
+
+## State
+
+- Installed binary: `/home/skynet/.local/bin/1agent`
+- SHA-256: `0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a`
+- Last release-code commit: `7fe1f91`
+- Latest evidence commit: `a7d39b2`
+- `scripts/verify.sh`: pass (fmt, strict clippy, all tests, core-v3 8/8,
+  claims check)
+
+## What works
+
+- `1agent run --lite` and `1agent tui --lite`.
+- Four default tools: `read_file`, `write_file`, `edit_file`, `bash`.
+- Lite prompt 249 tokens + tool schema 597 tokens = **846 tokens**.
+- Six TUI commands; no advanced drawer entries; a real TUI task returned
+  `TUI-LITE-OK`.
+- `bash` in read-only runs only allows the existing read-only command
+  allowlist; `rg --pre` and `find -exec` are rejected.
+- `--multi` adds only `spawn_agent`; one-, two- and three-child fanout wrote
+  their files.
+- `resume --lite` matches the four-tool checkpoint; a deterministic resume test
+  passes. A crash during an in-flight tool still fails closed.
+- Large-repo read-only lookup on the real 1Agent tree found `LITE_TOOL_NAMES`
+  and its three uses.
+- 13 synthetic coding tasks: lite **13/13**, full **13/13**.
+  Lite N=3 **39/39** at 5.4s average; full N=3 **39/39** at 19.8s average.
+
+## What is not done
+
+- Plan Mode, rewind, notebook editing, custom commands.
+- 20 real long-horizon tasks (the 13 are deterministic fixtures).
+- Pi / OpenCode / Claude Code baselines were blocked by the local permission
+  policy or separate provider setup.
+- OS-level sandbox, macOS/Windows, second real model.
+- Default profile is still opt-in; the plan's default-lite switch is not made.
+- Crash during an in-flight tool cannot resume automatically; the runtime fails
+  closed to avoid repeating a side effect.
+
+## Next
+
+1. Add Plan Mode and rewind without weakening the four-tool default.
+2. Expand to 20 real tasks, including a multi-hour task.
+3. Run Pi/OpenCode/Claude baselines with explicit approval or a safe sandbox.
+4. Decide when `--lite` becomes the default for `run`/`tui`.
