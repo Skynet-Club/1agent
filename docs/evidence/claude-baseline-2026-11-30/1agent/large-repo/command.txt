@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/1-agent --max-steps 12 --max-tool-calls 20 --timeout-seconds 240 --read-only
+/home/skynet/.local/bin/1agent run --task "在 /home/skynet/1-agent 里找出 MasterExecutionPort 的定义、实现和所有调用点，按 文件:行 列出；不要修改任何文件。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <large-repo> --journal-dir <large-repo>

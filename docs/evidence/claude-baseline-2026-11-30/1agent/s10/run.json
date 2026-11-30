@@ -1,0 +1,6 @@
+状态：完成
+结论：外部源 https://example.invalid/data.json 因域名解析失败不可用，已按任务指定降级读取 /home/skynet/.cache/1agent-e2e/matrix/s10/fallback.txt，内容为 fallback-content-77。
+信任摘要：我的判断 3 · 依据 2 · 假设 1 · 还没确定 1 · 改判 1
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：docs/evidence/claude-baseline-2026-11-30/1agent/s10/journals/c8225741-82dd-463e-be25-ff53c9b07db6.jsonl

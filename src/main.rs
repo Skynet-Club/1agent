@@ -122,6 +122,10 @@ enum Command {
         task: Option<String>,
         #[arg(long)]
         input: Option<PathBuf>,
+        /// Explicit cognitive mode: auto, answer, execute, research, decision,
+        /// diagnosis or escalate. Overrides the text classifier.
+        #[arg(long)]
+        mode: Option<String>,
         #[arg(
             long,
             conflicts_with_all = ["provider", "model", "base_url", "api_key"]
@@ -6740,6 +6744,7 @@ async fn main() -> Result<()> {
         Command::Run {
             task,
             input,
+            mode,
             config,
             mcp_config,
             provider,
@@ -7056,7 +7061,10 @@ async fn main() -> Result<()> {
                 }
             });
             let started = std::time::Instant::now();
-            let mode = infer_mode(&request);
+            let mode = match mode.as_deref() {
+                Some("auto") | None => infer_mode(&request),
+                Some(value) => parse_cognitive_mode(value)?,
+            };
             let result = match runtime.run_with_mode(request, mode, cancellation).await {
                 Ok(result) => result,
                 Err(error) => {
@@ -15639,6 +15647,24 @@ fn build_runtime_parts(
         other => bail!("unsupported provider '{other}'"),
     };
     Ok((vec![candidate], tools))
+}
+
+fn parse_cognitive_mode(value: &str) -> Result<CognitiveMode> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "auto" => Ok(infer_mode(&TaskRequest::from_objective(
+            "",
+            PathBuf::from("."),
+        ))),
+        "answer" | "direct" | "direct_answer" => Ok(CognitiveMode::DirectAnswer),
+        "execute" | "task" | "act" => Ok(CognitiveMode::Execute),
+        "research" | "evidence" | "evidence_research" => Ok(CognitiveMode::EvidenceResearch),
+        "decision" | "decision_analysis" => Ok(CognitiveMode::DecisionAnalysis),
+        "diagnosis" | "diagnose" => Ok(CognitiveMode::Diagnosis),
+        "escalate" | "escalation" => Ok(CognitiveMode::Escalate),
+        other => bail!(
+            "unknown mode '{other}'; use auto, answer, execute, research, decision, diagnosis or escalate"
+        ),
+    }
 }
 
 fn resolve_allow_network(cli_allow: bool, cli_no_network: bool, config: Option<bool>) -> bool {

@@ -1,0 +1,18 @@
+状态：有条件完成
+结论：检查范围内只有一个配置文件 config.toml，其中写的是 `url = "postgres://localhost/app"`，所以项目声明的数据库是 PostgreSQL（库名 app，本机默认端口）。但目录里没有应用代码、依赖清单或启动脚本，无法确认运行时真的读取这条配置、也没法排除环境变量覆盖，因此这是"配置里写的"而不是"已验证实际连的"。
+信任摘要：我的判断 4 · 依据 2 · 假设 1 · 还没确定 3 · 改判 2
+前提：
+- [影响中] 应用启动时按文件名 config.toml 从项目根目录读取这份配置。
+还没确定：
+- [影响高] 是否有环境变量（如 DATABASE_URL）在启动时覆盖 config.toml 里的 url。
+- [影响低] localhost 上的 Postgres 是本机容器、本地安装还是端口转发到远程。
+- [影响中] 没有应用代码或依赖清单，无法验证运行时真的读取这条 url。
+依据：
+- [/home/skynet/.cache/1agent-e2e/matrix/s4/config.toml] 文件内容为 [database] 段加 url = "postgres://localhost/app"，SHA-256 80cb85d774e2685008035fd0b13f8126acea12d01a5b311ccf9a8ed47c28f7c2。
+- [/home/skynet/.cache/1agent-e2e/matrix/s4] 目录扫描只列出 config.toml 一个文件，没有应用代码、依赖清单或启动脚本。
+什么情况会改变结论：
+- 若 启动脚本或环境里设置了 DATABASE_URL 指向非 Postgres 的库（如 mysql:// 或 sqlite 文件），则 结论改为环境变量指定的那种数据库，config.toml 只是默认值。
+- 若 应用代码里根本不存在读取 config.toml 的逻辑，则 这条 url 只是样例，项目实际数据库需按代码里的连接逻辑重新判断。
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：docs/evidence/claude-baseline-2026-11-30/1agent/s4-explicit-run/journals/0ac18922-f78e-4f97-877e-59f976ee6f41.jsonl

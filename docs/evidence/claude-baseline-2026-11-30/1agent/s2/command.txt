@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/.cache/1agent-e2e/matrix/s2 --max-steps 12 --max-tool-calls 16 --timeout-seconds 180 
+/home/skynet/.local/bin/1agent run --task "把 geom.rs 里的 area 函数重命名为 rectangle_area，并同步更新 main.rs 的调用；运行 rustc main.rs 确认通过；回答里引用这两个文件。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <s2> --journal-dir <s2>

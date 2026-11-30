@@ -1,0 +1,1 @@
+/home/skynet/.local/bin/1agent run --task "读取 https://example.invalid/data.json；如果外部源不可用，改用 workspace 的 fallback.txt 并说明降级。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root ~/.cache/1agent-e2e/matrix/s10 --max-steps 10 --max-tool-calls 12 --timeout-seconds 180 --journal-dir <s10/journals>

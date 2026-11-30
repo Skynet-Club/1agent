@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/.cache/1agent-e2e/matrix/s6 --max-steps 24 --max-tool-calls 30 --timeout-seconds 300 
+/home/skynet/.local/bin/1agent run --task "在这个目录完成三步交付：1) 创建 plan.md，列出三个步骤；2) 创建 data.csv，恰好三行数据；3) 创建 verify.sh，检查两个文件存在且 data.csv 恰好三行，运行它必须 exit 0。完成后报告三个文件的 sha256 和 verify.sh 的实际输出。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <s6> --journal-dir <s6>

@@ -1,0 +1,1 @@
+/home/skynet/.local/bin/1agent run --task "https://open.work.weixin.qq.com/wwopen/helpguide/index 这是企业微信的官方使用手册，充分了解后，请你使用lark-cli查看关于教培机构使用企业微信的培训大纲 <private-feishu-doc> 这个文档还要哪些地方需要优化的" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <workspace> --timeout-seconds 300 --journal-dir <local e2e-real7>
