@@ -72,6 +72,9 @@ Every change follows this order; no stage may be skipped:
 - `lark-cli`/Feishu auth preflight is not yet a first-class step.
 - `terminal_exec` is native and non-interactive; interactive PTY write/output is
   not implemented yet. It does not require Skynet Workshop.
+- Multi-agent `master` execution still goes through `master_workshop`, which
+  invokes the Skynet Workshop CLI. A native MasterExecutionPort is the next
+  Workshop-removal slice.
 - Evidence covers one local model and Linux x86_64.
 - External human review is still the final acceptance gate.
 

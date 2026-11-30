@@ -11,6 +11,10 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   self-evolution path.
 - `standing_approval` is explicitly marked as a library primitive, not wired
   into the CLI/runtime.
+- Native terminal: `terminal_create/exec/destroy` use local `sh -c` and no
+  longer require Skynet Workshop; interactive `terminal_write/output` is removed
+  from the native registry. `native_backend_creates_and_executes_without_workshop`
+  passes.
 - `real-tasks-v1` expanded from 8 to 12 cases: multi-file sum, two-file symbol
   rename, changelog append and three-file plan.
 
@@ -31,6 +35,12 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
 is `flagship/journals/`; the answer structure score is 100 with no
 `wall_of_text` flag. The CLI reported `conditional` because the run queued
 post-run acceptance; the edit itself is verified in the journal.
+
+## Remaining Workshop dependency
+
+Multi-agent `master` dispatch still uses `master_workshop` and the Skynet
+Workshop CLI. Replacing it with a native MasterExecutionPort (or removing the
+master surface) is the next dependency-removal slice.
 
 ## Limits
 
