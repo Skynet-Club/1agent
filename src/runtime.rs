@@ -3325,12 +3325,17 @@ impl AgentRuntime {
             });
         }
         if self.lite {
-            let names = if self.multi {
-                LITE_MULTI_TOOL_NAMES
+            if interaction_mode == InteractionMode::Act {
+                let names = if self.multi {
+                    LITE_MULTI_TOOL_NAMES
+                } else {
+                    LITE_TOOL_NAMES
+                };
+                available_capabilities
+                    .retain(|capability| names.contains(&capability.name.as_str()));
             } else {
-                LITE_TOOL_NAMES
-            };
-            available_capabilities.retain(|capability| names.contains(&capability.name.as_str()));
+                available_capabilities.clear();
+            }
         } else if fast_mode {
             available_capabilities
                 .retain(|capability| FAST_TOOL_NAMES.contains(&capability.name.as_str()));
@@ -3404,16 +3409,20 @@ impl AgentRuntime {
         let mut tool_specs = if fast_chat {
             Vec::new()
         } else if self.lite {
-            let names = if self.multi {
-                LITE_MULTI_TOOL_NAMES
+            if interaction_mode == InteractionMode::Act {
+                let names = if self.multi {
+                    LITE_MULTI_TOOL_NAMES
+                } else {
+                    LITE_TOOL_NAMES
+                };
+                self.tools
+                    .specs_for(&request.permissions)
+                    .into_iter()
+                    .filter(|spec| names.contains(&spec.name.as_str()))
+                    .collect()
             } else {
-                LITE_TOOL_NAMES
-            };
-            self.tools
-                .specs_for(&request.permissions)
-                .into_iter()
-                .filter(|spec| names.contains(&spec.name.as_str()))
-                .collect()
+                Vec::new()
+            }
         } else {
             match &self.tool_query {
                 Some(query) => {
@@ -3594,7 +3603,11 @@ impl AgentRuntime {
             let system_prompt = if fast_chat {
                 crate::voice::with_voice_form(chat_system_prompt(), self.voice_mode, voice_form)
             } else if self.lite {
-                lite_system_prompt(self.multi).to_string()
+                if interaction_mode == InteractionMode::Act {
+                    lite_system_prompt(self.multi).to_string()
+                } else {
+                    lite_answer_system_prompt().to_string()
+                }
             } else if fast_mode {
                 fast_act_system_prompt().to_string()
             } else {
@@ -4689,6 +4702,22 @@ impl AgentRuntime {
                             journal_path,
                             answer,
                             StopReason::Completed,
+                        );
+                    }
+                    if self.lite
+                        && interaction_mode != InteractionMode::Act
+                        && let Some(answer) = lenient_lite_answer(&content)
+                        && answer.validate(&request).is_ok()
+                    {
+                        let answer =
+                            enforce_completion_gate(&mut journal, &completion_gate, answer)?;
+                        let stop_reason = stop_reason_for_answer(answer.status);
+                        return finish_with_answer(
+                            &mut journal,
+                            run_id,
+                            journal_path,
+                            answer,
+                            stop_reason,
                         );
                     }
                     let repair_content = content;
@@ -6303,6 +6332,52 @@ fn fast_delivery_answer(content: &str) -> Option<AgentAnswer> {
         }],
         action_receipts: Vec::new(),
         task_need: None,
+    })
+}
+
+fn lite_answer_system_prompt() -> &'static str {
+    "You are 1-Agent. Answer the user's question directly in the user's language.\n\
+     Do not inspect the workspace, run commands, or call tools. Put the result in the first sentence; add only the explanation that helps.\n\
+     Use Markdown sparingly. Do not return JSON or a schema. If a term or acronym has several plausible meanings, name at least two before choosing; do not silently pick one. Ask at most one short question only if the answer would otherwise be wrong."
+}
+
+fn lenient_lite_answer(content: &str) -> Option<AgentAnswer> {
+    let value: serde_json::Value = serde_json::from_str(content.trim()).ok()?;
+    let status = match value
+        .get("status")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("completed")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "completed" | "ok" | "success" | "done" => AnswerStatus::Completed,
+        "conditional" | "partial" => AnswerStatus::Conditional,
+        "needs_evidence" | "needs-evidence" => AnswerStatus::NeedsEvidence,
+        "needs_authorization" | "needs-authorization" => AnswerStatus::NeedsAuthorization,
+        "failed" | "error" => AnswerStatus::Failed,
+        _ => return None,
+    };
+    let conclusion = ["conclusion", "answer", "text", "message", "content"]
+        .iter()
+        .find_map(|key| value.get(*key).and_then(serde_json::Value::as_str))
+        .unwrap_or(content)
+        .trim();
+    if conclusion.is_empty() {
+        return None;
+    }
+    Some(AgentAnswer {
+        task_need: None,
+        schema_version: crate::domain::ANSWER_SCHEMA_VERSION,
+        status,
+        conclusion: conclusion.to_string(),
+        claims: Vec::new(),
+        evidence: Vec::new(),
+        assumptions: Vec::new(),
+        constraints: Vec::new(),
+        unknowns: Vec::new(),
+        conflicts: Vec::new(),
+        flip_conditions: Vec::new(),
+        action_receipts: Vec::new(),
     })
 }
 
@@ -12979,6 +13054,42 @@ mod tests {
             tokens + schema_tokens < 1_000,
             "lite prompt is {tokens} + {schema_tokens} schema tokens"
         );
+    }
+
+    #[tokio::test]
+    async fn lite_answer_mode_hides_tools_and_accepts_a_plain_answer() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "{\"status\":\"ok\",\"conclusion\":\"AI 是人工智能，SI 是群体智能。\"}"
+                    .into(),
+                error: "plain status is not an AgentAnswer status".into(),
+            }],
+            requests.clone(),
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let request =
+            TaskRequest::from_objective("AI 与 SI 的区别是什么", workspace.path().to_path_buf());
+        let result = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.answer.status, AnswerStatus::Completed);
+        assert!(result.answer.conclusion.contains("人工智能"));
+        let requests = requests.lock().unwrap();
+        assert!(
+            requests[0].tools.is_empty(),
+            "answer mode must not advertise tools"
+        );
+        let system = &requests[0].messages[0].content;
+        assert!(system.contains("Answer the user's question"));
+        assert!(!system.contains("Finish the task"));
     }
 
     #[tokio::test]

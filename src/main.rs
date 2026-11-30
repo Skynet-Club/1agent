@@ -7092,7 +7092,6 @@ async fn main() -> Result<()> {
             let started = std::time::Instant::now();
             let mode = match mode.as_deref() {
                 Some("auto") => infer_mode(&request),
-                None if lite && !read_only => CognitiveMode::Execute,
                 None => infer_mode(&request),
                 Some(value) => parse_cognitive_mode(value)?,
             };
@@ -16934,6 +16933,23 @@ async fn run_tui(
         .map(|preferences| preferences.auto_compact_tokens)
         .unwrap_or(first_principles_agent::DEFAULT_AUTO_COMPACT_TOKENS)
         .min(max_context_tokens);
+    // A lite TUI session must not inherit a tiny full-profile test budget.
+    let (max_steps, max_tool_calls) = if lite {
+        (
+            if max_steps == 0 {
+                24
+            } else {
+                max_steps.max(24)
+            },
+            if max_tool_calls == 0 {
+                40
+            } else {
+                max_tool_calls.max(40)
+            },
+        )
+    } else {
+        (max_steps, max_tool_calls)
+    };
     let timeout_seconds = preferences
         .as_ref()
         .map(|preferences| preferences.timeout_seconds)
@@ -24672,8 +24688,8 @@ fn append_work_events(
                     first_principles_agent::ModelTurn::ToolCalls { calls } => {
                         parts.push(format!("返回 {} 个工具调用", calls.len()))
                     }
-                    first_principles_agent::ModelTurn::InvalidFinal { error, .. } => {
-                        parts.push(format!("返回无效结果 · {error}"))
+                    first_principles_agent::ModelTurn::InvalidFinal { .. } => {
+                        parts.push("整理答案格式".to_string())
                     }
                 }
                 if response.usage.output_tokens > 0 {
