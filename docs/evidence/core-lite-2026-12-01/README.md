@@ -25,17 +25,17 @@ acceptance queue; it simply advertises four tools and a small prompt.
 
 ## Benchmark
 
-Fourteen synthetic tasks: bugfix, feature, refactor, test repair, multi-file
+Fifteen synthetic tasks: bugfix, feature, refactor, test repair, multi-file
 config, prototype, JSON sum, missing import, shell script, two-file repair, a
 multi-file unittest suite repair, a Rust cargo test repair, a multi-file
-project feature and a multi-module task app. Each task is created fresh, run
-once, and checked by a shell assertion. Same model, same 12-step / 20-tool-call
-/ 300s budget.
+project feature, a multi-module task app and a multi-module inventory app.
+Each task is created fresh, run once, and checked by a shell assertion. Same
+model, same 12-step / 20-tool-call / 300s budget.
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **14/14** | **14/14** | **5.5s** | 55 | 65 |
-| full (`--no-fast`) | **14/14** | **14/14** | 22.4s | 122 | 118 |
+| lite | **15/15** | **15/15** | **5.6s** | 59 | 69 |
+| full (`--no-fast`) | **15/15** | **15/15** | 22.5s | 135 | 126 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
@@ -87,7 +87,7 @@ claims check. Read-only bash rules are summarized in `security.md`.
 
 ## Limits
 
-- Fourteen tasks, not the planned 20; they are deterministic fixtures, not a
+- Fifteen tasks, not the planned 20; they are deterministic fixtures, not a
   long-horizon benchmark.
 - Pi, OpenCode and Claude Code baselines were not run: Pi with automatic
   approvals was blocked by the local permission policy, and the other agents

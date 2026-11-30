@@ -180,5 +180,18 @@
     "exit_code": 0,
     "binary": "/home/skynet/.local/bin/1agent",
     "prompt": "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。"
+  },
+  {
+    "agent": "full",
+    "task": "inventory-app",
+    "check": "pass",
+    "status": "completed",
+    "conclusion": "5 个测试全部通过，测试文件未被改动；修复的是三处库存逻辑和一个未实现的报表函数。改动集中在 inventory/store.py 与 inventory/report.py，tests/test_inventory.py 的 sha256 与 tests/test_inventory.py.orig 完全一致。",
+    "tool_calls": 13,
+    "model_calls": 8,
+    "time_ms": 24602,
+    "exit_code": 0,
+    "binary": "/home/skynet/.local/bin/1agent",
+    "prompt": "运行 python3 -m unittest -q；修复 inventory 的库存、边界和报表问题，让全部测试通过；不要修改 tests/test_inventory.py。"
   }
 ]

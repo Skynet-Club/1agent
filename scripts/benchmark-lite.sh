@@ -11,7 +11,7 @@ BIN="${ONEAGENT_BIN:-$ROOT/target/debug/first-principles-agent}"
 CONFIG="${ONEAGENT_CONFIG:-$HOME/.1a/config.json}"
 OUT="${1:-/tmp/core-bench-$(date +%Y%m%d-%H%M%S)}"
 AGENTS="${AGENTS:-lite full}"
-TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature task-app}"
+TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature task-app inventory-app}"
 WORK="$OUT/runs"
 mkdir -p "$WORK"
 
@@ -40,6 +40,7 @@ prompt_for() {
     cargo-repair) echo "运行 cargo test；修复 src/lib.rs 让测试通过；不要修改 tests/test_add.rs。" ;;
     project-feature) echo "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。" ;;
     task-app) echo "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。" ;;
+    inventory-app) echo "运行 python3 -m unittest -q；修复 inventory 的库存、边界和报表问题，让全部测试通过；不要修改 tests/test_inventory.py。" ;;
     *) return 1 ;;
   esac
 }
@@ -124,6 +125,97 @@ EOF
 def times(a, b):
     return a + b
 EOF
+      ;;
+    inventory-app)
+      mkdir -p "$dir/inventory" "$dir/tests"
+      : > "$dir/inventory/__init__.py"
+      : > "$dir/tests/__init__.py"
+      cat > "$dir/inventory/models.py" <<'EOF'
+from dataclasses import dataclass
+
+@dataclass
+class Item:
+    id: int
+    name: str
+    qty: int
+    price: int
+EOF
+      cat > "$dir/inventory/store.py" <<'EOF'
+from .models import Item
+
+class Store:
+    def __init__(self):
+        self.items = []
+        self.next_id = 1
+
+    def add(self, name, qty, price):
+        item = Item(self.next_id, name, qty, price)
+        self.next_id += 1
+        self.items.append(item)
+        return item
+
+    def restock(self, item_id, qty):
+        for item in self.items:
+            if item.id == item_id:
+                item.qty -= qty
+                return item
+        raise KeyError(item_id)
+
+    def sell(self, item_id, qty):
+        for item in self.items:
+            if item.id == item_id:
+                item.qty -= qty
+                return item
+        raise KeyError(item_id)
+
+    def low_stock(self, threshold=5):
+        return [item for item in self.items if item.qty < threshold]
+EOF
+      cat > "$dir/inventory/report.py" <<'EOF'
+def total_value(store):
+    raise NotImplementedError("total_value")
+EOF
+      cat > "$dir/tests/test_inventory.py" <<'EOF'
+import unittest
+from inventory.store import Store
+from inventory.report import total_value
+
+class InventoryTest(unittest.TestCase):
+    def test_restock_increases(self):
+        store = Store()
+        item = store.add("pen", 2, 3)
+        store.restock(item.id, 5)
+        self.assertEqual(item.qty, 7)
+
+    def test_sell_decreases(self):
+        store = Store()
+        item = store.add("pen", 10, 3)
+        store.sell(item.id, 4)
+        self.assertEqual(item.qty, 6)
+
+    def test_sell_too_many_raises(self):
+        store = Store()
+        item = store.add("pen", 2, 3)
+        with self.assertRaises(ValueError):
+            store.sell(item.id, 5)
+        self.assertEqual(item.qty, 2)
+
+    def test_low_stock_includes_boundary(self):
+        store = Store()
+        store.add("pen", 5, 3)
+        store.add("book", 6, 10)
+        self.assertEqual([item.name for item in store.low_stock(5)], ["pen"])
+
+    def test_total_value(self):
+        store = Store()
+        store.add("pen", 2, 3)
+        store.add("book", 1, 10)
+        self.assertEqual(total_value(store), 16)
+
+if __name__ == "__main__":
+    unittest.main()
+EOF
+      cp "$dir/tests/test_inventory.py" "$dir/tests/test_inventory.py.orig"
       ;;
     task-app)
       mkdir -p "$dir/todo" "$dir/tests"
@@ -316,6 +408,9 @@ check_task() {
       ;;
     task-app)
       (cd "$dir" && cmp -s tests/test_todo.py tests/test_todo.py.orig && python3 -m unittest -q)
+      ;;
+    inventory-app)
+      (cd "$dir" && cmp -s tests/test_inventory.py tests/test_inventory.py.orig && python3 -m unittest -q)
       ;;
     *) return 1 ;;
   esac
