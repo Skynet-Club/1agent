@@ -27,7 +27,7 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   8/8, claims check).
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
-- Installed release binary: `c95a151a6bc19310110c65d70a29889df802e0f3c6638482fc8210d956829436`.
+- Installed release binary: `9ee9cda8f086a33320f1aee8bd6cab33fe9ee3f7cefeb76d695a89574158f6a2`.
 - Final distribution: remote `1.1-dev` carries this checkpoint; tag
   `checkpoint-standalone-fix-2026-11-30`. `src/master_port.rs` is present
   remotely and the tree matches the standalone source.
@@ -106,6 +106,14 @@ The final standalone binary completed the full native master cycle:
 `master run` returned `T1 · Completed`, `master verify` returned `Verified`,
 and the artifact `out.txt` = `standalone-final2`, SHA-256
 `b7ed6d160ebd971380a924a4e48abe140e4b1af5a464c59bab15f82ef178146c`.
+
+The exact WeCom/Feishu prompt was rerun with the real `lark-cli` and the real
+document (`e2e-real6`). `fetch_url` detected the navigation shell, fetched all 8
+same-host detail pages and included the manual text (for example, the group-chat
+limit 5–2000). The answer cites the manual categories and correctly notes that
+the customer-contact pages are not in this admin manual, so the four platform
+numbers remain a user check. `read_source` also runs `lark-cli auth status`
+first and accepts a ready bot identity.
 
 The final PTY run (`pty-standalone2`) again called
 `terminal_create -> terminal_write -> terminal_output -> terminal_destroy` and
