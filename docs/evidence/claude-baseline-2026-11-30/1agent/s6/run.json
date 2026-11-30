@@ -1,0 +1,31 @@
+状态：完成
+结论：三个文件已交付并通过验收：`bash verify.sh` 实跑 exit 0，acceptance_gate 决策 accepted（contract digest `355b39679bcf48b5585eaf930392980810833ea3e22c9d2e13a084594b85a741`）。
+
+sha256（`sha256sum` 输出与三次写盘回执逐一相同）：
+
+| 文件 | 字节 | sha256 |
+|---|---|---|
+| plan.md | 444 | e0cbef675674650b6d498099ad4862729b72c4e738634983220399150bcf47c5 |
+| data.csv | 23 | 6fea41ee026343ab8edc6d76ac4ab9c8ba2d5596ce3e926c899be77af88e148b |
+| verify.sh | 680 | 0dcc4c7a8844502f5a73fcce11cf4bcecac057056f6826c8cd4b2b3d979b59d1 |
+
+verify.sh 实际输出：
+
+```
+OK   plan.md 存在
+OK   data.csv 存在
+OK   data.csv 恰好 3 行数据
+RESULT PASSED
+```
+
+退出码 `EXIT_CODE=0`。
+
+关键点：
+- **data.csv 无表头**，就三行 `alpha,1` / `beta,2` / `gamma,3`，这是"恰好三行数据"最直接的读法。
+- **检查不是橡皮章**：在临时目录放 4 行 data.csv 实跑，得到 `FAIL data.csv 有 4 行，应为 3 行` / `RESULT FAILED`，`NEG_EXIT=1`；临时目录已删除，目录内只剩三个交付文件。
+- **行数用 awk NR 而非 wc -l**，末尾无换行的残行也会被计入，不会把 4 行误判成 3 行。
+- **一个能翻转结论的前提**：若你说的"三行数据"是表头之外三行（文件共四行），则 data.csv 与 verify.sh 里的 `-eq 3` 都要改，现状会被判不合格 —— 这是两行的改动，不是重做。
+信任摘要：我的判断 7 · 依据 7 · 假设 1 · 还没确定 1 · 改判 1
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：/home/skynet/1-agent/docs/evidence/claude-baseline-2026-11-30/1agent/s6/journals/016d30bc-b08b-43ed-b52f-48a5265a5765.jsonl

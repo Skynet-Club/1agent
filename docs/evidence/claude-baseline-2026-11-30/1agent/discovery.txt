@@ -1,0 +1,16 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/first_principles_agent-afa532b19c308c96)
+
+running 1 test
+test runtime::tests::request_tools_resolves_shell_alias_to_terminal_exec ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1410 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (target/debug/deps/first_principles_agent-afa532b19c308c96)
+
+running 1 test
+test runtime::tests::request_tools_unknown_lists_available_names ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1410 filtered out; finished in 0.02s
+

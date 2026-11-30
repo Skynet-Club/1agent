@@ -1,0 +1,6 @@
+cat missing.txt:
+cat: missing.txt: No such file or directory
+find . -type f:
+./data/actual.txt
+cat data/actual.txt:
+recovered-content-42

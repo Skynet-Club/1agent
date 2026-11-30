@@ -1,0 +1,14 @@
+状态：有条件完成
+结论：文件里唯一的数据库配置指向 PostgreSQL（`postgres://localhost/app`），但这是配置声明，不是运行时实证：仓库里没有应用代码或依赖清单能证明它真的被读取。整个 workspace 只有一份 `config.toml`（44 字节），内容为 `[database]` 段和 `url = "postgres://localhost/app"`，未写明端口即默认 5432，也没有指明本机容器还是远程实例。要把它从"配置上写着"升级为"实际在用"，只需一份读这个 key 的启动代码或 lock 文件里带 postgres 驱动；若存在 `DATABASE_URL` 之类环境变量覆盖，结论就要改写。
+信任摘要：我的判断 3 · 依据 1 · 假设 0 · 还没确定 2 · 改判 2
+还没确定：
+- [影响高] 是否有环境变量（如 DATABASE_URL）在启动时覆盖了 config.toml 里的 url。
+- [影响低] localhost 上的 Postgres 是本机容器、本地安装还是端口转发到远程。
+依据：
+- [/home/skynet/.cache/1agent-e2e/matrix/s4/config.toml] 文件全文为 `[database]` 换行 `url = "postgres://localhost/app"`，共 44 字节，SHA-256 80cb85d774e2685008035fd0b13f8126acea12d01a5b311ccf9a8ed47c28f7c2。
+什么情况会改变结论：
+- 若 启动代码或依赖清单显示使用 MySQL、SQLite 等非 Postgres 驱动，或不读 config.toml 的 [database].url，则 结论从 PostgreSQL 改判为代码实际使用的数据库（推翻 c2、c3）
+- 若 部署环境设置了覆盖用的 DATABASE_URL 等变量且指向其他数据库，则 以环境变量的连接串为准，文件配置不再是实际数据库（推翻 c2）
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：/home/skynet/1-agent/docs/evidence/claude-baseline-2026-11-30/1agent/s4/journals/56d8f43e-dff7-4054-91bc-0cd11a03cb64.jsonl

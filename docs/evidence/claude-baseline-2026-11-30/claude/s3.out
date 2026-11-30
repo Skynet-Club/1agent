@@ -1,0 +1,11 @@
+Claude baseline for scenario 3 (real Feishu document + WeCom manual):
+
+- `lark-cli docs +fetch --doc <feishu-doc> --doc-format markdown` returned
+  ok=true, revision 23, 12 chapters, with comments.
+- The WeCom helpguide index was expanded to its same-host detail pages and the
+  manual body was read (including the group-chat 5–2000 limit).
+- The review produced P0/P1/P2 findings: strikethrough compliance lines,
+  duplicated chapter 11, internal fork-failure text, and missing official
+  sources for the four platform numbers.
+
+The private document body is not reproduced in this tracked file.

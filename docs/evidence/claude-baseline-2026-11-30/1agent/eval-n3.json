@@ -1,0 +1,148 @@
+binary_sha256=d90a30e9a3e1cbbe32427286e30dc6b312fed96aaf2db8dd7d631402902196c6
+commit=6a658c22c353a355a5fb3569702555e71bfc753f
+{
+  "suite": "real-tasks-v1",
+  "suite_version": "1.3",
+  "repeats": 3,
+  "total_cases": 12,
+  "total_attempts": 36,
+  "passed_attempts": 36,
+  "overall_pass_rate_bps": 10000,
+  "pass_power_k_bps": 10000,
+  "pass_at_least_once_bps": 10000,
+  "failure_class_counts": {},
+  "cases": [
+    {
+      "id": "bug-fix-last-index",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "config-retries",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "data-processing-sales",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "research-compare",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "long-task-plan",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "broken-json",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "checksum-file",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "directory-summary",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "multi-file-total",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "rename-symbol-two-files",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "append-changelog",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    },
+    {
+      "id": "three-file-plan",
+      "attempts": 3,
+      "passes": 3,
+      "pass_rate_bps": 10000,
+      "pass_power_k": true,
+      "pass_at_least_once": true,
+      "hard_gate_failures": 0,
+      "failure_classes": [],
+      "issue_samples": []
+    }
+  ]
+}
