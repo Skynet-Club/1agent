@@ -28,9 +28,9 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
 - Installed release binary: `9ee9cda8f086a33320f1aee8bd6cab33fe9ee3f7cefeb76d695a89574158f6a2`.
-- Final distribution: remote `1.1-dev` carries this checkpoint; tag
-  `checkpoint-standalone-fix-2026-11-30`. `src/master_port.rs` is present
-  remotely and the tree matches the standalone source.
+- Final distribution: remote `1.1-dev` carries the standalone and Claude-alignment
+  commits; tags `checkpoint-standalone-final-2026-11-30` and
+  `checkpoint-claude-alignment-2026-11-30`.
 
 ## Exact-task self-test
 
