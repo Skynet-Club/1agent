@@ -28,8 +28,8 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
 - Installed release binary: `c95a151a6bc19310110c65d70a29889df802e0f3c6638482fc8210d956829436`.
-- Final distribution: remote `1.1-dev` at `972c3eba`, tag
-  `checkpoint-10x-real-task-2026-11-30`; remote tree matches local `9597055`.
+- Final distribution: remote `1.1-dev` at `ecbf9b5b`, tag
+  `checkpoint-standalone-2026-11-30`; remote tree matches local `3a6a589`.
 
 ## Exact-task self-test
 
