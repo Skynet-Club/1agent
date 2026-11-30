@@ -524,6 +524,12 @@ impl AgentTool for SpawnAgentTool {
             "--timeout-seconds".to_string(),
             timeout_seconds.to_string(),
         ];
+        if run_context.as_ref().is_some_and(|context| context.lite) {
+            args.push("--lite".into());
+            if run_context.as_ref().is_some_and(|context| context.multi) {
+                args.push("--multi".into());
+            }
+        }
         if !child_write {
             args.push("--read-only".into());
         }
@@ -1200,6 +1206,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             work_item_id: None,
             allowed_tools: allowed_tools
                 .map(|tools| tools.iter().map(|tool| tool.to_string()).collect()),
+            lite: false,
+            multi: false,
         }
     }
 
@@ -1252,6 +1260,40 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
         assert!(args.contains("--task"));
         assert!(args.contains("child task"));
         assert!(args.contains("--read-root"));
+    }
+
+    #[tokio::test]
+    async fn lite_multi_parent_passes_the_profile_to_the_child() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = fake_program(dir.path());
+        let workspace = dir.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let tool = SpawnAgentTool::new(program.clone())
+            .with_depth(0)
+            .allow_missing_journal();
+        crate::tools::RUN_CONTEXT
+            .scope(
+                crate::tools::RunContext {
+                    run_id: format!("run-lite-{}", Uuid::new_v4()),
+                    session_id: None,
+                    goal_id: None,
+                    work_item_id: None,
+                    allowed_tools: None,
+                    lite: true,
+                    multi: true,
+                },
+                tool.execute(
+                    json!({"task": "child task", "workspace": workspace}),
+                    &permissions(dir.path(), false),
+                    &CancellationToken::new(),
+                ),
+            )
+            .await
+            .unwrap();
+        let args = std::fs::read_to_string(format!("{}.args", program.display())).unwrap();
+        let args = args.lines().collect::<Vec<_>>();
+        assert!(args.contains(&"--lite"));
+        assert!(args.contains(&"--multi"));
     }
 
     #[tokio::test]
@@ -1472,6 +1514,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: Some("goal-lineage".into()),
             work_item_id: Some("wi-lineage".into()),
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let observation = crate::tools::RUN_CONTEXT
             .scope(context.clone(), async {
@@ -1560,6 +1604,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let context_b = crate::tools::RunContext {
             run_id: format!("run-b-{}", Uuid::new_v4()),
@@ -1567,6 +1613,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
 
         let future_a = crate::tools::RUN_CONTEXT.scope(
@@ -1798,6 +1846,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let observation = crate::tools::RUN_CONTEXT
             .scope(context.clone(), async {
@@ -1999,6 +2049,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let (result, _) = tokio::join!(
             crate::tools::RUN_CONTEXT.scope(
@@ -2064,6 +2116,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let observation = crate::tools::RUN_CONTEXT
             .scope(context.clone(), async {
@@ -2428,6 +2482,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
             goal_id: None,
             work_item_id: None,
             allowed_tools: None,
+            lite: false,
+            multi: false,
         };
         let call_id = format!("call-idem-{}", Uuid::new_v4());
         let permissions = permissions(dir.path(), false);
@@ -2510,6 +2566,8 @@ printf '{"run_id":"child-usage","journal_path":"","answer":{"schema_version":2,"
                     goal_id: None,
                     work_item_id: None,
                     allowed_tools: None,
+                    lite: false,
+                    multi: false,
                 },
                 crate::tools::TOOL_CALL_ID.scope(
                     "call-idem-other".to_string(),

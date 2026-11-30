@@ -6962,6 +6962,11 @@ async fn main() -> Result<()> {
             tools.register(Arc::new(first_principles_agent::SessionSearchTool::new(
                 journal_dir.clone(),
             )));
+            // The lite-only bash tool must exist before an --allowed-tools
+            // list is validated, or a child spawned with bash is rejected.
+            if lite {
+                tools.register(Arc::new(first_principles_agent::BashTool));
+            }
             if deny_all_tools {
                 tools.allow_none();
             } else if !allowed_tools.is_empty()

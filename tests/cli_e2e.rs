@@ -60,6 +60,36 @@ fn cli_rejects_unknown_allowed_tool_before_running() {
 }
 
 #[test]
+fn cli_lite_accepts_bash_in_allowed_tools() {
+    let workspace = tempfile::tempdir().unwrap();
+    let journal_dir = workspace.path().join("journal");
+    let binary = env!("CARGO_BIN_EXE_first-principles-agent");
+    let output = Command::new(binary)
+        .args([
+            "run",
+            "--lite",
+            "--allowed-tools",
+            "bash",
+            "--task",
+            "say done",
+            "--provider",
+            "mock",
+            "--read-root",
+            &workspace.path().display().to_string(),
+            "--journal-dir",
+            &journal_dir.display().to_string(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn cli_lite_run_advertises_four_tools() {
     let workspace = tempfile::tempdir().unwrap();
     let journal_dir = workspace.path().join("journal");

@@ -3018,6 +3018,8 @@ impl AgentRuntime {
             goal_id: std::env::var("ONEAGENT_GOAL_ID").ok(),
             work_item_id: std::env::var("ONEAGENT_WORK_ITEM_ID").ok(),
             allowed_tools: self.tools.allowed_tools().cloned(),
+            lite: self.lite,
+            multi: self.multi,
         };
         let journal_path = self.journal_dir.join(format!("{run_id}.jsonl"));
         let mut journal =
@@ -6976,6 +6978,8 @@ mod tests {
                     goal_id: None,
                     work_item_id: None,
                     allowed_tools: None,
+                    lite: false,
+                    multi: false,
                 },
                 runtime.execute_tool(
                     &ToolCall {
@@ -7042,6 +7046,8 @@ mod tests {
                     goal_id: None,
                     work_item_id: None,
                     allowed_tools: None,
+                    lite: false,
+                    multi: false,
                 },
                 runtime.execute_tool(
                     &ToolCall {
@@ -7113,6 +7119,8 @@ mod tests {
                     goal_id: None,
                     work_item_id: None,
                     allowed_tools: None,
+                    lite: false,
+                    multi: false,
                 },
                 runtime.execute_tool(
                     &ToolCall {
@@ -7273,6 +7281,8 @@ mod tests {
                     goal_id: None,
                     work_item_id: None,
                     allowed_tools: None,
+                    lite: false,
+                    multi: false,
                 },
                 runtime.execute_tool(
                     &ToolCall {

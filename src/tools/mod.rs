@@ -27,6 +27,10 @@ pub struct RunContext {
     /// Tool allowlist of this run; `None` means unrestricted. A child inherits
     /// and can only narrow it.
     pub allowed_tools: Option<BTreeSet<String>>,
+    /// Lite profile of this run. A child inherits it so its surface matches.
+    pub lite: bool,
+    /// `--multi` of this run. A child inherits it for nested spawn requests.
+    pub multi: bool,
 }
 
 tokio::task_local! {
