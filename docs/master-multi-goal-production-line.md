@@ -432,16 +432,17 @@ worktrees are explicitly approved.
 
 ### 9.1 Host binding
 
-The Workshop must set the explicit v1 contract:
+A local master role uses:
 
 ```text
-SKYTERM_HOST_CONTEXT=skynet-workshop
-SKYTERM_HOST_CONTEXT_VERSION=1
-SKYTERM_AGENT_ROLE=master
-SKYTERM_MASTER_CONVERSATION_ID=master-...
-SKYTERM_AGENT_RUNTIME=1agent
-SKYTERM_SESSION_ID=term-...
+ONEAGENT_HOST_ROLE=master
+ONEAGENT_AGENT_ID=...
+ONEAGENT_MASTER_CONVERSATION_ID=...
+ONEAGENT_SESSION_ID=term-...
 ```
+
+Executing multi-agent work is CLI-only through `1agent master run`; the TUI
+master execution controls are not supported.
 
 The legacy requirement that Master identity must equal `main-coordinator` needs a
 compatibility path. Conversation 1 may continue to use `main-coordinator`; later

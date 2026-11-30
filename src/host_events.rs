@@ -1,4 +1,4 @@
-//! Best-effort projection of Master journal events into the Workshop host-event log.
+//! Best-effort projection of Master journal events into the host-event log.
 //!
 //! The Master journal remains the authority. If `SKYTERM_HOST_EVENT_DIR` is absent or
 //! the append fails, task execution must continue; the host event stream is an

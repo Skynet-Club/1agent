@@ -1,6 +1,6 @@
 //! MAST-inspired fault injection for Master/Work Item collaboration.
 //!
-//! These are deterministic, no-Workshop tests that map the MAST FC3
+//! These are deterministic tests that map the MAST FC3
 //! verification/termination failures (and a few FC1/FC2 cases) onto 1Agent
 //! primitives: fake artifact SHA, missing artifact, missing criterion result,
 //! self-verification, stale/duplicate receipts and repeated blocked actions.

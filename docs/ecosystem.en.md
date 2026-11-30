@@ -10,7 +10,7 @@
 | Component | Role | Relationship to 1Agent | Status |
 |---|---|---|---|
 | **1Agent** | Core agent runtime | The product | **R1 candidate**, Linux x86_64 |
-| **Skynet Workshop** | Execution substrate: sessions, sandbox, PTY, leases, Artifacts, recovery | Optional; required for execution tasks | **R&D/integration**, not a stable public product |
+| **Skynet Workshop** | External execution project | Removed from 1Agent; no dependency or calls | **N/A** |
 | **skyget** | Local large-file transfer: resume, SHA-256, content cache | Independent tool, not a hard dependency | **Independently usable**, versioned by skyget |
 | **1A Bot** | Persona and companion layer: Web/IM/Voice, Companion Contract | Future consumer of the 1Agent API | **R&D, not released** |
 
@@ -20,39 +20,23 @@
         ▼
 1Agent (tasks/memory/skills/authority/audit)  ← independent product
         │
-        ├─ Skynet Workshop (optional execution substrate, R&D/integration)
         └─ skyget (optional large-file transfer, independent)
 ```
 
-## 2. Skynet Workshop
+## 2. Skynet Workshop (removed)
 
-### What it is
+1Agent previously integrated Skynet Workshop in `master_workshop` and the
+terminal backend. That integration was fully removed on 2026-11-30:
 
-Workshop is 1Agent's optional execution substrate:
+- the `master_workshop` adapter, `--workshop-prefix`, detached sessions,
+  `master agents/jobs/events` and TUI Workshop execution paths are deleted;
+- the terminal uses a local PTY and `master run` uses the local
+  `LocalMasterAdapter`;
+- 1Agent no longer starts, calls or depends on a Workshop binary, daemon or
+  registry.
 
-- Session / Pane / Job;
-- Linux sandbox, PTY, process tree and timeout;
-- resource leases, capacity and serialized writes;
-- Artifact storage, path constraints and SHA-256;
-- events, recovery, takeover and verification primitives.
-
-### Current status
-
-**R&D/integration, not a stable product.**
-
-- Deterministic integration, a real LLM canary, Artifact verification, leases and recovery have engineering evidence;
-- the W-Gate public release checklist is not fully closed;
-- browser/computer-use remains research track WS-13;
-- do not treat it as the only production execution backend yet;
-- without Workshop, 1Agent remains an analysis/planning Super-Agent.
-
-### What “executable” means
-
-- **No Workshop**: analysis, planning and audit; default tools are read-only file tools;
-- **With Workshop**: controlled tasks can run in an isolated Session and Artifacts are independently verified;
-- “started” is not “completed”; exit 0 is not “verified”.
-
-See repository `docs/` for the Workshop plan and the Super-Agent capability plan.
+Workshop may exist as an external project, but it is not a prerequisite or an
+execution backend for 1Agent.
 
 ## 3. skyget
 
@@ -131,7 +115,7 @@ There is no auto-updater, system service installer or mobile installer yet.
 
 ## 7. Common misconceptions
 
-- **Workshop is not required**; 1Agent still analyzes/plans without it.
+- **Workshop integration is removed**; execution, analysis and planning run locally.
 - **skyget is not a browser tool**; it only transfers large files.
 - **Bot is not a frontend shell**; it is the future persona/companion layer.
 - **A Windows build existing does not mean Windows is downloadable or supported.**

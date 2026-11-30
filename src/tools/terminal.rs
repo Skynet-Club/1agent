@@ -1,4 +1,4 @@
-//! Terminal tools backed by the Skynet Workshop session CLI.
+//! Terminal tools backed by a native PTY.
 //!
 //! These tools create and drive a persistent PTY. They are high-risk and the
 //! registry denies them unless the run has write permission. The session id and
@@ -106,7 +106,7 @@ fn spawn_pty(cwd: &Path, rows: u16, cols: u16) -> Result<NativePty, ToolError> {
             }
             // Do not leave an interactive shell behind when 1agent exits.
             #[cfg(target_os = "linux")]
-            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) == -1 {
+            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) == -1 {
                 return Err(std::io::Error::last_os_error());
             }
             Ok(())
@@ -223,24 +223,11 @@ const DEFAULT_EXEC_TIMEOUT_SECS: u64 = 60;
 const MAX_WAIT_MS: u64 = 30_000;
 
 #[derive(Debug, Clone)]
-struct TerminalCli {
-    bin: PathBuf,
-    native: bool,
-}
+struct TerminalCli;
 
 impl TerminalCli {
-    fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            bin: bin.into(),
-            native: false,
-        }
-    }
-
     fn from_env() -> Self {
-        Self {
-            bin: PathBuf::from("native"),
-            native: true,
-        }
+        Self
     }
 
     async fn run(
@@ -248,48 +235,18 @@ impl TerminalCli {
         args: &[String],
         timeout: Duration,
     ) -> Result<std::process::Output, ToolError> {
-        if self.native {
-            return native_run(args, timeout).await;
-        }
-        let mut command = tokio::process::Command::new(&self.bin);
-        command
-            .args(args)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .kill_on_drop(true);
-        let output = async {
-            let child = super::spawn_with_retry(&mut command).await?;
-            child.wait_with_output().await
-        };
-        match tokio::time::timeout(timeout, output).await {
-            Ok(Ok(output)) => Ok(output),
-            Ok(Err(error)) if error.kind() == std::io::ErrorKind::NotFound => {
-                Err(ToolError::Failed(format!(
-                    "terminal tools require Skynet Workshop; the current release supports Linux x86_64 only (missing {})",
-                    self.bin.display()
-                )))
-            }
-            Ok(Err(error)) => Err(ToolError::Failed(format!(
-                "cannot run {}: {error}",
-                self.bin.display()
-            ))),
-            Err(_) => Err(ToolError::TimedOut),
-        }
+        native_run(args, timeout).await
     }
 }
 
-fn parse_response(output: &std::process::Output, cli: &TerminalCli) -> Result<Value, ToolError> {
-    ensure_success(output, cli)?;
-    serde_json::from_slice(&output.stdout).map_err(|error| {
-        ToolError::Failed(format!("invalid {} response: {error}", cli.bin.display()))
-    })
+fn parse_response(output: &std::process::Output) -> Result<Value, ToolError> {
+    ensure_success(output)?;
+    serde_json::from_slice(&output.stdout)
+        .map_err(|error| ToolError::Failed(format!("invalid native terminal response: {error}")))
 }
 
-/// Native terminal backend: no Workshop daemon. Sessions are working
-/// directories; `terminal_exec` runs a non-interactive `sh -c` command in the
-/// session directory. Interactive `terminal_write`/`terminal_output` are not
-/// advertised as native capabilities.
+/// Native terminal backend. Sessions own a local PTY; `terminal_exec` runs a
+/// non-interactive `sh -c` command in the session directory.
 async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::Output, ToolError> {
     let operation = args
         .first()
@@ -324,19 +281,32 @@ async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::
                         return Err(error);
                     }
                 };
+                let pid = pty.child.id();
                 NATIVE_PTYS
                     .lock()
                     .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?
                     .insert(session_id.clone(), pty);
+                json!({
+                    "session_id": session_id,
+                    "cwd": cwd,
+                    "shell": shell_path().display().to_string(),
+                    "status": "ready",
+                    "native": true,
+                    "interactive": true,
+                    "pid": pid
+                })
             }
-            json!({
-                "session_id": session_id,
-                "cwd": cwd,
-                "shell": shell_path().display().to_string(),
-                "status": "ready",
-                "native": true,
-                "interactive": cfg!(unix)
-            })
+            #[cfg(not(unix))]
+            {
+                json!({
+                    "session_id": session_id,
+                    "cwd": cwd,
+                    "shell": shell_path().display().to_string(),
+                    "status": "ready",
+                    "native": true,
+                    "interactive": false
+                })
+            }
         }
         "exec" => {
             let session_id = args.get(1).ok_or_else(|| {
@@ -551,33 +521,28 @@ fn shell_path() -> PathBuf {
     PathBuf::from("/bin/sh")
 }
 
-fn parse_exec_response(
-    output: &std::process::Output,
-    cli: &TerminalCli,
-) -> Result<Value, ToolError> {
+fn parse_exec_response(output: &std::process::Output) -> Result<Value, ToolError> {
     serde_json::from_slice(&output.stdout).map_err(|error| {
         let stderr = String::from_utf8_lossy(&output.stderr);
         ToolError::Failed(format!(
-            "{} returned no JSON (exit {}): {error}; stderr: {}",
-            cli.bin.display(),
+            "native terminal returned no JSON (exit {}): {error}; stderr: {}",
             output.status,
             bounded_text(stderr.trim(), 2_000)
         ))
     })
 }
 
-fn ensure_success(output: &std::process::Output, cli: &TerminalCli) -> Result<(), ToolError> {
+fn ensure_success(output: &std::process::Output) -> Result<(), ToolError> {
     if output.status.success() {
         return Ok(());
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
     let detail = stderr.trim();
     Err(ToolError::Failed(if detail.is_empty() {
-        format!("{} exited {}", cli.bin.display(), output.status)
+        format!("native terminal exited {}", output.status)
     } else {
         format!(
-            "{} exited {}: {}",
-            cli.bin.display(),
+            "native terminal exited {}: {}",
             output.status,
             bounded_text(detail, 2_000)
         )
@@ -782,10 +747,8 @@ pub struct TerminalCreateTool {
 }
 
 impl TerminalCreateTool {
-    pub fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            cli: TerminalCli::new(bin),
-        }
+    pub fn new(_bin: impl Into<PathBuf>) -> Self {
+        Self { cli: TerminalCli }
     }
 
     pub fn from_env() -> Self {
@@ -800,7 +763,7 @@ impl AgentTool for TerminalCreateTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "terminal_create".into(),
-            description: "Create a native terminal session with an interactive PTY (no Workshop daemon). Returns a session_id. Use terminal_exec for non-interactive commands, or terminal_write/terminal_output to drive an interactive shell or login prompt. Requires write permission.".into(),
+            description: "Create a native terminal session with an interactive PTY. Returns a session_id. Use terminal_exec for non-interactive commands, or terminal_write/terminal_output to drive an interactive shell or login prompt. Requires write permission.".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -875,11 +838,13 @@ impl AgentTool for TerminalCreateTool {
         args.push(cols.to_string());
 
         let output = self.cli.run(&args, Duration::from_secs(30)).await?;
-        let value = parse_response(&output, &self.cli)?;
+        let value = parse_response(&output)?;
         let session_id = value
             .get("session_id")
             .and_then(Value::as_str)
-            .ok_or_else(|| ToolError::Failed("workshop response is missing session_id".into()))?;
+            .ok_or_else(|| {
+                ToolError::Failed("native terminal response is missing session_id".into())
+            })?;
         validate_session_id(session_id)?;
 
         let content = json!({
@@ -887,16 +852,13 @@ impl AgentTool for TerminalCreateTool {
             "cwd": cwd.display().to_string(),
             "shell": value.get("shell").cloned().unwrap_or(Value::Null),
             "status": value.get("status").cloned().unwrap_or(Value::Null),
-            "native": self.cli.native,
+            "native": true,
             "interactive": value
                 .get("interactive")
                 .cloned()
                 .unwrap_or(Value::Bool(false)),
-            "attach": if self.cli.native {
-                Value::Null
-            } else {
-                json!(format!("skynet-workshop-session attach {session_id}"))
-            }
+            "pid": value.get("pid").cloned().unwrap_or(Value::Null),
+            "attach": Value::Null,
         });
         let mut metadata = session_metadata(session_id);
         metadata.insert("cwd".into(), cwd.display().to_string());
@@ -914,10 +876,8 @@ pub struct TerminalWriteTool {
 }
 
 impl TerminalWriteTool {
-    pub fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            cli: TerminalCli::new(bin),
-        }
+    pub fn new(_bin: impl Into<PathBuf>) -> Self {
+        Self { cli: TerminalCli }
     }
 
     pub fn from_env() -> Self {
@@ -1003,7 +963,7 @@ impl AgentTool for TerminalWriteTool {
         args.push(text.to_string());
 
         let output = self.cli.run(&args, Duration::from_secs(30)).await?;
-        ensure_success(&output, &self.cli)?;
+        ensure_success(&output)?;
 
         let content = json!({
             "session_id": session_id,
@@ -1024,10 +984,8 @@ pub struct TerminalOutputTool {
 }
 
 impl TerminalOutputTool {
-    pub fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            cli: TerminalCli::new(bin),
-        }
+    pub fn new(_bin: impl Into<PathBuf>) -> Self {
+        Self { cli: TerminalCli }
     }
 
     pub fn from_env() -> Self {
@@ -1112,7 +1070,7 @@ impl AgentTool for TerminalOutputTool {
 
         let status_args = vec!["status".to_string(), session_id.clone()];
         let status_output = self.cli.run(&status_args, Duration::from_secs(15)).await?;
-        let status = parse_response(&status_output, &self.cli)?;
+        let status = parse_response(&status_output)?;
         let output_bytes = status
             .get("output_bytes")
             .and_then(Value::as_u64)
@@ -1135,7 +1093,7 @@ impl AgentTool for TerminalOutputTool {
             offset.to_string(),
         ];
         let output = self.cli.run(&args, Duration::from_secs(20)).await?;
-        ensure_success(&output, &self.cli)?;
+        ensure_success(&output)?;
 
         let raw = String::from_utf8_lossy(&output.stdout);
         let sanitized = sanitize_terminal_output(&raw);
@@ -1168,10 +1126,8 @@ pub struct TerminalExecTool {
 }
 
 impl TerminalExecTool {
-    pub fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            cli: TerminalCli::new(bin),
-        }
+    pub fn new(_bin: impl Into<PathBuf>) -> Self {
+        Self { cli: TerminalCli }
     }
 
     pub fn from_env() -> Self {
@@ -1259,7 +1215,7 @@ impl AgentTool for TerminalExecTool {
             .cli
             .run(&args, Duration::from_secs(timeout_seconds + 10))
             .await?;
-        let value = parse_exec_response(&output, &self.cli)?;
+        let value = parse_exec_response(&output)?;
 
         let status = value
             .get("status")
@@ -1281,7 +1237,7 @@ impl AgentTool for TerminalExecTool {
             .and_then(Value::as_str)
             .or_else(|| value.get("output").and_then(Value::as_str))
             .ok_or_else(|| {
-                ToolError::Failed("workshop exec response is missing the output path".into())
+                ToolError::Failed("native terminal exec response is missing the output path".into())
             })?;
 
         let (text, truncated) = read_artifact(Path::new(artifact_path), MAX_OUTPUT_BYTES).await?;
@@ -1399,10 +1355,8 @@ pub struct TerminalDestroyTool {
 }
 
 impl TerminalDestroyTool {
-    pub fn new(bin: impl Into<PathBuf>) -> Self {
-        Self {
-            cli: TerminalCli::new(bin),
-        }
+    pub fn new(_bin: impl Into<PathBuf>) -> Self {
+        Self { cli: TerminalCli }
     }
 
     pub fn from_env() -> Self {
@@ -1454,7 +1408,7 @@ impl AgentTool for TerminalDestroyTool {
         let session_id = required_session_id(&arguments)?;
         let args = vec!["destroy".to_string(), session_id.clone()];
         let output = self.cli.run(&args, Duration::from_secs(15)).await?;
-        ensure_success(&output, &self.cli)?;
+        ensure_success(&output)?;
         Ok(ToolOutcome {
             summary: format!("终端会话已销毁：{session_id}"),
             content: json!({"session_id": session_id, "destroyed": true}).to_string(),
@@ -1482,32 +1436,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
-    fn fake_cli(dir: &Path) -> PathBuf {
-        use std::os::unix::fs::PermissionsExt;
-
-        let path = dir.join("fake-workshop-session");
-        let script = r#"#!/bin/sh
-set -eu
-log="$0.log"
-artifact="$0.artifact"
-printf '%s\n' "$*" >> "$log"
-case "$1" in
-  create) printf '{"session_id":"term-1-2-3","cwd":"%s","shell":"/bin/sh","status":"detached","output_bytes":0}\n' "$2" ;;
-  status) printf '{"session_id":"term-1-2-3","output_bytes":16}\n' ;;
-  output) printf '\033[31mhello\033[0m\r\n' ;;
-  exec) printf 'EXEC_OUT\n' > "$artifact"; printf '{"session_id":"term-1-2-3","status":"ok","exit":0,"duration_ms":5,"output":"%s","artifact":{"path":"%s","bytes":9,"sha256":"abc"}}\n' "$artifact" "$artifact" ;;
-  write|destroy) printf '{"ok":true}\n' ;;
-  *) echo "unexpected: $*" >&2; exit 2 ;;
-esac
-"#;
-        std::fs::write(&path, script).unwrap();
-        let mut permissions = std::fs::metadata(&path).unwrap().permissions();
-        permissions.set_mode(0o755);
-        std::fs::set_permissions(&path, permissions).unwrap();
-        path
-    }
-
     #[test]
     fn sanitizer_strips_ansi_carriage_returns_and_controls() {
         let raw = "\u{1b}]0;title\u{7}\u{1b}[31mred\u{1b}[0m\r\nline\u{8}\u{2}";
@@ -1526,8 +1454,7 @@ esac
     #[tokio::test]
     async fn create_returns_a_session_and_rejects_cwd_outside_roots() {
         let dir = tempfile::tempdir().unwrap();
-        let fake = fake_cli(dir.path());
-        let tool = TerminalCreateTool::new(fake.clone());
+        let tool = TerminalCreateTool::from_env();
         let permissions = write_permissions(dir.path());
         let cancellation = CancellationToken::new();
 
@@ -1539,11 +1466,14 @@ esac
             )
             .await
             .unwrap();
-        assert!(outcome.summary.contains("term-1-2-3"));
-        assert!(outcome.content.contains("attach"));
-        let log = std::fs::read_to_string(format!("{}.log", fake.display())).unwrap();
-        assert!(log.contains("create"));
-        assert!(log.contains("--name probe"));
+        let content: Value = serde_json::from_str(&outcome.content).unwrap();
+        assert!(
+            content["session_id"]
+                .as_str()
+                .unwrap()
+                .starts_with("term-native-")
+        );
+        assert_eq!(content["interactive"], true);
 
         let outside = tempfile::tempdir().unwrap();
         let error = tool
@@ -1555,7 +1485,7 @@ esac
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn native_backend_creates_and_executes_without_workshop() {
+    async fn native_backend_creates_and_executes() {
         let dir = tempfile::tempdir().unwrap();
         let permissions = write_permissions(dir.path());
         let cancellation = CancellationToken::new();
@@ -1650,89 +1580,204 @@ esac
     }
 
     #[cfg(unix)]
-    #[tokio::test]
-    async fn write_and_output_round_trip_through_the_cli() {
-        let dir = tempfile::tempdir().unwrap();
-        let fake = fake_cli(dir.path());
-        let permissions = write_permissions(dir.path());
-        let cancellation = CancellationToken::new();
-
-        let write = TerminalWriteTool::new(fake.clone());
-        let outcome = write
-            .execute(
-                json!({"session_id": "term-1-2-3", "text": "echo hi"}),
-                &permissions,
-                &cancellation,
-            )
-            .await
-            .unwrap();
-        assert!(outcome.summary.contains('7'));
-        let log = std::fs::read_to_string(format!("{}.log", fake.display())).unwrap();
-        assert!(log.contains("write term-1-2-3 echo hi"));
-
-        let output = TerminalOutputTool::new(fake);
-        let outcome = output
-            .execute(
-                json!({"session_id": "term-1-2-3"}),
-                &permissions,
-                &cancellation,
-            )
-            .await
-            .unwrap();
-        assert_eq!(outcome.content.trim(), "hello");
-        assert!(!outcome.content.contains('\u{1b}'));
-        assert_eq!(outcome.metadata.get("offset").unwrap(), "0");
+    async fn read_pty_until(
+        output: &TerminalOutputTool,
+        session_id: &str,
+        permissions: &PermissionSet,
+        cancellation: &CancellationToken,
+        needle: &str,
+    ) -> String {
+        let mut text = String::new();
+        for _ in 0..30 {
+            let outcome = output
+                .execute(
+                    json!({"session_id": session_id, "wait_ms": 100}),
+                    permissions,
+                    cancellation,
+                )
+                .await
+                .unwrap();
+            text.push_str(&outcome.content);
+            if text.contains(needle) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        text
     }
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn exec_returns_the_artifact_content_and_exit_code() {
+    async fn native_pty_resize_submit_false_and_require_idle() {
         let dir = tempfile::tempdir().unwrap();
-        let fake = fake_cli(dir.path());
         let permissions = write_permissions(dir.path());
         let cancellation = CancellationToken::new();
-        let tool = TerminalExecTool::new(fake);
-        let outcome = tool
+        let create = TerminalCreateTool::from_env();
+        let outcome = create
             .execute(
-                json!({"session_id": "term-1-2-3", "command": "echo EXEC_OUT"}),
+                json!({"cwd": dir.path(), "rows": 30, "cols": 100}),
                 &permissions,
                 &cancellation,
             )
             .await
             .unwrap();
-        assert_eq!(outcome.content.trim(), "EXEC_OUT");
-        assert_eq!(outcome.metadata.get("exit").unwrap(), "0");
-        assert_eq!(outcome.metadata.get("status").unwrap(), "ok");
-    }
+        let content: Value = serde_json::from_str(&outcome.content).unwrap();
+        let session_id = content["session_id"].as_str().unwrap().to_string();
+        let write = TerminalWriteTool::from_env();
+        let output = TerminalOutputTool::from_env();
 
-    #[tokio::test]
-    async fn missing_workshop_backend_is_actionable() {
-        let dir = tempfile::tempdir().unwrap();
-        let tool = TerminalCreateTool::new(dir.path().join("missing-skynet-workshop-session"));
-        let permissions = write_permissions(dir.path());
-        let error = tool
+        write
             .execute(
-                json!({"cwd": dir.path()}),
+                json!({"session_id": session_id, "text": "stty size"}),
                 &permissions,
-                &CancellationToken::new(),
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        let text =
+            read_pty_until(&output, &session_id, &permissions, &cancellation, "30 100").await;
+        assert!(text.contains("30 100"), "resize output: {text:?}");
+
+        write
+            .execute(
+                json!({
+                    "session_id": session_id,
+                    "text": "printf no-submit-ok > out.txt",
+                    "submit": false
+                }),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(
+            !dir.path().join("out.txt").exists(),
+            "submit=false must not execute the line"
+        );
+        write
+            .execute(
+                json!({"session_id": session_id, "text": " "}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        for _ in 0..30 {
+            if dir.path().join("out.txt").is_file() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("out.txt")).unwrap(),
+            "no-submit-ok"
+        );
+
+        write
+            .execute(
+                json!({
+                    "session_id": session_id,
+                    "text": "while true; do printf x; sleep 0.02; done"
+                }),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let error = write
+            .execute(
+                json!({
+                    "session_id": session_id,
+                    "text": "probe",
+                    "require_idle": true
+                }),
+                &permissions,
+                &cancellation,
             )
             .await
             .unwrap_err();
-        match error {
-            ToolError::Failed(message) => {
-                assert!(message.contains("Skynet Workshop"), "{message}");
-                assert!(message.contains("Linux x86_64"), "{message}");
-            }
-            other => panic!("unexpected error: {other:?}"),
+        assert!(
+            error.to_string().contains("still producing output"),
+            "{error}"
+        );
+
+        TerminalDestroyTool::from_env()
+            .execute(
+                json!({"session_id": session_id}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pty_shell_exits_when_parent_process_exits() {
+        if std::env::var("ONEAGENT_PTY_HELPER").as_deref() == Ok("1") {
+            return;
         }
+        let exe = std::env::current_exe().unwrap();
+        let output = std::process::Command::new(exe)
+            .args([
+                "--exact",
+                "tools::terminal::tests::pty_helper_process",
+                "--nocapture",
+            ])
+            .env("ONEAGENT_PTY_HELPER", "1")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "helper failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let pid: i32 = stdout
+            .lines()
+            .find_map(|line| line.strip_prefix("pty_pid="))
+            .expect("helper must print the PTY shell pid")
+            .trim()
+            .parse()
+            .unwrap();
+        for _ in 0..40 {
+            if unsafe { libc::kill(pid, 0) } != 0 {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+        }
+        panic!("PTY shell {pid} survived parent exit");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pty_helper_process() {
+        if std::env::var("ONEAGENT_PTY_HELPER").as_deref() != Ok("1") {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let output = runtime
+            .block_on(native_run(
+                &["create".into(), dir.path().display().to_string()],
+                Duration::from_secs(5),
+            ))
+            .unwrap();
+        let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+        println!("pty_pid={}", value["pid"].as_i64().unwrap());
     }
 
     #[cfg(unix)]
     #[tokio::test]
     async fn registry_denies_terminal_tools_without_write_permission() {
-        let dir = tempfile::tempdir().unwrap();
+        let _dir = tempfile::tempdir().unwrap();
         let mut registry = ToolRegistry::default();
-        registry.register(Arc::new(TerminalExecTool::new(fake_cli(dir.path()))));
+        registry.register(Arc::new(TerminalExecTool::from_env()));
         let call = ToolCall {
             id: "call-1".into(),
             name: "terminal_exec".into(),

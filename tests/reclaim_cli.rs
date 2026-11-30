@@ -124,7 +124,6 @@ fn cli_reclaim_replaces_an_expired_lease_with_a_new_generation() {
             "T1",
             "--reason",
             "lease expired",
-            "--force",
             "--json",
         ])
         .output()

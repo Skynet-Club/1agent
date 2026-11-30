@@ -59,7 +59,7 @@
 - **经验演化**：`experience` 候选（Memory/Skill/RoutePolicy/Strategy）→ 审核 → held-out 验证 → 批准 → 激活/降级/回滚。
 - **模型路由**：确定性 provider、OpenAI-compatible provider、成本/延迟账本、影子执行。
 - **可回看**：哈希链 journal、replay、receipt、查询与导出。
-- **执行底座**：原生 `terminal_create/exec/write/output/destroy` 执行非交互命令与交互式 PTY；`master run` 默认走本地 `LocalMasterAdapter`，终端与默认多 Agent 执行都不依赖 Skynet Workshop。
+- **执行底座**：原生 `terminal_create/exec/write/output/destroy` 执行非交互命令与交互式 PTY；`master run` 使用本地 `LocalMasterAdapter`。1Agent 是独立执行体，不依赖任何外部执行底座。
 - **工具面**：`read_file` / `read_source` / `read_pdf` / `search_files`、`write_file` / `edit_file`、原生 shell 终端与交互式 PTY、`fetch_url` / `web_search` / `browser_read`、`browser`（CDP 点击/输入/截图/录屏）、stdio/HTTP MCP（dual-era + 工具定义固定）、`spawn_agent`。
 - **浏览器安全**：每任务独立 Chrome profile、出口代理与 DNS pinning、`secret://` 来源绑定凭据、`browser open` 人工接管；按钮/提交/跨域或下载链接/密码输入/Enter 必须经持久动作卡人工确认（`browser approvals|approve|deny`），审批单次有效；不宣称通用提示注入免疫。
 - **常驻与技能分发**：`schedule` / `daemon` / `schedule health`、跨重启 run ledger、systemd user unit、`--routine-skill`、SHA-256 门禁的 `skill export/import`。
@@ -139,7 +139,7 @@ Headless 运行：
 | Linux x86_64 | **当前验证平台** | 发布包、安装脚本、SHA256SUMS、provenance |
 | Windows x86_64 | **不发布（未测试）** | 仅内部构建；不提供下载，不作为支持平台 |
 | macOS / Android / iOS | **规划中** | 后续跟进；移动端与 Bot 一起推进 |
-| Skynet Workshop 执行 | **研发/联调中** | 可选执行底座；W-Gate 未正式通过 |
+| Skynet Workshop 集成 | **已移除** | 1Agent 不再依赖或调用 Workshop |
 | Web 读取/搜索 | **部分** | `fetch_url` + `web_search`（Bing RSS，尽力而为）；登录态网页未实现 |
 | 文档读取 | **部分** | `read_pdf` 调用系统 `pdftotext` 提取文本；图片/扫描件 OCR、DOCX/PPTX 未实现 |
 | 浏览器 / computer-use | **部分** | `browser_read` 无头 Chrome 渲染；点击/输入/截图/computer-use 未实现 |
@@ -156,7 +156,7 @@ Headless 运行：
 
 完整状态见 [STATUS.md](docs/status.md)。
 
-> 终端执行工具（`terminal_create/exec/write/output/destroy`）使用本地 PTY/`sh`，不依赖 Workshop daemon；`master run` 默认走本地 `LocalMasterAdapter`，只有显式传 `--workshop-prefix` 才使用 Workshop。当前只随 Linux x86_64 验证，macOS/Windows 未验证。
+> 终端执行工具（`terminal_create/exec/write/output/destroy`）使用本地 PTY/`sh`，`master run` 使用本地 `LocalMasterAdapter`；执行完全在本机完成。当前只随 Linux x86_64 验证，macOS/Windows 未验证。
 
 ---
 
@@ -164,7 +164,7 @@ Headless 运行：
 
 | 设施 | 角色 | 当前状态 |
 |---|---|---|
-| **Skynet Workshop** | 可选执行底座：Session、沙箱、租约、Artifact、恢复 | 研发/联调中，尚未作为稳定产品发布 |
+| **Skynet Workshop** | 外部项目 | 1Agent 已移除全部集成与调用 |
 | **skyget** | 独立的大文件传输工具：断点续传、SHA-256、内容缓存 | 独立可用；不是 1Agent 的硬依赖 |
 | **1A Bot** | 人格化伙伴层：Web/IM/Voice、Companion Contract | 研发中，未发布 |
 
@@ -180,7 +180,7 @@ Headless 运行：
 - [完成验收与收尾机制计划](docs/acceptance-gate-plan.md) — 验收合同、运行时硬门、独立验证与 CompletionReceipt 的 P0–P3 路线
 - [产品功能](docs/features.md) — 当前能力、边界和明确未实现项
 - [操作手册](docs/manual.md) — 安装、初始化、provider、TUI、运行、导出/恢复
-- [配套设施](docs/ecosystem.md) — Workshop、skyget、Bot 与平台状态
+- [配套设施](docs/ecosystem.md) — skyget、Bot 与平台状态
 - [发布状态与路线图](docs/status.md) — 当前版本、平台计划、研发中能力
 
 ---

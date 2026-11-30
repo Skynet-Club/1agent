@@ -1,12 +1,16 @@
 # 1A Master-Agent V1
 
-Status: implemented and live-tested against Skynet Workshop 0.11.0
+> **2026-11-30: superseded.** The Workshop integration is removed. The supported
+> path is native `master run` with local runtime profiles. Sections below that
+> describe Workshop Sessions, `--workshop-prefix`, detached/poll or TUI Workshop
+> commands are historical and not available.
+
+Status: superseded by native `LocalMasterAdapter`.
 
 ## Boundary
 
 1A owns task triage, planning, Agent selection, bounded supervision, independent
-verification and audit. Skynet Workshop owns Session/Pane/Job creation, execution,
-capacity, controls and platform events.
+verification, audit and local execution. The Workshop integration is removed.
 
 ```text
 user goal
@@ -15,7 +19,7 @@ user goal
   -> deterministic plan validation and approval
   -> registered capability filtering
   -> task lease with idempotency key
-  -> Workshop agent-run / Session
+  -> LocalMasterAdapter / runtime_command
   -> ExecutionReceipt
   -> independent artifact and criterion verification
   -> verified dependency unlock
@@ -29,12 +33,12 @@ generation without changing its Work Item identity.
 
 ## Commands
 
-Workshop 0.11.1 also exposes `1-Agent` inside the Master-Agent runtime picker. Selecting
+The historical Workshop integration also exposed `1-Agent` inside the runtime picker. Selecting
 it starts `1agent tui` in the persistent Coordinator Session, so the normal conversation
 surface is 1A itself; planning and controlled execution remain available through the
 `master` commands and the same journal/state contracts.
 
-Standalone triage and planning do not require Workshop:
+Standalone triage and planning run locally:
 
 ```bash
 1agent master triage --task "先审计，然后修复，最后测试" --json
@@ -70,7 +74,6 @@ Create an unapproved dry-run state, inspect it, then approve:
 1agent master init \
   --plan plan.json \
   --agents configs/master-agents.example.json \
-  --workshop-prefix skynet-workshop \
   --state-root .master
 
 1agent master status --trace-id <trace> --state-root .master
@@ -81,28 +84,17 @@ Create an unapproved dry-run state, inspect it, then approve:
 1agent master reject --trace-id <trace> --state-root .master --reason "requirements changed"
 ```
 
-Dispatch ready Work Items. `--no-gui` is useful for automation; omitting it asks
-Workshop to open an attachable GUI:
+Dispatch ready Work Items with the native local adapter:
 
 ```bash
 1agent master run \
   --trace-id <trace> \
   --state-root .master \
-  --runtime-profiles configs/master-agents.example.json \
-  --workshop-prefix skynet-workshop
+  --runtime-profiles configs/master-agents.example.json
 ```
 
-Asynchronous execution keeps the Master process available for supervision:
-
-```bash
-1agent master run --detach --trace-id <trace> --state-root .master \
-  --runtime-profiles agents.json --workshop-prefix skynet-workshop
-
-1agent master poll --trace-id <trace> --state-root .master --json
-```
-
-Each async Work Item owns a persistent Workshop Session and an execution output/exit
-receipt under `<state-root>/<trace>/executions/`. `poll` maps platform state to Master
+Detached sessions, `master poll` and Workshop execution are removed. Each native
+dispatch writes an execution receipt into the Master journal. `poll` maps platform state to Master
 `running`, `awaiting_input`, `blocked` or a terminal receipt. Agent runtimes can emit one
 of these explicit output markers:
 

@@ -23,11 +23,10 @@ CLI host
 The terminal UI is a presentation adapter. It calls the same `AgentRuntime`, answer contract,
 provider router and journal as the one-shot CLI; it does not own or mutate domain state directly.
 
-The command surface is host-aware. A `HostBinding` distinguishes standalone 1A,
-Workshop Master and Workshop Worker. Core commands are available everywhere; Master
-production-control commands are visible and executable only in the Workshop Master
-binding. Command visibility is a UX rule, not an authorization boundary, so Master
-handlers must revalidate state and adapter authority. The drawer groups the empty
+The command surface is host-aware only for local roles. A `HostBinding` distinguishes
+standalone 1A from an optional local master/worker role; there is no external host
+integration. Command visibility is a UX rule, not an authorization boundary, so Master
+handlers must revalidate state. The drawer groups the empty
 query by category and puts recent commands first; an open command panel owns the
 keyboard, and destructive clear/dispatch/control actions require a second Enter.
 These are interaction guards, not a replacement for authority checks. A bare TUI
@@ -67,30 +66,16 @@ First-principles commands use two paths. `/frame`, `/challenge`, `/decide` and
 and `/report` are deterministic journal views and never upgrade a model statement into
 verified evidence.
 
-Workshop Master task definition is session-bound before it enters the execution state
-machine. `/mission` records the goal and workspace, `/triage` uses deterministic routing,
-and `/plan` uses the existing `ModelPlanGenerator` plus deterministic validation. Plan
-files remain unapproved. `/approve` binds user approval to the exact plan SHA-256; phase 3
-must convert that explicit approval into a durable MasterState/lease before dispatch.
+The supported multi-agent execution path is the CLI `master` flow. `/mission` records the
+goal and workspace, `/triage` uses deterministic routing, and `/plan` uses the existing
+`ModelPlanGenerator` plus deterministic validation. `/approve` binds user approval to the
+exact plan SHA-256. `/assign` applies deterministic assignment filters from configured
+runtime profiles. Execution runs locally through `LocalMasterAdapter`; the TUI
+dispatch/watch/respond/control controls are not supported and point to the CLI.
 
-Phase 3 performs that conversion. `/agents` merges configured profiles with Workshop
-Registry metadata, `/assign` applies the existing deterministic assignment filters, and
-`/dispatch` initializes or reloads MasterState, materializes approval, creates leases and
-calls the Workshop adapter. Provider selection remains subordinate to router hard filters;
-the TUI can pin or change route objective but cannot bypass capability, privacy or risk
-constraints.
-
-Phase 4 adds supervision over that durable state. `/board` renders replay-validated Master
-state, `/watch` consumes bounded Session progress markers, `/attention` isolates operator
-work and `/respond` routes a human message back to the exact Session. `/control` records
-explicit pause, resume, cancel, takeover, retry and replan decisions after validating
-state and bounded counters. `/timeline` merges bounded Master and Workshop evidence without
-treating the Workshop scheduler as a second Master state store.
-
-Phase 5 closes the acceptance loop. `/artifacts` re-inspects current files, `/verify`
-requires exact independent evidence and a verifier distinct from the execution Agent,
-and Master `/evidence`, `/audit` and `/report` project the same durable record into
-claim, production and audit views. Execution success is never promoted to acceptance.
+`/board`, `/attention`, `/artifacts`, `/verify`, `/evidence`, `/audit` and `/report` remain
+read-only or acceptance views over the durable Master record. Execution success is never
+promoted to acceptance.
 
 Phase 6 adds local TUI controls for sessions, workspaces, context, presets, exports,
 clipboard, and bounded run preferences. Runtime context pruning and explicit local
@@ -177,10 +162,8 @@ natural-language goal
   -> human approval
   -> persisted TaskLease + idempotency key
   -> ExecutionPort
-    -> LocalMasterAdapter (default)
+    -> LocalMasterAdapter
       -> runtime_command in the work-item workspace
-    -> Skynet Workshop Adapter (optional, explicit --workshop-prefix)
-      -> agent-run / persistent Session
   -> ExecutionReceipt
   -> independent verifier
   -> verified dependency unlock
@@ -188,11 +171,9 @@ natural-language goal
   -> Master Journal replay / audit
 ```
 
-Master coordination remains in 1A. The default LocalMasterAdapter spawns the configured
-runtime command, enforces the per-item timeout, captures output and collects expected
-artifacts. When explicitly configured, Skynet Workshop retains authority over Session,
-Pane, Job, process, capacity and execution controls. 1A never duplicates the Workshop
-scheduler or treats a Pane as a Work Item identity.
+Master coordination and execution remain in 1A. The LocalMasterAdapter spawns the
+configured runtime command, enforces the per-item timeout, captures output and collects
+expected artifacts. There is no external scheduler, session authority or pane identity.
 
 The Master store uses a versioned JSON snapshot plus an append-only JSONL event journal.
 Every event contains the post-transition state; load prefers replaying the journal and
@@ -765,11 +746,11 @@ Rejected outcomes; Verified outcomes are not surfaced.
   Write tools are filtered from the provider tool list and denied by the registry
   while it is off.
 - Terminal tools are high-risk native host adapters. `terminal_create`,
-  `terminal_exec` and `terminal_destroy` run non-interactive `sh -c` commands in
-  a native session directory; no Workshop daemon is required. They require
-  write authority, cap observations at 64 KiB and strip ANSI/control characters
-  before journaling; command output is still journaled, so secrets must not be
-  printed into a terminal.
+  `terminal_exec` and `terminal_destroy` run non-interactive `sh -c` commands;
+  `terminal_write`/`terminal_output` drive a local PTY. They require write
+  authority, cap observations at 64 KiB and strip ANSI/control characters before
+  journaling; command output is still journaled, so secrets must not be printed
+  into a terminal.
 - `read_pdf` extracts local PDF text through the system `pdftotext`: read-root
   containment, symlink rejection, a character cap, control-character rejection
   and page form-feed normalization. It does not perform OCR or understand images.
@@ -1166,12 +1147,11 @@ Rejected outcomes; Verified outcomes are not surfaced.
 - Voice/image understanding and OCR; `read_pdf` only extracts embedded PDF text.
 - Page-range selection for PDFs; `max_chars` only bounds returned text.
 - Terminal execution is native: `terminal_exec` runs non-interactive `sh -c`;
-  `terminal_write`/`terminal_output` drive a local interactive PTY. Neither
-  requires Skynet Workshop.
+  `terminal_write`/`terminal_output` drive a local interactive PTY.
 - Streaming model output.
 - Raw-mode terminal behavior on Windows.
 - Arbitrary multi-agent organization beyond the bounded eight-item V1 coordinator.
-- Multi-host or remote Workshop control.
+- Multi-host or remote execution control.
 - Modifying Skynet Terminal.
 - Asymmetric release signatures; current approval is HMAC-based.
 - Asymmetric report signatures; report authentication is currently HMAC-based.

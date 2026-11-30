@@ -58,7 +58,7 @@ Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en
 - **Experience evolution**: `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback.
 - **Model routing**: deterministic and OpenAI-compatible providers, cost/latency ledger, shadow execution.
 - **Reviewable**: hash-chained journal, replay, receipts, paginated query and export.
-- **Execution substrate**: native `terminal_create`/`exec`/`write`/`output`/`destroy` run non-interactive commands and an interactive PTY; `master run` defaults to the local `LocalMasterAdapter`. Neither depends on Skynet Workshop.
+- **Execution substrate**: native `terminal_create`/`exec`/`write`/`output`/`destroy` run non-interactive commands and an interactive PTY; `master run` uses the local `LocalMasterAdapter`. 1Agent is a standalone execution agent with no external execution substrate.
 - **Tool surface**: `read_file` / `read_pdf` / `search_files`, `write_file` / `edit_file`, real PTY terminal, `fetch_url` / `web_search` / `browser_read`, CDP `browser` with action cards, stdio/HTTP MCP (dual-era, pinning, OAuth/CIMD) and `spawn_agent`.
 - **Always-on skills**: `schedule` / `daemon` / `schedule health`, durable run ledger, systemd user unit + `sd_notify`, `--routine-skill`, SHA-256-gated `skill export/import` and Ed25519 bundle signing.
 - **Observability**: `cost` by provider/model/task/tool, `digest` (runs/schedules/health/alerts) and a static HTML `dashboard`.
@@ -137,7 +137,7 @@ See the full installation, provider, TUI, export/restore, upgrade and troublesho
 | Linux x86_64 | **Validated platform** | Release archive, installer, SHA256SUMS and provenance |
 | Windows x86_64 | **Not published (untested)** | Internal build only; no download, not a supported platform |
 | macOS / Android / iOS | **Planned** | To follow the Linux release and, for mobile, the Bot work |
-| Skynet Workshop execution | **R&D / integration** | Execution substrate; W-Gate not formally closed |
+| Skynet Workshop integration | **Removed** | 1Agent no longer depends on or calls Workshop |
 | Web read/search | **Partial** | `fetch_url` + `web_search` (Bing RSS, best effort); authenticated pages not implemented |
 | Document reading | **Partial** | `read_pdf` extracts PDF text via `pdftotext`; image/scan OCR and DOCX/PPTX not implemented |
 | Browser / computer-use | **Partial** | `browser_read` headless rendering; clicks, typing, screenshots and computer-use not implemented |
@@ -156,7 +156,7 @@ Full details: [Status & Roadmap](docs/status.en.md).
 
 | Component | Role | Status |
 |---|---|---|
-| **Skynet Workshop** | Optional execution substrate: sessions, sandbox, leases, Artifacts, recovery | R&D / integration; not a stable public product yet |
+| **Skynet Workshop** | External project | All integration and calls removed from 1Agent |
 | **skyget** | Independent large-file transfer tool: resume, SHA-256, content cache | Independently usable; not a hard dependency of 1Agent |
 | **1A Bot** | Persona and companion layer: Web/IM/Voice, Companion Contract | R&D, not released |
 
@@ -169,7 +169,7 @@ See [Ecosystem & Platforms](docs/ecosystem.en.md).
 - [Design Philosophy](docs/design-philosophy.en.md) — why purpose comes first and why evidence is a product primitive
 - [Features](docs/features.en.md) — what works, what is experimental, what is not implemented
 - [Manual](docs/manual.en.md) — install, initialize, providers, TUI, runs, export/restore
-- [Ecosystem & Platforms](docs/ecosystem.en.md) — Workshop, skyget, Bot and platform status
+- [Ecosystem & Platforms](docs/ecosystem.en.md) — skyget, Bot and platform status
 - [Status & Roadmap](docs/status.en.md) — current version, platform plan and R&D items
 - [Release Notes](docs/release/RELEASE_NOTES.en.md) — this pre-release
 

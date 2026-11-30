@@ -1,11 +1,11 @@
-//! Native master execution must run a configured agent without Workshop.
+//! Native master execution must run a configured agent locally.
 
 use serde_json::json;
 use std::process::Command;
 use tempfile::tempdir;
 
 #[test]
-fn master_run_dispatches_a_local_agent_without_workshop() {
+fn master_run_dispatches_a_local_agent() {
     let root = tempdir().unwrap();
     let workspace = root.path().join("workspace");
     std::fs::create_dir_all(&workspace).unwrap();

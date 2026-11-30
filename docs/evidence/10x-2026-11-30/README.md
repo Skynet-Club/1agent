@@ -11,12 +11,13 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   self-evolution path.
 - `standing_approval` is explicitly marked as a library primitive, not wired
   into the CLI/runtime.
-- Native terminal: `terminal_create/exec/destroy` use local `sh -c` and no
-  longer require Skynet Workshop; interactive `terminal_write/output` is removed
-  from the native registry. `native_backend_creates_and_executes_without_workshop`
-  passes.
+- Native terminal: `terminal_create/exec/write/output/destroy` use a local PTY
+  and `sh -c`; the interactive round trip passes.
 - `real-tasks-v1` expanded from 8 to 12 cases: multi-file sum, two-file symbol
   rename, changelog append and three-file plan.
+- Workshop integration fully removed: `master_workshop` deleted, all
+  `--workshop-prefix`/detached/poll/agents/jobs/events CLI paths deleted, TUI
+  Workshop execution stubbed out, and `grep -ri workshop src/` returns zero.
 
 ## Evidence
 
@@ -26,7 +27,7 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   8/8, claims check).
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
-- Installed release binary: `88dd402bf4146cb284688457c98365c4a954991a9bb360862c52193f3cec6c50`.
+- Installed release binary: `c95a151a6bc19310110c65d70a29889df802e0f3c6638482fc8210d956829436`.
 - Final distribution: remote `1.1-dev` at `972c3eba`, tag
   `checkpoint-10x-real-task-2026-11-30`; remote tree matches local `9597055`.
 
@@ -74,16 +75,15 @@ post-run acceptance; the edit itself is verified in the journal.
 
 ## Native master and interactive PTY
 
-`master run` defaults to the `local` backend and dispatches the profile's
-`runtime_command` in the work-item workspace. The CLI integration test
-`master_run_dispatches_a_local_agent_without_workshop` passes with
-`PATH=/usr/bin:/bin`. The installed binary also ran the same plan in the final
-rerun below.
+`master run` dispatches the profile's `runtime_command` in the work-item
+workspace. The CLI integration test `master_run_dispatches_a_local_agent` passes
+with `PATH=/usr/bin:/bin`. The installed binary also ran the same plan in the
+final rerun below.
 
-Detached `--detach`, `master agents/jobs/events`, and TUI master sessions remain
-optional Workshop paths; they require an explicit
-`--workshop-prefix skynet-workshop`. They are not needed for the default
-execution path.
+The Workshop adapter, `--workshop-prefix`, detached sessions and the
+Workshop-only agents/jobs/events commands are removed. 1Agent is standalone:
+no Workshop symbols remain in `src/`, and the CLI help contains no Workshop
+options.
 
 `terminal_create/write/output/destroy` now use a local PTY; the round-trip test
 `native_pty_write_and_output_round_trip` passes, and the release binary exposes
@@ -101,10 +101,19 @@ A first attempt exposed a real fast-mode bug: an explicit PTY task was
 classified `fast`, whose tool surface omitted `terminal_write/output/destroy`.
 Terminal/PTY intent now forces the Standard profile; the rerun above passes.
 
-The final installed binary also completed the full native master cycle:
+The final standalone binary completed the full native master cycle:
 `master run` returned `T1 · Completed`, `master verify` returned `Verified`,
-and the artifact `out.txt` = `verified-native-master`, SHA-256
-`db92fa8a1d01245b8ba202398956911f38a0e08552443121687adff90276f016`.
+and the artifact `out.txt` = `standalone-final2`, SHA-256
+`b7ed6d160ebd971380a924a4e48abe140e4b1af5a464c59bab15f82ef178146c`.
+
+The final PTY run (`pty-standalone2`) again called
+`terminal_create -> terminal_write -> terminal_output -> terminal_destroy` and
+read `standalone-pty-ok`, with no Workshop binary on PATH.
+
+PTY edge coverage now includes `resize` (`stty size` = 30x100),
+`submit=false` (line is not executed until Enter), `require_idle` (refuses a
+busy stream), and parent-exit cleanup (the shell is killed by
+`PR_SET_PDEATHSIG`). All four tests pass.
 
 ## Limits
 

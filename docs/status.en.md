@@ -10,7 +10,7 @@
 
 - **Under active development**: 0.97.0 is not finished; interfaces, configuration and boundaries may change.
 - **Testing and contributions welcome**: developers, testers, researchers, security specialists, product and design partners can try it, open issues/PRs, join red-team and real-workflow validation, and join [Skynet-Club](https://skynet.club).
-- **The future is open**: browser, subagents, always-on autonomy, Workshop and Bot have a public capability plan; each stage advances through testable milestones and evidence. Plans can be discussed and revised; the roadmap is not a one-time promise.
+- **The future is open**: browser, subagents, always-on autonomy and Bot have a public capability plan; each stage advances through testable milestones and evidence. Plans can be discussed and revised; the roadmap is not a one-time promise.
 
 ## 1. What this version is
 
@@ -38,7 +38,6 @@ It can already:
 - A-Gate has not been fully closed;
 - S-Gate has not passed;
 - external IdP, organization roles and third-party audit/certification are unfinished; an independent code-level review is complete (no P0, five P1 classes fixed, four P1 residual), but it is not a third-party certification;
-- the Workshop full release gate is unfinished;
 - a real cross-day/cross-week long-horizon task is still missing;
 - system install/uninstall and retention automation still need acceptance.
 
@@ -77,7 +76,7 @@ It can already:
 ### R1: core runtime closure (current)
 
 - close A-Gate/S-Gate;
-- external IdP, third-party audit, Workshop release gate;
+- external IdP, third-party audit;
 - cross-day long-horizon task;
 - retention, organization audit, production signing/approval;
 - Linux install/upgrade/export/uninstall acceptance.
@@ -89,7 +88,6 @@ It can already:
 - [x] stdio MCP client;
 - [x] bounded subagents with an isolated journal/workspace, depth 2;
 - [x] `browser_read` headless Chrome rendering;
-- [ ] Workshop computer-use (click/type/screenshot, WS-13);
 - [ ] HTTP/SSE MCP and a tool marketplace.
 
 ### R3: standalone Super-Agent
@@ -99,7 +97,7 @@ It can already:
 - full attention;
 - skill capture→evaluation→activation→rollback;
 - experience-evolution closure;
-- bounded subagents mapped to Workshop Workers;
+- bounded subagents run locally;
 - S-Gate.
 
 ### G2 / R4+
@@ -115,7 +113,7 @@ It can already:
 
 | Capability | Status | Target |
 |---|---|---|
-| Stable Workshop execution | R&D/integration | R1/R2 |
+| Skynet Workshop integration | Removed | — |
 | Browser / computer-use | Read-only browsing works; actions not implemented | R2 |
 | Generic subagents | Bounded MVP | R2/R3 |
 | MCP client | stdio MVP | R2 |
@@ -165,7 +163,7 @@ We can say:
 - “1Agent is a local-first, auditable agent runtime”;
 - “this is an R1 release candidate”;
 - “Linux x86_64 is the validated platform”;
-- “optional Workshop execution is R&D and not yet stable”;
+- “1Agent is standalone and does not depend on an external execution substrate”;
 - “browser reading, subagents, stdio MCP and scheduled autonomy have bounded MVPs; computer-use and automatic watchdogs remain unfinished”.
 
 We must not say:

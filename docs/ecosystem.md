@@ -11,7 +11,7 @@
 | 设施 | 角色 | 与 1Agent 的关系 | 当前状态 |
 |---|---|---|---|
 | **1Agent** | 核心 Agent 运行时 | 主体 | **R1 候选**，Linux x86_64 |
-| **Skynet Workshop** | 执行底座：Session、沙箱、PTY、租约、Artifact、恢复 | 可选；执行型任务需要 | **研发/联调中**，未作为稳定产品发布 |
+| **Skynet Workshop** | 外部执行项目 | 已从 1Agent 移除，不再依赖或调用 | **不适用** |
 | **skyget** | 本地大文件传输工具：断点续传、SHA-256、内容缓存 | 独立工具，不是硬依赖 | **独立可用**，版本以 skyget 自身发布为准 |
 | **1A Bot** | 人格化伙伴层：Web/IM/Voice、Companion Contract | 未来消费 1Agent API | **研发中，未发布** |
 
@@ -19,41 +19,21 @@
 1A Bot（人格/通道，研发中）
         │
         ▼
-1Agent（任务/记忆/技能/授权/审计）  ← 独立产品
-        │
-        ├─ Skynet Workshop（可选执行底座，研发/联调中）
+1Agent（任务/记忆/技能/授权/审计/本地执行）  ← 独立产品
         └─ skyget（可选大文件传输，独立工具）
 ```
 
-## 2. Skynet Workshop
+## 2. Skynet Workshop（已移除）
 
-### 它是什么
+1Agent 曾在 `master_workshop` 和终端后端中集成 Skynet Workshop。该集成已于
+2026-11-30 全部移除：
 
-Workshop 是 1Agent 的可选执行底座，负责：
+- 删除 `master_workshop` 适配器、`--workshop-prefix`、detached Session、
+  `master agents/jobs/events` 和 TUI Workshop 执行路径；
+- 终端改为本地 PTY，`master run` 使用本地 `LocalMasterAdapter`；
+- 1Agent 不再启动、调用或依赖 Workshop 二进制、daemon 或注册表。
 
-- Session / Pane / Job；
-- Linux 沙箱、PTY、进程树、超时；
-- 资源租约、容量、写面串行；
-- Artifact 存储、路径约束、SHA-256；
-- 事件、恢复、接管、验证原语。
-
-### 当前状态
-
-**研发/联调中，不是稳定产品。**
-
-- 已有确定性联调、真实 LLM canary、Artifact 验证、租约/恢复等工程证据；
-- W-Gate 正式发布门尚未完全通过；
-- 浏览器/computer-use 仍是研究轨道 WS-13；
-- 不建议作为生产环境的唯一执行后端；
-- 没有 Workshop 时，1Agent 仍可作为**分析/规划型** Super-Agent 使用。
-
-### 如何理解“可执行”
-
-- **无 Workshop**：1Agent 能分析、规划、审计，默认工具只有只读文件能力；
-- **接 Workshop**：1Agent 可以把受控任务交给隔离 Session 执行，并独立验收 Artifact；
-- “启动成功”不等于“完成”；“exit 0”不等于“verified”。
-
-Workshop 的研发计划见 III-02-Workshop-开发计划；浏览器/子 Agent 的产品化顺序见 III-01-1Agent-Super-Agent-能力补齐计划。
+Workshop 作为外部项目可以独立存在，但不是 1Agent 的前置条件或执行后端。
 
 ## 3. skyget
 
@@ -136,7 +116,7 @@ Linux 先稳定；Windows 测试通过后再跟进，macOS 后续；Android/iOS 
 
 ## 7. 不要误解的地方
 
-- **Workshop 不是 1Agent 的必需组件**；没有它，1Agent 仍然可分析/规划。
+- **1Agent 已移除 Workshop 集成**；执行、分析、规划全部在本机完成。
 - **skyget 不是 1Agent 的浏览器工具**；它只负责大文件传输。
 - **Bot 不是 1Agent 的前端壳**；它是未来的人格化伙伴层。
 - **Windows 有内部构建产物 ≠ Windows 可下载**；当前未测试，不发布。

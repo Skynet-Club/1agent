@@ -1,0 +1,16 @@
+状态：有条件完成
+结论：pty 流程全部通过：用 terminal_create 建会话 term-native-4da6666c195344f8b8660c2485ab575a，terminal_write 提交 printf 'standalone-pty-ok\n'，terminal_output 实际读到 "standalone-pty-ok" 回显行，随后 terminal_destroy 返回 destroyed=true；全程未用 terminal_exec。
+
+[验收门] 本次运行执行过写入类工具（terminal_write），但没有获得 accepted 验收收据；运行时已把状态降为 conditional。
+信任摘要：我的判断 5 · 依据 4 · 假设 0 · 还没确定 1 · 改判 1
+还没确定：
+- [影响高] 交付没有 accepted 验收收据
+依据：
+- [call_00_ET_MeNpXmzzV6KIJLMQmvYI6985] terminal_create 返回 session_id=term-native-4da6666c195344f8b8660c2485ab575a, interactive=true, native=true, status=ready。
+- [call_00_ET_FzK4w5EYKaHiuyrLcr7t5827] terminal_write 返回 chars=28, submitted=true。
+- [call_00_ET_PfLsjQ5Tj1alS78wJofj5394] terminal_output 原文："skynet@anonymous:/tmp/tmp.CguDdJd6Rm$ printf 'standalone-pty-ok\n'\nstandalone-pty-ok\nskynet@anonymous:/tmp/tmp.CguDdJd6Rm$ "。
+什么情况会改变结论：
+- 若 acceptance_gate 返回 accepted 收据，且收据之后交付物没有再被修改，则 可以按 completed 交付
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：docs/evidence/10x-2026-11-30/pty-standalone2/journals/69c137c7-1782-4184-a6ea-2a5b75a55296.jsonl

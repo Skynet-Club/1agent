@@ -13,7 +13,7 @@
 
 - **仍在持续开发**：0.97.0 不是完成品；接口、配置和能力边界仍可能变化。
 - **欢迎测试与共建**：欢迎开发者、测试者、研究者、安全专家、产品与设计伙伴试用、提 issue/PR、参与红队和真实工作流验证；加入 [Skynet-Club](https://skynet.club) 一起完善建设。
-- **未来是开放的**：浏览器、子 Agent、常驻自主、Workshop、Bot 等能力按公开计划分阶段迭代；路线图可讨论、可修正，不用愿景掩盖当前边界。
+- **未来是开放的**：浏览器、子 Agent、常驻自主、Bot 等能力按公开计划分阶段迭代；路线图可讨论、可修正，不用愿景掩盖当前边界。
 
 ## 1. 当前版本是什么
 
@@ -43,7 +43,6 @@
 - A-Gate 正式清单尚未全部勾选；
 - S-Gate 未通过；
 - 外部 IdP、组织角色、第三方审计/认证未完成；独立代码级评审已完成（0 个 P0、5 类 P1 已修、4 项 P1 残余），不等于第三方认证；
-- Workshop 全量 release gate 未完成；
 - 跨天/跨周真实长周期任务证据仍缺；
 - 系统级安装/卸载和保留期自动执行仍需验收。
 
@@ -82,7 +81,7 @@
 ### R1：核心运行时收口（当前）
 
 - A-Gate / S-Gate 正式收口；
-- 外部 IdP、第三方审计、Workshop release gate；
+- 外部 IdP、第三方审计；
 - 跨天长周期任务；
 - 保留期、组织级审计、生产签名/审批；
 - Linux 安装/升级/导出/卸载验收。
@@ -127,7 +126,6 @@
 - [x] stdio MCP 客户端；
 - [x] 有界子 Agent（独立 journal/工作区，深度 2）；
 - [x] `browser_read` 无头 Chrome 渲染；
-- [ ] Workshop computer-use（点击/输入/截图，WS-13）；
 - [ ] HTTP/SSE MCP 与工具市场。
 
 ### R3：Standalone Super-Agent
@@ -137,7 +135,7 @@
 - Attention 全量；
 - 技能捕获→评测→激活→回滚闭环；
 - 经验演化闭环；
-- 有界子 Agent 映射 Workshop Worker；
+- 有界子 Agent 在本机运行；
 - S-Gate 通过。
 
 ### G2 / R4+
@@ -153,7 +151,7 @@
 
 | 能力 | 状态 | 预计阶段 |
 |---|---|---|
-| Skynet Workshop 稳定执行 | 研发/联调中 | R1/R2 |
+| Skynet Workshop 集成 | 已移除 | — |
 | 浏览器 / computer-use | 读取部分可用；操作未实现 | R2 |
 | 通用子 Agent | 有界 MVP 可用 | R2/R3 |
 | MCP 客户端 | stdio 部分可用 | R2 |
@@ -196,7 +194,7 @@ sha256sum -c SHA256SUMS
 - “1Agent 是一个本地优先、可审计的 Agent 运行时”；
 - “当前版本是 R1 release candidate”；
 - “Linux x86_64 是当前验证平台”；
-- “可选 Workshop 执行，尚未作为稳定产品发布”；
+- “1Agent 是独立执行体，不依赖外部执行底座”；
 - “浏览器读取、子 Agent、stdio MCP、常驻调度已有有界 MVP；computer-use 和自动 Watchdog 仍未完成”。
 
 不要说：

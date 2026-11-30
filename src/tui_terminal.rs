@@ -287,8 +287,7 @@ impl TerminalSession {
         )?;
         let backend = CrosstermBackend::new(stdout);
         // The alternate screen starts blank. Do not query cursor position here:
-        // Workshop may launch the PTY before its GUI attaches, so a blocking
-        // position read would make the Master-Agent session exit during startup.
+        // Do not block on a cursor-position query during startup.
         let terminal = Terminal::new(backend)?;
         Ok(Self {
             terminal,

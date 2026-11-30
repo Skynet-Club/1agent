@@ -1,8 +1,7 @@
 //! Deterministic Router/Worker scheduling contract.
 //!
 //! This layer assigns work to Worker slots and keeps same-Thread dispatch
-//! sticky. It deliberately holds no tools and performs no execution; a real
-//! Workshop adapter is a later integration step.
+//! sticky. It deliberately holds no tools and performs no execution.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
