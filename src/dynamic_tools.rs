@@ -27,6 +27,19 @@ pub fn is_virtual(name: &str) -> bool {
     name == DESCRIBE_SELF || name == REQUEST_TOOLS
 }
 
+/// Map common agent tool names to the registered 1Agent name. Keep this
+/// deliberately small: aliases remove discovery friction, they do not create
+/// new capabilities.
+pub fn resolve_tool_alias(name: &str) -> &str {
+    match name {
+        "shell" | "bash" | "run_command" | "command" | "exec" => "terminal_exec",
+        "web_fetch" | "http_get" => "fetch_url",
+        "read_doc" => "read_document",
+        "grep" => "search_files",
+        _ => name,
+    }
+}
+
 pub fn virtual_capabilities() -> Vec<ToolCapability> {
     virtual_specs()
         .into_iter()

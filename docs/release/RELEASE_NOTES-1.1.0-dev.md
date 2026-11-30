@@ -15,7 +15,10 @@ API and the read-only Python HTTP SDK are out of the product line.
   uses tables/steps/callouts when they help, and preserves the final answer
   under budget pressure.
 - **AnswerPlan**: mode, interaction, fast-chat, task profile and voice form are
-  decided once at run start.
+  decided once at run start. An explicit execute mode now wins over the text
+  classifier, so question-shaped tasks keep the task tool budget and tools.
+- **Tool discovery**: common aliases such as `shell`/`run_command` resolve to
+  `terminal_exec`; unknown tools list the registered names.
 - **Context**: `1agent context [--explain ID] [--json]` exposes the personal
   context graph over goals, commitments, threads and tickets.
 - **Self-evolution**: `experience` is the single evolution path; the unused
