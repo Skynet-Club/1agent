@@ -1337,14 +1337,31 @@ fn command_requires_write(command: &str) -> bool {
     false
 }
 
+fn short_option_contains(argument: &str, flag: char) -> bool {
+    argument.starts_with('-')
+        && !argument.starts_with("--")
+        && argument[1..].chars().any(|value| value == flag)
+}
+
 fn writes_option(command: &str, arguments: &[&str]) -> bool {
     match command {
-        "sort" => arguments
-            .iter()
-            .any(|argument| *argument == "-o" || argument.starts_with("--output")),
+        "sort" => arguments.iter().any(|argument| {
+            argument.starts_with("--output")
+                || argument.starts_with("--compress-program")
+                || short_option_contains(argument, 'o')
+        }),
+        "file" => arguments.iter().any(|argument| {
+            *argument == "--compile"
+                || argument.starts_with("--compile=")
+                || *argument == "--uncompress"
+                || *argument == "--uncompress-noreport"
+                || short_option_contains(argument, 'C')
+                || short_option_contains(argument, 'z')
+                || short_option_contains(argument, 'Z')
+        }),
         "date" => arguments
             .iter()
-            .any(|argument| *argument == "-s" || argument.starts_with("--set")),
+            .any(|argument| argument.starts_with("--set") || short_option_contains(argument, 's')),
         "rg" => arguments
             .iter()
             .any(|argument| *argument == "--pre" || argument.starts_with("--pre=")),
@@ -1646,7 +1663,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut permissions = write_permissions(dir.path());
         permissions.allow_write = false;
-        for command in ["rg --pre 'rm -rf /' pattern .", "find . -exec rm {} +"] {
+        for command in [
+            "rg --pre 'rm -rf /' pattern .",
+            "find . -exec rm {} +",
+            "sort --compress-program='rm -rf /' file",
+            "sort -o/tmp/out file",
+            "date -s2026-01-01",
+            "file -C -m magic",
+            "file -z archive.gz",
+        ] {
             let error = BashTool
                 .execute(
                     json!({"command": command}),
