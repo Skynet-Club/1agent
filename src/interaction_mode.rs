@@ -79,6 +79,9 @@ pub fn classify(request: &TaskRequest, ledger: &WorkLedger) -> InteractionModeDe
     if new_build {
         return decision(InteractionMode::Act, 90, "explicit new-build wording");
     }
+    if has_explicit_tool_use(&text) {
+        return decision(InteractionMode::Act, 90, "explicit command or tool use");
+    }
     if explanation && !has_explicit_change_request(objective, &text) {
         return decision(
             InteractionMode::Answer,
@@ -463,6 +466,34 @@ fn has_action_verb(lower: &str) -> bool {
     )
 }
 
+/// A named command or tool plus an action verb is an execution request even
+/// when the sentence also asks "what should be improved". This keeps a real
+/// CLI task from being classified as a pure explanation.
+fn has_explicit_tool_use(lower: &str) -> bool {
+    let named_tool = [
+        "lark-cli",
+        "skynet-workshop",
+        "terminal_exec",
+        "read_document",
+        "git ",
+        "cargo ",
+        "npm ",
+        "pnpm ",
+        "curl ",
+        "python ",
+        "bash ",
+        "sh -c",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+    let verb = [
+        "使用", "运行", "执行", "调用", "查看", "读取", "打开", "use ", "run ", "execute ", "call ",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+    named_tool && verb
+}
+
 fn contains_any_word(lower: &str, words: &[&str]) -> bool {
     lower
         .split(|character: char| !character.is_alphanumeric() && character != '_')
@@ -682,6 +713,15 @@ mod tests {
                 "{objective}"
             );
         }
+    }
+
+    #[test]
+    fn named_cli_document_task_is_act_even_when_it_asks_for_review() {
+        let objective = "https://open.work.weixin.qq.com/wwopen/helpguide/index 这是企业微信的官方使用手册，充分了解后，请你使用lark-cli查看关于教培机构使用企业微信的培训大纲 https://szchenqi.feishu.cn/docx/QHredyRTVorYtvxHKrecTx2rnyd 这个文档还要哪些地方需要优化的";
+        assert_eq!(
+            classify(&request(objective), &WorkLedger::default()).mode,
+            InteractionMode::Act
+        );
     }
 
     #[test]
