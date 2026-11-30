@@ -88,11 +88,22 @@ fn cli_lite_run_advertises_four_tools() {
     let result: RunResult = serde_json::from_slice(&output.stdout).unwrap();
 
     let mut tools = None;
+    let mut budget = None;
     for line in std::fs::read_to_string(&result.journal_path)
         .unwrap()
         .lines()
     {
         let event: serde_json::Value = serde_json::from_str(line).unwrap();
+        if event["event"]["type"] == "run_started" {
+            budget = Some((
+                event["event"]["data"]["request"]["budget"]["max_steps"]
+                    .as_u64()
+                    .unwrap(),
+                event["event"]["data"]["request"]["budget"]["max_tool_calls"]
+                    .as_u64()
+                    .unwrap(),
+            ));
+        }
         if event["event"]["type"] == "tool_capabilities_advertised" {
             tools = event["event"]["data"]["snapshot"]["tools"]
                 .as_array()
@@ -109,6 +120,7 @@ fn cli_lite_run_advertises_four_tools() {
         tools.unwrap(),
         vec!["bash", "edit_file", "read_file", "write_file"]
     );
+    assert_eq!(budget, Some((24, 40)));
 }
 
 #[test]

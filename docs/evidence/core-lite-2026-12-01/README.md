@@ -30,8 +30,8 @@ config, prototype, JSON sum, missing import, shell script, two-file repair, a
 multi-file unittest suite repair, a Rust cargo test repair, multi-file project
 features, task/inventory apps, JSON formatting, CSV filtering, regex extraction,
 README sections and sort/unique. Each task is created fresh, run once, and
-checked by a shell assertion. Same model, same 12-step / 20-tool-call / 300s
-budget.
+checked by a shell assertion. Same model, same explicit 12-step /
+20-tool-call / 300s budget (the lite CLI default is 24 steps / 40 calls).
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
@@ -59,8 +59,9 @@ both and printed `ab`. A second run spawned three children for `a.txt`,
 TUI smoke: `1agent tui --lite` answered `/help` with exactly six commands
 (`/help`, `/status`, `/clear`, `/quit`, `/model`, `/tools`) and the drawer did
 not contain `/audit`. A second run sent `只回复 TUI-LITE-OK`; the TUI returned
-`TUI-LITE-OK` in 1.4s. Transcripts: `tui/transcript.txt` and
-`tui/task-transcript.txt`.
+`TUI-LITE-OK` in 1.4s. Bare `1agent` opened the lite TUI with the same six
+commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
+`tui/bare-transcript.txt`.
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,

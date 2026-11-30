@@ -12,8 +12,10 @@
 ## What works
 
 - `1agent run --lite` and `1agent tui --lite`.
+- Bare `1agent` opens the lite TUI; explicit `1agent tui` keeps the full TUI.
 - Four default tools: `read_file`, `write_file`, `edit_file`, `bash`.
 - Lite prompt 249 tokens + tool schema 597 tokens = **846 tokens**.
+- Lite CLI default budget: 24 steps / 40 tool calls (full default remains 6/8).
 - Six TUI commands; no advanced drawer entries; a real TUI task returned
   `TUI-LITE-OK`.
 - `bash` in read-only runs only allows the existing read-only command

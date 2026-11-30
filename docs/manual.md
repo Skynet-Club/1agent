@@ -379,8 +379,9 @@ Master-Agent 的阶段会保留在输入围栏的顶部标题中，显示 `任�
 1agent run --lite --multi --task "..."   # 额外开放 spawn_agent
 ```
 
-Lite 默认只广告 `read_file` / `write_file` / `edit_file` / `bash`；`bash`
-在只读模式下只放行只读命令，写命令仍被拒绝。TUI 只显示六个命令。
+Lite 默认只广告 `read_file` / `write_file` / `edit_file` / `bash`，默认预算 24 步 /
+40 次工具调用；`bash` 在只读模式下只放行只读命令，写命令仍被拒绝。TUI 只
+显示六个命令。
 
 常用限制参数：
 

@@ -174,10 +174,12 @@ enum Command {
         /// Compose an active skill into the task; format: NAME@VERSION.
         #[arg(long, value_name = "NAME@VERSION")]
         routine_skill: Option<String>,
-        #[arg(long, default_value_t = 6)]
-        max_steps: usize,
-        #[arg(long, default_value_t = 8)]
-        max_tool_calls: usize,
+        /// Maximum reasoning/tool steps. Full default 6; lite default 24.
+        #[arg(long)]
+        max_steps: Option<usize>,
+        /// Maximum tool calls. Full default 8; lite default 40.
+        #[arg(long)]
+        max_tool_calls: Option<usize>,
         #[arg(long)]
         max_provider_attempts: Option<usize>,
         #[arg(long, default_value_t = 50)]
@@ -6731,7 +6733,7 @@ fn parse_cli_from(args: Vec<OsString>) -> Cli {
 fn with_default_command(mut args: Vec<OsString>) -> Vec<OsString> {
     if args.len() <= 1 {
         let program = args.pop().unwrap_or_else(|| OsString::from("1agent"));
-        args = vec![program, OsString::from("tui")];
+        args = vec![program, OsString::from("tui"), OsString::from("--lite")];
     }
     args
 }
@@ -6821,6 +6823,8 @@ async fn main() -> Result<()> {
                 && allowed_tools.is_empty()
                 && !deny_all_tools
                 && auto_fast_enabled();
+            let max_steps = max_steps.unwrap_or(if lite { 24 } else { 6 });
+            let max_tool_calls = max_tool_calls.unwrap_or(if lite { 40 } else { 8 });
             let max_context_tokens =
                 max_context_tokens.clamp(1_000, first_principles_agent::DEFAULT_MAX_CONTEXT_TOKENS);
             let mut request = load_request(task, input)?;
@@ -27841,10 +27845,14 @@ mod cli_default_tests {
     use super::*;
 
     #[test]
-    fn no_arguments_defaults_to_the_tui() {
+    fn no_arguments_defaults_to_the_lite_tui() {
         assert_eq!(
             with_default_command(vec![OsString::from("1agent")]),
-            vec![OsString::from("1agent"), OsString::from("tui")]
+            vec![
+                OsString::from("1agent"),
+                OsString::from("tui"),
+                OsString::from("--lite")
+            ]
         );
     }
 

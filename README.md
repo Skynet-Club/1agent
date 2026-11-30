@@ -125,7 +125,7 @@ Headless 运行：
 1agent run --task "..." --config configs/example.json --allow-network
 ```
 
-Lite profile（当前主线：四个工具、一个循环、约 850 token）：
+裸 `1agent` 默认打开 lite TUI；`1agent tui` 打开完整 TUI。Lite profile（当前主线：四个工具、一个循环、约 850 token）：
 
 ```bash
 1agent run --lite --task "修复 counter.rs 的 off-by-one，跑 rustc 确认输出 ok"

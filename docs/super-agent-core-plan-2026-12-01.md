@@ -4,7 +4,8 @@ Status: active. This plan supersedes the Claude parity list as the roadmap; that
 list is deferred backlog.
 
 Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 846-token
-prompt+schema, six TUI commands); `bash` tool added; lite resume flag added;
+prompt+schema, six TUI commands; bare `1agent` opens lite, lite default budget
+24/40); `bash` tool added; lite resume flag added;
 `--multi` adds only `spawn_agent` (one-, two- and three-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 20-task benchmark on the installed release: lite 20/20 completed at
 5.3s average (13-task N=3: 39/39), full 20/20 completed at 22.3s average
 (13-task N=3: 39/39). `scripts/verify.sh` passes.
