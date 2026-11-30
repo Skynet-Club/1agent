@@ -31,6 +31,8 @@ impl AnswerPlan {
             .unwrap_or_else(|| crate::domain::infer_mode(request));
         let interaction = if is_resume {
             InteractionModeDecision::act("resume")
+        } else if requested_mode == Some(CognitiveMode::Execute) {
+            InteractionModeDecision::act("explicit execute mode")
         } else if fast_chat {
             InteractionModeDecision {
                 mode: InteractionMode::Answer,
@@ -101,6 +103,21 @@ mod tests {
         assert_eq!(plan.profile.profile, crate::task_profile::TaskProfile::Fast);
         assert!(plan.fast_chat);
         assert_eq!(plan.voice_form, VoiceForm::Answer);
+    }
+
+    #[test]
+    fn explicit_execute_mode_forces_act_for_a_question() {
+        let request = request("请你查看这个文档，还有哪些地方需要优化");
+        let plan = AnswerPlan::new(
+            &request,
+            &WorkLedger::default(),
+            None,
+            Some(CognitiveMode::Execute),
+            false,
+        );
+        assert_eq!(plan.mode, CognitiveMode::Execute);
+        assert_eq!(plan.interaction.mode, InteractionMode::Act);
+        assert_eq!(plan.tool_call_cap, None);
     }
 
     #[test]
