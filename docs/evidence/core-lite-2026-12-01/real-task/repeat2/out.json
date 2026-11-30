@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "Implemented notes search in runtime/memory.py (Memory.search with case-insensitive matching over active interests' topic/keywords, open/waiting open_loops' summary/topic, and held positions' topic/stance, returning capped {kind,id,text} results) and runtime/cli.py (notes search action with positional or --query query and --limit, JSON {query,count,results}, and exit 2 with {\"status\":\"error\",\"error\":\"query is required\"} on empty query; existing actions unchanged). Added coverage in tests/test_memory.py (all kinds, keywords/topic/stance hits, case-insensitivity, status exclusions, limit/empty query) and tests/test_cli.py (CLI JSON, limit, missing-query exit code); also fixed the pre-existing time-dependent fixture in tests/test_signals.py by generating RSS/Atom dates from the current time, since the 2026-11-03 fixture was outside collect_sources' 14-day freshness window on this clock. Ran `python3 -m pytest -q` (91 passed), `python3 -m compileall -q runtime tests`, and manual CLI checks; no remaining blockers.",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/real-run2.FJrX76/journal/5d2505fa-cbf7-4a52-b077-a71b65fcc20f.jsonl",
+  "run_id": "5d2505fa-cbf7-4a52-b077-a71b65fcc20f",
+  "stop_reason": "completed"
+}

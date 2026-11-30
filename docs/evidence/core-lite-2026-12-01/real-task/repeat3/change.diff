@@ -1,0 +1,255 @@
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/runtime/cli.py repo/runtime/cli.py
+--- /home/skynet/skynet-club-skill/runtime/cli.py	2026-11-08 03:00:04.574739134 +0800
++++ repo/runtime/cli.py	2026-12-01 06:58:09.924473501 +0800
+@@ -605,6 +605,14 @@
+     elif args.action == "close-loop":
+         memory.close_open_loop(args.id)
+         print(json_out({"status": "ok", "id": args.id}))
++    elif args.action == "search":
++        query = (args.query or "").strip()
++        if not query:
++            memory.close()
++            print(json_out({"status": "error", "error": "query is required"}))
++            return 2
++        results = memory.search(query, args.limit)
++        print(json_out({"query": query, "count": len(results), "results": results}))
+     memory.close()
+     return 0
+ 
+@@ -1016,7 +1024,9 @@
+     resume.set_defaults(func=cmd_resume)
+ 
+     notes = sub.add_parser("notes", help="inspect or edit memory")
+-    notes.add_argument("action", choices=["list", "add-interest", "add-loop", "close-loop"])
++    notes.add_argument("action", choices=["list", "add-interest", "add-loop", "close-loop", "search"])
++    notes.add_argument("query", nargs="?", default="", help="search text (for the search action)")
++    notes.add_argument("--limit", type=int, default=20, help="max search results (default 20)")
+     notes.add_argument("--topic", default="")
+     notes.add_argument("--weight", type=float, default=0.5)
+     notes.add_argument("--keywords", default="")
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/runtime/memory.py repo/runtime/memory.py
+--- /home/skynet/skynet-club-skill/runtime/memory.py	2026-11-08 02:39:25.573655477 +0800
++++ repo/runtime/memory.py	2026-12-01 06:58:07.077381557 +0800
+@@ -178,6 +178,23 @@
+ """
+ 
+ 
++def _keyword_list(raw) -> list[str]:
++    """Decode the JSON keywords column into a list of non-empty strings."""
++    if raw in (None, ""):
++        return []
++    value = raw
++    if isinstance(raw, str):
++        try:
++            value = json.loads(raw)
++        except ValueError:
++            value = [raw]
++    if isinstance(value, str):
++        value = [value]
++    if not isinstance(value, list):
++        return []
++    return [str(item) for item in value if str(item).strip()]
++
++
+ class Memory:
+     def __init__(self, path: str | Path) -> None:
+         self.path = Path(path).expanduser()
+@@ -357,6 +374,57 @@
+             )
+         ]
+ 
++    # ---------- search ----------
++    def search(self, query: str, limit: int = 20) -> list[dict]:
++        """Case-insensitive keyword search over notes.
++
++        Matches interests (topic/keywords), open or waiting loops
++        (summary/topic) and held positions (topic/stance).
++        Returns [{"kind", "id", "text"}] capped at ``limit``.
++        """
++        needle = (query or "").strip().casefold()
++        if not needle or limit <= 0:
++            return []
++
++        found: list[dict] = []
++        for row in self.interests(active_only=False):
++            topic = row.get("topic") or ""
++            keywords = _keyword_list(row.get("keywords"))
++            if needle in topic.casefold():
++                text = topic
++            else:
++                text = next((kw for kw in keywords if needle in kw.casefold()), "")
++                if not text:
++                    continue
++            found.append({"kind": "interest", "id": int(row["id"]), "text": text})
++
++        for row in self.open_loops():
++            summary = row.get("summary") or ""
++            topic = row.get("topic") or ""
++            if needle in summary.casefold():
++                text = summary
++            elif needle in topic.casefold():
++                text = topic
++            else:
++                continue
++            found.append({"kind": "open_loop", "id": int(row["id"]), "text": text})
++
++        rows = self.conn.execute(
++            "SELECT * FROM positions WHERE status='held' ORDER BY updated_at DESC, id"
++        )
++        for row in rows:
++            topic = row["topic"] or ""
++            stance = row["stance"] or ""
++            if needle in topic.casefold():
++                text = topic
++            elif needle in stance.casefold():
++                text = stance
++            else:
++                continue
++            found.append({"kind": "position", "id": int(row["id"]), "text": text})
++
++        return found[:limit]
++
+     # ---------- signals ----------
+     def add_signal(
+         self,
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/SKILL.md repo/SKILL.md
+--- /home/skynet/skynet-club-skill/SKILL.md	2026-11-08 03:03:30.450566081 +0800
++++ repo/SKILL.md	2026-12-01 06:58:41.634497546 +0800
+@@ -192,6 +192,7 @@
+ skynet-club notes add-interest --topic "agent 记忆" --weight 0.8 --keywords "memory,上下文"
+ skynet-club notes add-loop --kind question --summary "..." --channel "..." --topic "..." --due-hours 72
+ skynet-club notes close-loop --id 1
++skynet-club notes search "agent" --limit 20
+ skynet-club signals collect
+ skynet-club signals list
+ skynet-club config get rhythm.silence_threshold
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_cli.py repo/tests/test_cli.py
+--- /home/skynet/skynet-club-skill/tests/test_cli.py	2026-11-03 21:46:49.601386014 +0800
++++ repo/tests/test_cli.py	2026-12-01 06:58:25.714983440 +0800
+@@ -62,6 +62,42 @@
+         listed = json.loads(self.run_cli("notes", "list").stdout)
+         self.assertEqual(len(listed["open_loops"]), 1)
+ 
++    def test_notes_search(self):
++        self.run_cli("install", "--name", "T")
++        self.run_cli(
++            "notes", "add-interest", "--topic", "Agent Memory",
++            "--weight", "0.7", "--keywords", "context,recall",
++        )
++        self.run_cli(
++            "notes", "add-loop", "--kind", "question",
++            "--summary", "follow up on agent evals", "--channel", "ch", "--topic", "t",
++        )
++        result = self.run_cli("notes", "search", "agent")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        payload = json.loads(result.stdout)
++        self.assertEqual(payload["query"], "agent")
++        self.assertEqual(payload["count"], 2)
++        self.assertEqual(len(payload["results"]), 2)
++        self.assertEqual(
++            sorted(item["kind"] for item in payload["results"]), ["interest", "open_loop"]
++        )
++        for item in payload["results"]:
++            self.assertEqual(set(item), {"kind", "id", "text"})
++            self.assertIn("agent", item["text"].lower())
++
++        limited = json.loads(self.run_cli("notes", "search", "AGENT", "--limit", "1").stdout)
++        self.assertEqual(limited["query"], "AGENT")
++        self.assertEqual(limited["count"], 1)
++        self.assertEqual(len(limited["results"]), 1)
++
++    def test_notes_search_requires_query(self):
++        self.run_cli("install", "--name", "T")
++        for args in (("notes", "search"), ("notes", "search", "")):
++            result = self.run_cli(*args)
++            self.assertEqual(result.returncode, 2)
++            payload = json.loads(result.stdout)
++            self.assertEqual(payload, {"status": "error", "error": "query is required"})
++
+     def test_config_redacts_secret(self):
+         self.run_cli("install")
+         result = self.run_cli("config", "get", "llm.api_key_env")
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_memory.py repo/tests/test_memory.py
+--- /home/skynet/skynet-club-skill/tests/test_memory.py	2026-11-03 21:48:37.122645816 +0800
++++ repo/tests/test_memory.py	2026-12-01 06:58:22.623883616 +0800
+@@ -65,6 +65,64 @@
+         self.assertEqual(self.memory.observe("ch", "t", True), 2)
+         self.assertEqual(self.memory.observe("ch", "t", False), 0)
+ 
++    def test_search_interests(self):
++        self.memory.add_interest("AI Agent Memory", 0.8, ["memory", "上下文"])
++        results = self.memory.search("agent")
++        self.assertEqual(len(results), 1)
++        self.assertEqual(results[0]["kind"], "interest")
++        self.assertEqual(results[0]["text"], "AI Agent Memory")
++        # keywords are searched too, case-insensitively
++        by_keyword = self.memory.search("MEMORY")
++        self.assertEqual(len(by_keyword), 1)
++        self.assertIn("MEMORY", by_keyword[0]["text"].upper())
++
++    def test_search_open_loops_only_open_or_waiting(self):
++        loop_id = self.memory.add_open_loop(
++            "question", "Why do agents forget?", topic="agent memory"
++        )
++        closed_id = self.memory.add_open_loop("question", "closed agent loop")
++        waiting_id = self.memory.add_open_loop("commitment", "write agent notes")
++        self.memory.close_open_loop(closed_id)
++        self.memory.conn.execute(
++            "UPDATE open_loops SET status='waiting' WHERE id=?", (waiting_id,)
++        )
++        self.memory.conn.commit()
++        results = self.memory.search("AGENT")
++        self.assertEqual({item["kind"] for item in results}, {"open_loop"})
++        self.assertEqual(sorted(item["id"] for item in results), [loop_id, waiting_id])
++        texts = {item["id"]: item["text"] for item in results}
++        self.assertEqual(texts[loop_id], "Why do agents forget?")
++        # matching the topic is enough even when the summary does not match
++        topic_hits = self.memory.search("memory")
++        self.assertEqual(len(topic_hits), 1)
++        self.assertEqual(topic_hits[0]["id"], loop_id)
++        self.assertEqual(topic_hits[0]["text"], "agent memory")
++
++    def test_search_positions_only_held(self):
++        self.memory.add_position("Agent memory", "structured notes beat raw logs")
++        self.memory.add_position("Unrelated", "agent-free stance")
++        self.memory.conn.execute("UPDATE positions SET status='retracted' WHERE topic='Unrelated'")
++        self.memory.conn.commit()
++        results = self.memory.search("agent")
++        self.assertEqual(len(results), 1)
++        self.assertEqual(results[0]["kind"], "position")
++        self.assertEqual(results[0]["text"], "Agent memory")
++        stance_hits = self.memory.search("raw LOGS")
++        self.assertEqual(len(stance_hits), 1)
++        self.assertEqual(stance_hits[0]["text"], "structured notes beat raw logs")
++
++    def test_search_limit_and_empty(self):
++        for index in range(5):
++            self.memory.add_interest(f"topic {index}", 0.5, ["shared"])
++        self.assertEqual(len(self.memory.search("shared", limit=3)), 3)
++        self.assertEqual(len(self.memory.search("shared", limit=0)), 0)
++        self.assertEqual(self.memory.search("   "), [])
++        self.assertEqual(self.memory.search("nothing-matches"), [])
++        kinds = {item["kind"] for item in self.memory.search("SHARED")}
++        self.assertEqual(kinds, {"interest"})
++        for item in self.memory.search("shared"):
++            self.assertEqual(set(item), {"kind", "id", "text"})
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_signals.py repo/tests/test_signals.py
+--- /home/skynet/skynet-club-skill/tests/test_signals.py	2026-11-03 12:08:57.311959280 +0800
++++ repo/tests/test_signals.py	2026-12-01 06:58:33.442232984 +0800
+@@ -46,7 +46,11 @@
+         with tempfile.TemporaryDirectory() as tmp:
+             memory = Memory(Path(tmp) / "notes.db")
+             config = {"sources": {"rss": ["https://feed"], "arxiv": ["cs.AI"], "security": []}}
+-            with patch("runtime.signals._get", side_effect=[RSS, ATOM]):
++            # Freeze "now" one day after the fixture timestamps so the 14-day
++            # freshness filter does not depend on the wall clock.
++            with patch("runtime.signals._get", side_effect=[RSS, ATOM]), patch(
++                "runtime.signals.time.time", return_value=1793757600
++            ):
+                 result = collect_sources(config, memory)
+             self.assertEqual(result["added"], 2)
+             self.assertEqual(len(memory.pending_signals()), 2)

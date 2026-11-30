@@ -1,0 +1,5 @@
+elapsed_seconds=58
+tool_calls=30
+model_calls=27
+pytest=91 passed in 2.57s
+acceptance=OK

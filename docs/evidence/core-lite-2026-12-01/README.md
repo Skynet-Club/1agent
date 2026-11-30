@@ -71,6 +71,17 @@ not contain `/audit`. A second run sent `只回复 TUI-LITE-OK`; the TUI returne
 commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
 `tui/bare-transcript.txt`.
 
+Real repository task: a copy of `skynet-club-skill` (Python, 85 existing tests)
+was given one feature request: add `Memory.search` plus `notes search`, tests
+and no regression. Three independent runs, three fresh copies, same lite
+binary. All three returned `completed`; the full suite passed (95/91/91 tests)
+and a hidden acceptance suite written outside the repository passed 4/4 in
+every run. First-delivery usable: **3/3**; human edits: **0**; elapsed
+**92s / 58s / 83s**; 5–6 files changed. The agent also repaired an unrelated
+date fixture in `tests/test_signals.py` so the existing suite could pass.
+This is a real multi-file task, but at 1–2 minutes it is **not** the 30-minute
+long-horizon test; that gap remains. Evidence: `real-task/`.
+
 Live resume: a lite run creating `f1.txt`…`f10.txt` was killed with SIGKILL after
 12 seconds (seven files written, journal ending at a model request). `1agent
 resume --journal <path> --lite` continued the same journal, finished all ten

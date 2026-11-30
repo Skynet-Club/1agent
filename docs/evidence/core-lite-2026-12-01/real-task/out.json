@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "实现了 notes 搜索功能。改动文件：runtime/memory.py 新增 Memory.search(query, limit=20)（大小写不敏感，检索 active interests 的 topic/keywords、open/waiting open_loops 的 summary/topic、held positions 的 topic/stance，返回 kind/id/text，text 为命中的可读字段，最多 limit 条，空 query 或 limit<=0 返回空列表），并新增 _keyword_list 辅助函数；runtime/cli.py 的 notes 子命令加入 search 动作、可选位置参数 query 与 --query、--limit（默认 20），输出 {\"query\",\"count\",\"results\"}，空 query 输出 {\"status\":\"error\",\"error\":\"query is required\"} 并返回 2，原有 list/add-interest/add-loop/close-loop 分支行为未变；tests/test_memory.py 增加 7 个内存搜索测试（大小写、字段形状、interest 关键词/主题、loop 状态过滤、position held 过滤、limit、空查询），tests/test_cli.py 增加 3 个 CLI JSON 测试（搜索结果结构、--query/--limit、空 query 返回码 2）。另外 tests/test_signals.py 里原来硬编码 2026-11-03 的日期已超出 collect_sources 的 14 天新鲜度窗口导致既有测试失败，改为按当前时间生成固定 fixture 日期，使其恢复稳定。验证命令：pytest -q（95 passed）以及 python -m unittest -q（95 tests OK），无遗留阻塞。",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/real-task.5CNBFd/journal/46b7b94d-46df-4d48-aa98-2951c0103e5e.jsonl",
+  "run_id": "46b7b94d-46df-4d48-aa98-2951c0103e5e",
+  "stop_reason": "completed"
+}
