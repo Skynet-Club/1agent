@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "Created README.md with an H1 title plus `## Install` and `## Usage` sections; the verification command `grep -E '^#|^##' README.md` passed and printed `# lite-readme-sections`, `## Install`, `## Usage`. No blockers.",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/core-bench-ac-lite/runs/lite-readme-sections/journal/4130d2b3-8c5b-4bce-b1b5-3f19862f6f21.jsonl",
+  "run_id": "4130d2b3-8c5b-4bce-b1b5-3f19862f6f21",
+  "stop_reason": "completed"
+}

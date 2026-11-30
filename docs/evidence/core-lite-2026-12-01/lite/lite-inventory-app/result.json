@@ -3,11 +3,11 @@
   "task": "inventory-app",
   "check": "pass",
   "status": "completed",
-  "conclusion": "修复了 inventory 的三个文件：store.py 中 restock 改为增加库存（原为减）、sell 在超量时抛出 ValueError 且不改变库存（并拒绝负数量）、low_stock 边界改为 <= 使阈值本身计入低库存；report.py 实现了 total_value 为 qty*price 之和。未改动 tests/test_inventory.py。运行 python3 -m unittest -q 通过（Ran 5 tests, OK, exit 0）",
-  "tool_calls": 5,
-  "model_calls": 5,
-  "time_ms": 7115,
+  "conclusion": "已修复 inventory 的三处缺陷：store.restock 原来对库存做减法，现改为累加（+qty）；store.sell 现校验数量，负数量或超过现有库存时抛 ValueError 且库存保持不变；low_stock 的边界由严格小于改为包含阈值（<=）；report.total_value 由 NotImplementedError 改为按 qty*price 求和。python3 -m unittest -q 通过（Ran 5 tests, OK），tests/",
+  "tool_calls": 6,
+  "model_calls": 6,
+  "time_ms": 8456,
   "exit_code": 0,
-  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
+  "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "运行 python3 -m unittest -q；修复 inventory 的库存、边界和报表问题，让全部测试通过；不要修改 tests/test_inventory.py。"
 }

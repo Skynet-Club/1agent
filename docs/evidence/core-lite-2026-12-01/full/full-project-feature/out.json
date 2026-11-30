@@ -1,0 +1,139 @@
+{
+  "answer": {
+    "action_receipts": [
+      "write_file shop/cart.py -> sha256 b1a11f6d94d6e6c53321efe281fb54bdf239723c1b7d43c257c0a97128dd19b8, 191 bytes",
+      "acceptance_gate task save10-coupon-impl -> decision accepted, contract_digest 7b5c03b1d10b386d669933d0bb6b58970b45e28d8c7edf725ada3b86de3f4bc4, evidence_digest e2221f4ca081e784c4d37e273048ff8b6fd9c4562f4feffd7c993af9b7574a79"
+    ],
+    "assumptions": [
+      {
+        "description": "折扣按乘以 0.9 计算，不做分币四舍五入。",
+        "impact": "low",
+        "verification_method": "若后续出现 0.5 分位金额的用例，改为 Decimal 再舍入"
+      }
+    ],
+    "claims": [
+      {
+        "id": "c1",
+        "scope": "在 /tmp/core-bench-ac-full/runs/full-project-feature 目录下执行",
+        "sources": [
+          "term-native-4c68762c103c44069fb7bdc445635912"
+        ],
+        "status": "verified",
+        "text": "python3 -m unittest -q 跑完 2 个用例全部 OK，退出码 0。"
+      },
+      {
+        "id": "c2",
+        "scope": "文件 SHA-256 b1a11f6d94d6e6c53321efe281fb54bdf239723c1b7d43c257c0a97128dd19b8",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py"
+        ],
+        "status": "verified",
+        "text": "shop/cart.py 的 total() 在 coupon 等于 \"SAVE10\" 时返回 subtotal × 0.9，其余情况返回原价。"
+      },
+      {
+        "id": "c3",
+        "scope": "单次内联 python3 检查，非独立补丁测试",
+        "sources": [
+          "term-native-4c68762c103c44069fb7bdc445635912"
+        ],
+        "status": "verified",
+        "text": "实测 total([(10,2),(5,1)],\"SAVE10\") 得 22.5，传 \"OTHER\" 和不传 coupon 都得 25。"
+      },
+      {
+        "id": "c4",
+        "scope": "44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-project-feature/tests/test_shop.py"
+        ],
+        "status": "verified",
+        "text": "tests/test_shop.py 的 SHA-256 与改动前读取值一致，未被修改。"
+      },
+      {
+        "id": "c5",
+        "scope": "基于 cart.py 中 coupon == \"SAVE10\" 的分支",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py"
+        ],
+        "status": "derived",
+        "text": "coupon 判定用严格字符串相等，所以 \"save10\" 这类大小写变体不打折。"
+      }
+    ],
+    "conclusion": "SAVE10 已在 shop/cart.py 实现（总价 ×0.9），其他 coupon 与无 coupon 走原价，python3 -m unittest -q 两个用例全通过、退出码 0，tests/test_shop.py 哈希未变，验收 receipt 判定 accepted（contract 7b5c03b1、evidence e2221f4c）。",
+    "conflicts": [],
+    "constraints": [
+      "不得修改 tests/test_shop.py",
+      "只改 shop 包源码",
+      "python3 -m unittest -q 必须退出码 0"
+    ],
+    "evidence": [
+      {
+        "claim_ids": [
+          "c1",
+          "c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "term-native-4c68762c103c44069fb7bdc445635912",
+        "statement": "终端输出：Ran 2 tests in 0.000s / OK / EXIT=0，随后 22.5 25 25。"
+      },
+      {
+        "claim_ids": [
+          "c2",
+          "c5"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py",
+        "statement": "写入后文件 191 字节，新增 SAVE10_RATE = 0.9 与 coupon 分支。"
+      },
+      {
+        "claim_ids": [
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-ac-full/runs/full-project-feature/tests/test_shop.py",
+        "statement": "sha256sum 输出 44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed，与修改前读取值一致。"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "新增测试要求 \"save10\" 等大小写变体也享受折扣，或要求金额两位小数舍入",
+        "target_ids": [
+          "c2",
+          "c5"
+        ],
+        "then": "c2/c5 的实现在这些输入上会返回错误金额，需要把比较改为 casefold 并加入舍入"
+      },
+      {
+        "if_observed": "tests/test_shop.py 出现与 44165f6e… 不同的哈希",
+        "target_ids": [
+          "c4"
+        ],
+        "then": "c4 不再成立，说明测试被改动，验收结论要重跑"
+      }
+    ],
+    "schema_version": 2,
+    "status": "completed",
+    "task_need": {
+      "action": "medium",
+      "ambiguity": "low",
+      "budget": "medium",
+      "freshness": "none",
+      "locality": "low",
+      "risk": "low"
+    },
+    "unknowns": [
+      {
+        "description": "真实需求是否要求金额舍入或支持 coupon 大小写不敏感 / 多 coupon 组合。",
+        "id": "u1",
+        "impact": "low",
+        "reduction_method": "确认业务规则后调整分支与舍入策略",
+        "why_it_matters": "现有测试只覆盖无 coupon 与精确 \"SAVE10\" 两种情况，隐藏需求可能更宽。"
+      }
+    ]
+  },
+  "journal_path": "/tmp/core-bench-ac-full/runs/full-project-feature/journal/5acb55a7-5530-4633-89ba-dc7ec13e988d.jsonl",
+  "run_id": "5acb55a7-5530-4633-89ba-dc7ec13e988d",
+  "stop_reason": "completed"
+}

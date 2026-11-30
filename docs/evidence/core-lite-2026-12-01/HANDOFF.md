@@ -3,8 +3,8 @@
 ## State
 
 - Installed binary: `/home/skynet/.local/bin/1agent`
-- SHA-256: `6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9`
-- Last release-code commit: `08d73bd`
+- SHA-256: `acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44`
+- Last release-code commit: `ea0b369` (child-profile and allowlist-order fix)
 - Latest evidence commit: pending
 - `scripts/verify.sh`: pass (fmt, strict clippy, all tests, core-v3 8/8,
   claims check)
@@ -21,14 +21,15 @@
 - `bash` in read-only runs only allows the existing read-only command
   allowlist; `rg --pre` and `find -exec` are rejected.
 - `--multi` adds only `spawn_agent`; one-, two- and three-child fanout wrote
-  their files.
+  their files with zero failed spawns. The child inherits the lite/multi
+  profile, so `bash` in `allowed_tools` is accepted on the first attempt.
 - `resume --lite` matches the four-tool checkpoint; a deterministic resume test
   passes. A crash during an in-flight tool still fails closed.
 - Large-repo read-only lookup on the real 1Agent tree found `LITE_TOOL_NAMES`
   and its three uses.
-- 20 synthetic coding tasks: lite **20/20**, full **20/20**; lite 5.3s,
-  full 20.4s. The 20-task N=3 run on `0db1` is 60/60 lite, 60/60 checks full
-  (59/60 completed).
+- 20 synthetic coding tasks: lite **20/20** at 5.2s; full **20/20** checks at
+  21.1s (19/20 completed). The 20-task N=3 run on `0db1` is 60/60 lite, 60/60
+  checks full (59/60 completed).
 
 ## What is not done
 

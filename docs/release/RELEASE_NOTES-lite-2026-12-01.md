@@ -14,16 +14,19 @@
   exit code. In read-only runs it only allows the existing read-only command
   allowlist; write commands, `rg --pre` and `find -exec` are rejected.
 - `--multi` adds only `spawn_agent`; one-, two- and three-child fanouts are
-  verified.
+  verified, and the child now inherits `--lite`/`--multi`. A child spawned with
+  `bash` in `allowed_tools` starts on the first attempt; a lite-only bash tool
+  is registered before `--allowed-tools` validation.
 - `resume --lite` uses the same four-tool checkpoint; a deterministic resume
   test passes.
 
 ## Evidence
 
-- Binary: `6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9`
-- 20-task benchmark: lite 20/20 at 5.3s average; full 20/20 at 20.4s average.
+- Binary: `acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44`
+- 20-task benchmark: lite 20/20 at 5.2s average; full 20/20 checks at 21.1s
+  average (19/20 completed).
 - Lite 20-task N=3: 60/60 at 5.6s average (measured on `0db1`, before the
-  final default/UI-only changes).
+  final child-profile, allowlist-order and default/UI changes).
 - Large-repo read-only lookup on the real 1Agent tree.
 - TUI task and bare-TUI command-surface smoke.
 - `scripts/verify.sh` passes.

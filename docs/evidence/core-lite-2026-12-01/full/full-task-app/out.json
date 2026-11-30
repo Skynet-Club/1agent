@@ -1,0 +1,183 @@
+{
+  "answer": {
+    "action_receipts": [
+      "terminal_exec session:term-native-4ec5dd0d2d4d4abf8619cf8be2fa0f9a — 通过 heredoc 改写 todo/store.py，改后 cat 输出显示 complete 置 True、archive 已实现，sha256 80c177659362bdf0a7eac8b97d0149dd925ee591eb324cf70421c10dd3422392",
+      "acceptance_gate fix-todo-complete-archive — decision accepted，contract digest 028b75c62e9ed7564f11078d465ddbc609feebfd9c1ae2589a4841fad5993cf1"
+    ],
+    "assumptions": [],
+    "claims": [
+      {
+        "id": "c1",
+        "scope": "2026 年本次运行在 /tmp/core-bench-ac-full/runs/full-task-app 下的首次测试输出",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/todo/store.py",
+          "session:term-native-4ec5dd0d2d4d4abf8619cf8be2fa0f9a"
+        ],
+        "status": "verified",
+        "text": "修改前 `python3 -m unittest -q` 的结果是 4 个测试中 1 个失败、2 个报错：test_complete 断言 done 为真失败，两个 archive 测试抛 NotImplementedError。"
+      },
+      {
+        "id": "c2",
+        "scope": "todo/store.py 当前内容 sha256 80c177659362bdf0a7eac8b97d0149dd925ee591eb324cf70421c10dd3422392",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/todo/store.py"
+        ],
+        "status": "verified",
+        "text": "原 complete 把 task.done 写成 False，所以 test_complete 失败；已改为 True，并保留找不到 id 时 raise KeyError。"
+      },
+      {
+        "id": "c3",
+        "scope": "store.py 当前内容与未改动的测试文件共同覆盖的行为",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/todo/store.py",
+          "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py"
+        ],
+        "status": "verified",
+        "text": "archive 已实现：按 id 找到任务后置 archived = True 并返回该任务，找不到则 raise KeyError(task_id)，与 test_archive_missing_raises 的期望一致。"
+      },
+      {
+        "id": "c4",
+        "scope": "todo/store.py 中 list() 的实现",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/todo/store.py"
+        ],
+        "status": "verified",
+        "text": "list() 本就过滤 archived 任务，因此 archive 后 store.list() 返回空列表，test_archive_hides_task 通过。"
+      },
+      {
+        "id": "c5",
+        "scope": "同一会话内两次独立运行的测试输出",
+        "sources": [
+          "session:term-native-4ec5dd0d2d4d4abf8619cf8be2fa0f9a"
+        ],
+        "status": "verified",
+        "text": "修复后 `python3 -m unittest -q` 输出 Ran 4 tests，OK，退出码 0。"
+      },
+      {
+        "id": "c6",
+        "scope": "两个文件的 sha256 对比",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py",
+          "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py.orig"
+        ],
+        "status": "verified",
+        "text": "tests/test_todo.py 未被修改：其 sha256 为 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d，与仓库中已有的 tests/test_todo.py.orig 副本完全相同。"
+      },
+      {
+        "id": "c7",
+        "scope": "本次运行最后一次验收门回执",
+        "sources": [
+          "acceptance_gate:fix-todo-complete-archive"
+        ],
+        "status": "verified",
+        "text": "验收门判定 accepted，公开标准与隐藏标准都通过，contract digest 028b75c62e9ed7564f11078d465ddbc609feebfd9c1ae2589a4841fad5993cf1。"
+      },
+      {
+        "id": "c8",
+        "scope": "仅就 tests/test_todo.py 中列出的 4 个测试方法而言",
+        "sources": [
+          "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py"
+        ],
+        "status": "derived",
+        "text": "现有测试只覆盖 4 个用例，重复调用 complete、归档后再 complete 等边界行为没有测试约束。"
+      }
+    ],
+    "conclusion": "已修复：在仓库根目录运行 `python3 -m unittest -q` 现在 4 个测试全部通过（OK），`tests/test_todo.py` 未被改动。改动只在 `todo/store.py`（sha256 80c177659362bdf0a7eac8b97d0149dd925ee591eb324cf70421c10dd3422392），两处：complete 原来把 done 置为 False，改为 True，保留 return task 和找不到时 raise KeyError；archive 按 id 找到任务后置 archived = True 并返回它，找不到则 raise KeyError(task_id)，list() 本已过滤 archived，所以归档后列表为空。测试文件哈希 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d 与仓库里原有的 tests/test_todo.py.orig 完全一致，可确认未被改写。验收门返回 accepted（contract digest 028b75c62e9ed7564f11078d465ddbc609feebfd9c1ae2589a4841fad5993cf1，evidence digest 33b4c828873f07f872edcbe4fd15f1b19c6fe9d3405296ad7e31bce843418c51），公开项与隐藏项均通过。残余风险：只有 4 个用例，重复 complete、归档后再 complete 这类边界没有测试约束，后续若加需求需另行确认语义。",
+    "conflicts": [],
+    "constraints": [
+      "不修改 tests/test_todo.py",
+      "只修复 complete 并实现 archive，不扩大改动范围"
+    ],
+    "evidence": [
+      {
+        "claim_ids": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-ac-full/runs/full-task-app/todo/store.py",
+        "statement": "文件当前内容：complete 置 task.done = True 并 return task，否则 raise KeyError(task_id)；archive 置 task.archived = True 并 return task，否则 raise KeyError(task_id)；sha256 80c177659362bdf0a7eac8b97d0149dd925ee591eb324cf70421c10dd3422392。"
+      },
+      {
+        "claim_ids": [
+          "c3",
+          "c6",
+          "c8"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py",
+        "statement": "4 个测试方法：add_and_list、complete、archive_hides_task、archive_missing_raises；sha256 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d。"
+      },
+      {
+        "claim_ids": [
+          "c6"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-ac-full/runs/full-task-app/tests/test_todo.py.orig",
+        "statement": "仓库自带副本的 sha256 也是 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d，与当前测试文件一致。"
+      },
+      {
+        "claim_ids": [
+          "c1",
+          "c5"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "session:term-native-4ec5dd0d2d4d4abf8619cf8be2fa0f9a",
+        "statement": "修改前运行输出 FAILED (failures=1, errors=2)，含 NotImplementedError: archive 与 AssertionError: False is not true；修改后两次运行均输出 Ran 4 tests / OK，退出码 0。"
+      },
+      {
+        "claim_ids": [
+          "c7"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "acceptance_gate:fix-todo-complete-archive",
+        "statement": "回执 decision 为 accepted，report.outcome 为 verified，public_passed 与 hidden_passed 均为 true，failures 为空。"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "再次运行 python3 -m unittest -q 出现失败或报错。",
+        "target_ids": [
+          "c5"
+        ],
+        "then": "c5 被推翻，说明修复不成立，需要重新排查 store.py。"
+      },
+      {
+        "if_observed": "tests/test_todo.py 的 sha256 不再是 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d。",
+        "target_ids": [
+          "c6"
+        ],
+        "then": "c6 被推翻，说明测试文件被改动，需还原后重跑。"
+      }
+    ],
+    "schema_version": 2,
+    "status": "completed",
+    "task_need": {
+      "action": "high",
+      "ambiguity": "low",
+      "budget": "low",
+      "freshness": "none",
+      "locality": "high",
+      "risk": "low"
+    },
+    "unknowns": [
+      {
+        "description": "重复调用 complete、归档后再 complete 等边界语义没有测试规定。",
+        "id": "u1",
+        "impact": "low",
+        "reduction_method": "向需求方确认边界语义，或补充新的测试用例。",
+        "why_it_matters": "将来加需求时可能与本实现的行为不一致。"
+      }
+    ]
+  },
+  "journal_path": "/tmp/core-bench-ac-full/runs/full-task-app/journal/466522b6-ed41-466f-bc71-f29bb93f12df.jsonl",
+  "run_id": "466522b6-ed41-466f-bc71-f29bb93f12df",
+  "stop_reason": "completed"
+}

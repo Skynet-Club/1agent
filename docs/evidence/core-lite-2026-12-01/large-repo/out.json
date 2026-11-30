@@ -3,7 +3,7 @@
     "action_receipts": [],
     "assumptions": [],
     "claims": [],
-    "conclusion": "只读排查完成，未改动任何文件。`LITE_TOOL_NAMES` 定义在 src/runtime.rs:75（`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`，紧跟在 LITE_MULTI_TOOL_NAMES 之前的注释说明它是 lite profile 唯一对外暴露的工具集合）；Rust 源码中的引用全部在同一文件：src/runtime.rs:3329（lite 分支按非 multi 情况保留可用 capability 白名单）、src/runtime.rs:3408（lite 模式下过滤 tools.poll specs_for 返回的工具规格）、src/runtime.rs:3451（lite 模式下保留并排序 tool_specs）。其他命中只出现在 docs/evidence/core-lite-2026-12-01/ 的历史证据文件（README.md:69、HANDOFF.md:27、command.txt:1、large-repo/out.json:6 以及 journal.jsonl 中记录本次查询的日志行），属于对既有运行结果的记录而非代码引用；构建产物 target/dist 与 node_modules 等目录已排除。验证命令 `grep -rn \"LITE_TOOL_NAMES\" src tests evals harness sdk scripts examples fixtures` 通过并仅返回上述四处（75、3329、3408、3451）。无阻塞项。",
+    "conclusion": "LITE_TOOL_NAMES 定义在 src/runtime.rs:75（`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`），唯一引用它的代码文件也还是 src/runtime.rs，共三处：3331 行（lite 模式下过滤 available_capabilities）、3410 行（lite 模式下为工具集构建 tool_specs，3407–3411 行处与 LITE_MULTI_TOOL_NAMES 二选一）、3453 行（lite 模式下对 tool_specs 再做一次 retain 过滤）。全仓搜索还发现它只出现在文档/证据快照里：docs/evidence/core-lite-2026-12-01/README.md:70 和 HANDOFF.md:27 提到它；out.json:6、command.txt:1 以及 large-repo/journal.jsonl 的 28 行（1、8、9、11、16、18、19、23、24、26、28、29、33、36、38、39、43、44、46、48、49、52、53、54、56、58、67、69）只是历史会话记录中包含这段文字，不是代码引用；dist、target 及根目录 Markdown 中无引用。注意 README 里写的“三处引用在 3329 行”是旧行号，3329 行现在是 LITE_MULTI_TOOL_NAMES，实际三处为 3331/3410/3453。未修改任何文件，全程只用了 grep 和 read_file 做只读排查。",
     "conflicts": [],
     "constraints": [],
     "evidence": [],
@@ -12,7 +12,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/large-repo-6b36.vHnStE/journal/e28a9185-5e67-4c0f-a8e3-8915a9e9c689.jsonl",
-  "run_id": "e28a9185-5e67-4c0f-a8e3-8915a9e9c689",
+  "journal_path": "/tmp/aclarge.WVaKqI/journal/73ce5e2f-8545-49a8-bde7-903de6a33c3b.jsonl",
+  "run_id": "73ce5e2f-8545-49a8-bde7-903de6a33c3b",
   "stop_reason": "completed"
 }

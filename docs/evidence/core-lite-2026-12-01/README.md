@@ -1,7 +1,7 @@
 # Core lite profile — 2026-12-01
 
 Status: first implementation slice. Binary under test:
-`6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9`
+`acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44`
 (installed release build).
 
 Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
@@ -36,15 +36,16 @@ checked by a shell assertion. Same model, same explicit 12-step /
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **20/20** | **20/20** | **5.3s** | 80 | 90 |
-| full (`--no-fast`) | **20/20** | **20/20** | 20.4s | 152 | 153 |
+| lite | **20/20** | **20/20** | **5.2s** | 90 | 94 |
+| full (`--no-fast`) | **20/20** | 19/20 | 21.1s | 159 | 165 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
 Lite repeated three times: **60/60 checks passed and 60/60 completed** (20 tasks
 ×3, measured on `0db1`), average 5.6s. Full: **60/60 checks passed and
-59/60 completed**, average 21.3s on `0db1`; one csv-filter run returned needs_evidence while the file was correct.
-See `reliability.md`.
+59/60 completed**, average 21.3s on `0db1`; one csv-filter run returned
+needs_evidence while the file was correct. The N=3 run predates the final
+child-profile and default changes; see `reliability.md`.
 
 The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
 off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
@@ -53,7 +54,9 @@ and the four advertised tools.
 Multi smoke: `1agent run --lite --multi` called `spawn_agent`, the child wrote
 `child.txt` with `child-ok`, and the parent read it back with `read_file`.
 Parent tools: `bash` → `spawn_agent` → `read_file`. Evidence is under
-`multi/` (parent and child journals).
+`multi/` (parent and child journals). The child now inherits the lite/multi
+profile, so a child spawned with `bash` in `allowed_tools` starts on the first
+attempt; all three fanout runs recorded zero failed spawns.
 
 Fanout smoke: two `spawn_agent` calls wrote `a.txt` and `b.txt`; the parent read
 both and printed `ab`. A second run spawned three children for `a.txt`,
@@ -68,8 +71,8 @@ commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,
-3408 and 3451, and returned completed without modifying files. It used 11 tool
-calls and 7 model calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
+3408 and 3451, and returned completed without modifying files. It used 15 tool
+calls and 10 model calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
 allows the existing read-only command allowlist; write commands stay blocked.
 
 ## Tests
@@ -86,6 +89,8 @@ allows the existing read-only command allowlist; write commands stay blocked.
 - `tui::tests::lite_drawer_hides_prompts_and_advanced_commands`
 - `tool_search_cli` keeps `terminal_exec` first in the full registry.
 - `cli_e2e::cli_lite_run_advertises_four_tools`.
+- `cli_e2e::cli_lite_accepts_bash_in_allowed_tools`.
+- `tools::subagent::tests::lite_multi_parent_passes_the_profile_to_the_child`.
 
 `scripts/verify.sh` passes: fmt, strict clippy, full tests, core-v3 8/8,
 claims check. Read-only bash rules are summarized in `security.md`.
@@ -98,16 +103,15 @@ claims check. Read-only bash rules are summarized in `security.md`.
   approvals was blocked by the local permission policy, and the other agents
   need their own provider/session setup. This is recorded as blocked, not
   passed.
-- `--multi` has one-child and two-child smoke runs; no larger fan-out benchmark
-  yet. No live interrupted-run resume in this slice; the checkpoint resume is
-  covered by a deterministic test.
+- `--multi` has one-, two- and three-child smoke runs; no larger fan-out
+  benchmark yet. No live interrupted-run resume in this slice; the checkpoint
+  resume is covered by a deterministic test.
 - The installed release binary is the measured artifact; debug runs are not
   used for the table.
 
 ## Next
 
-1. Expand the benchmark to 20 tasks, including a long task with an interruption
-   and resume.
-2. Benchmark `--multi` with real subagents/worktrees.
-3. Build and install the release binary; re-run the six-task benchmark.
+1. Add a long task with a real interruption and resume.
+2. Benchmark `--multi` with real subagents and worktrees.
+3. Run Pi, OpenCode and Claude Code baselines in an approved sandbox.
 4. Keep the surface budget below 1,000 tokens and four default tools.

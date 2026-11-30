@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "在 shop/cart.py 中为 total() 增加了 SAVE10 处理：当 coupon 为 “SAVE10” 时，在 subtotal 基础上乘以 0.9，其他 coupon 或未提供 coupon 时保持原价；tests/test_shop.py 未改动。python3 -m unittest -q 通过（Ran 2 tests, OK），另手动验证无券 25、SAVE10 22.5、其他券 25、小写 save10 仍按原价 25。无遗留阻塞。",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/core-bench-ac-lite/runs/lite-project-feature/journal/9bca3e72-bb6b-4e38-99f4-3bb800b8f97d.jsonl",
+  "run_id": "9bca3e72-bb6b-4e38-99f4-3bb800b8f97d",
+  "stop_reason": "completed"
+}

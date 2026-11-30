@@ -3,11 +3,11 @@
   "task": "suite-repair",
   "check": "pass",
   "status": "completed",
-  "conclusion": "Fixed the calc package: calc/add.py now returns a + b and calc/mul.py returns a * b. I also added an empty tests/__init__.py so that unittest discovery actually finds the test module (without it, `python3 -m unittest -q` collected 0 tests);",
-  "tool_calls": 7,
-  "model_calls": 7,
-  "time_ms": 11949,
+  "conclusion": "修复了 calc/add.py 中误用减法的 add 和 calc/mul.py 中误用加法的 mul，并新增空的 tests/__init__.py 让默认测试发现能找到测试（tests/test_calc.py 未改动，与 .orig 校验一致）。运行 python3 -m unittest -q 已通过（Ran 2 tests, OK）。无剩余阻塞。",
+  "tool_calls": 6,
+  "model_calls": 6,
+  "time_ms": 7398,
   "exit_code": 0,
-  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
+  "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "运行 python3 -m unittest -q；修复 calc 包里的错误直到全部测试通过；不要修改 tests/test_calc.py。"
 }

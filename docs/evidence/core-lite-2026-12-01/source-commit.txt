@@ -1,4 +1,4 @@
-binary_sha256=6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9
-release_source_commit=08d73bd
-evidence_commit=3b54ed1
-note=08d73bd is the release-code commit for binary 6b36c7ea. b6feb3b and later docs/evidence commits do not change the binary; rebuild and re-record the hash if they do.
+binary_sha256=acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44
+release_source_commit=ea0b369
+evidence_commit=pending
+note=Final binary includes the child lite/multi profile propagation and the lite bash allowlist-order fix. Rebuild and re-record the hash if source changes.

@@ -1,0 +1,183 @@
+{
+  "answer": {
+    "action_receipts": [
+      "acceptance_gate task_id=calc-full-suite-repair decision=accepted contract_digest=31d57a2bf05c917eec89b328ffdfd2b8c517c8db09b8a53681dd774a34f25047 evidence_digest=af60b5139d5542d8857e9844e4921d91a240592dd7a2ba685e65b3ada44ceabb (4 criteria, hidden passed)",
+      "terminal session term-native-b85740a9b2864dd3b1b1bc920f73abda: 写了 calc/add.py、calc/mul.py，新建空 tests/__init__.py，执行 unittest 验证与哈希比对"
+    ],
+    "assumptions": [
+      {
+        "description": "评测方按仓库根目录执行 python3 -m unittest -q，而不是自带 -s tests 或其它发现参数。",
+        "impact": "low",
+        "verification_method": "若评测用 discover -s tests，则 tests/__init__.py 多余但不影响结果（已实测该命令同样 OK）。"
+      }
+    ],
+    "claims": [
+      {
+        "id": "c1",
+        "scope": "仓库根目录 /tmp/core-bench-ac-full/runs/full-suite-repair，Python 3.14.4",
+        "sources": [
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "修复后 python3 -m unittest -q 报 Ran 2 tests、OK，退出码 0。"
+      },
+      {
+        "id": "c2",
+        "scope": "修复前的文件内容",
+        "sources": [
+          "calc/add.py",
+          "calc/mul.py",
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "calc/add.py 原来写的是 a - b、calc/mul.py 原来写的是 a + b，两处运算符都反了。"
+      },
+      {
+        "id": "c3",
+        "scope": "同上，真实执行断言",
+        "sources": [
+          "calc/add.py",
+          "calc/mul.py",
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "修复后 add(2,3)=5、mul(2,3)=6，verbose 输出里 test_add 与 test_mul 都逐条 ok。"
+      },
+      {
+        "id": "c4",
+        "scope": "diff 无差异且 sha256sum 两侧相同",
+        "sources": [
+          "tests/test_calc.py",
+          "tests/test_calc.py.orig",
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "tests/test_calc.py 未被改动，与 tests/test_calc.py.orig 逐字节一致，哈希 18941884…7030。"
+      },
+      {
+        "id": "c5",
+        "scope": "Python 3.14.4 默认 discovery 行为，本仓库目录结构",
+        "sources": [
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "只改代码不改测试的时候，默认 `python3 -m unittest -q` 在仓库根发现 0 个测试，必须存在 tests/__init__.py 才会发现 tests/test_calc.py。"
+      },
+      {
+        "id": "c6",
+        "scope": "e3b0c442…b855 即空文件哈希",
+        "sources": [
+          "tests/__init__.py",
+          "term-native-b85740a9b2864dd3b1b1bc920f73abda"
+        ],
+        "status": "verified",
+        "text": "新增的空 tests/__init__.py（0 字节）只解决发现路径，不含 skip、mock 或任何绕过断言的内容。"
+      }
+    ],
+    "conclusion": "`python3 -m unittest -q` 现在退出码 0 且报 OK（2 个用例全过），修复点在 calc 包：add 原来算减法、mul 原来算加法，已改为真正加减法对应的加法与乘法；tests/test_calc.py 一个字节没动（sha256 与 .orig 完全一致）。另外补了一个空的 tests/__init__.py，否则在仓库根跑默认发现只报「NO TESTS RAN」，压根跑不到测试。",
+    "conflicts": [],
+    "constraints": [
+      "不得修改 tests/test_calc.py",
+      "必须在仓库根可运行 python3 -m unittest -q 并全部通过"
+    ],
+    "evidence": [
+      {
+        "claim_ids": [
+          "c1",
+          "c3",
+          "c5"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "term-native-b85740a9b2864dd3b1b1bc920f73abda",
+        "statement": "修复后执行 python3 -m unittest -q 输出 'Ran 2 tests in 0.000s / OK'，rc=0；python3 -m unittest -v 逐条显示 test_add、test_mul 均 ok。"
+      },
+      {
+        "claim_ids": [
+          "c2",
+          "c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "calc/add.py",
+        "statement": "修复后内容为 'def add(a, b): return a + b'（sha256 ba1a531f…c772，32 字节）；修复前为 return a - b。"
+      },
+      {
+        "claim_ids": [
+          "c2",
+          "c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "calc/mul.py",
+        "statement": "修复后内容为 'def mul(a, b): return a * b'（sha256 3d86859c…2308，32 字节）；修复前为 return a + b。"
+      },
+      {
+        "claim_ids": [
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "tests/test_calc.py",
+        "statement": "测试文件内容与 tests/test_calc.py.orig 一致，sha256 18941884a629a9665da0582ff281ad25f0b45f706a42134268f32af1ce1f7030。"
+      },
+      {
+        "claim_ids": [
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "tests/test_calc.py.orig",
+        "statement": "diff tests/test_calc.py.orig tests/test_calc.py 返回 rc=0，sha256sum 两侧哈希相同，证明测试未被编辑。"
+      },
+      {
+        "claim_ids": [
+          "c6"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "tests/__init__.py",
+        "statement": "新建文件为 0 字节，sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855；加入后默认发现从 0 个测试变为 2 个。"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "评测环境执行 python3 -m unittest -q 仍报 NO TESTS RAN 或出现导入错误",
+        "target_ids": [
+          "c1",
+          "c5"
+        ],
+        "then": "说明问题不在 calc 逻辑而在发现/路径配置，需要改为在项目根添加正确的包结构或 conftest 式入口，而不是改运算符。"
+      },
+      {
+        "if_observed": "评测方比对 calc/add.py、calc/mul.py 之外的文件清单，禁止新增文件",
+        "target_ids": [
+          "c6"
+        ],
+        "then": "tests/__init__.py 会被判为越界改动，需要改回仅修 calc 代码并使用显式 discover 参数运行。"
+      }
+    ],
+    "schema_version": 2,
+    "status": "completed",
+    "task_need": {
+      "action": "medium",
+      "ambiguity": "low",
+      "budget": "low",
+      "freshness": "none",
+      "locality": "medium",
+      "risk": "low"
+    },
+    "unknowns": [
+      {
+        "description": "评测环境的 Python 版本与发现配置是否与本机 Python 3.14.4 一致。",
+        "id": "u1",
+        "impact": "low",
+        "reduction_method": "在评测容器内跑一次 python3 -m unittest -q 即可确认。",
+        "why_it_matters": "旧版本 Python 对命名空间包目录的发现行为可能不同，理论上影响 tests/__init__.py 是否必要。"
+      }
+    ]
+  },
+  "journal_path": "/tmp/core-bench-ac-full/runs/full-suite-repair/journal/f5106602-af27-45cb-95ec-15c80da69a6f.jsonl",
+  "run_id": "f5106602-af27-45cb-95ec-15c80da69a6f",
+  "stop_reason": "completed"
+}

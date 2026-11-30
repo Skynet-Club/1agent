@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "本轮未形成可验证结论：provider attempt budget exhausted。",
+    "conflicts": [],
+    "constraints": [
+      "provider attempt budget exhausted"
+    ],
+    "evidence": [],
+    "flip_conditions": [
+      {
+        "if_observed": "在更高预算下完成外部验证",
+        "target_ids": [
+          "budget-verification"
+        ],
+        "then": "应重新评估是否形成结论"
+      }
+    ],
+    "schema_version": 2,
+    "status": "needs_evidence",
+    "unknowns": [
+      {
+        "description": "任务尚未完成验证",
+        "id": "budget-verification",
+        "impact": "high",
+        "reduction_method": "提高预算或缩小任务范围后重新运行",
+        "why_it_matters": "预算停止时不能把部分工作报告为成功"
+      }
+    ]
+  },
+  "journal_path": "/tmp/core-bench-ac-full/runs/full-prototype/journal/bea895d6-593e-4004-81e2-b0f992add156.jsonl",
+  "run_id": "bea895d6-593e-4004-81e2-b0f992add156",
+  "stop_reason": "budget_exhausted"
+}
