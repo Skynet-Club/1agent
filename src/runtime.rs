@@ -11906,6 +11906,47 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn execute_mode_question_exposes_terminal_and_read_document() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![ModelTurn::Final {
+                answer: completed_answer("ok"),
+            }],
+            requests.clone(),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry());
+        let mut request = TaskRequest::from_objective(
+            "这是企业微信手册。请你使用 lark-cli 查看这个飞书文档，还要哪些地方需要优化？",
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_write = true;
+        let result = runtime
+            .run_with_mode(
+                request,
+                crate::domain::CognitiveMode::Execute,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+
+        let requests = requests.lock().unwrap();
+        assert!(
+            !requests.is_empty(),
+            "provider was not called: stop={:?} answer={:?}",
+            result.stop_reason,
+            result.answer
+        );
+        let names = requests[0]
+            .tools
+            .iter()
+            .map(|tool| tool.name.as_str())
+            .collect::<Vec<_>>();
+        assert!(names.contains(&"terminal_exec"), "{names:?}");
+        assert!(names.contains(&"read_document"), "{names:?}");
+    }
+
+    #[tokio::test]
     async fn vague_change_asks_without_capability_or_tools() {
         let workspace = tempfile::tempdir().unwrap();
         let target = workspace.path().join("landing.html");
