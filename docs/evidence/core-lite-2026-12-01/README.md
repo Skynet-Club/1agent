@@ -39,7 +39,8 @@ created fresh, run once, and checked by a shell assertion. Same model, same
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
 Lite repeated three times: **36/36 checks passed and 36/36 completed**, average
-5.7s; see `reliability.md`.
+5.7s. Full repeated three times: **36/36 checks passed and 36/36 completed**,
+average 18.4s. See `reliability.md`.
 
 The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
 off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
@@ -70,6 +71,7 @@ allows the existing read-only command allowlist; write commands stay blocked.
 - `tools::terminal::tests::bash_returns_failure_output_for_self_fix`
 - `tools::terminal::tests::bash_allows_read_only_commands_without_write_permission`
 - `tools::terminal::tests::bash_blocks_a_write_command_without_write_permission`
+- `tools::terminal::tests::bash_blocks_read_only_commands_that_can_execute_another_program`
 - `runtime::tests::lite_advertises_four_tools_and_a_small_prompt`
 - `runtime::tests::lite_multi_adds_only_spawn_agent`
 - `runtime::tests::lite_resume_keeps_the_four_tool_surface`
