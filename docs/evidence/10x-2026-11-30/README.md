@@ -31,9 +31,10 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   (adds the CLI `--mode` flag). The Claude baseline matrix and the N=3 suite
   were captured on `d90a30e9a3e1cbbe32427286e30dc6b312fed96aaf2db8dd7d631402902196c6`;
   `scripts/verify.sh` passes on both.
-- Final distribution: remote `1.1-dev` carries the standalone and Claude-alignment
-  commits; tags `checkpoint-standalone-final-2026-11-30` and
-  `checkpoint-claude-alignment-2026-11-30`.
+- Final distribution: remote `1.1-dev` carries tag
+  `checkpoint-claude-matrix-final-2026-11-30`; earlier tags
+  `checkpoint-standalone-final-2026-11-30` and
+  `checkpoint-claude-alignment-2026-11-30` remain.
 
 ## Exact-task self-test
 
