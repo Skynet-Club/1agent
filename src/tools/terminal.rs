@@ -7,7 +7,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::{LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -18,8 +19,8 @@ use super::{AgentTool, ToolError, ToolOutcome};
 use crate::domain::{PermissionSet, RiskLevel, ToolSpec};
 use crate::safety::{contains_disallowed_control, is_disallowed_control};
 
-const DEFAULT_BIN: &str = "skynet-workshop-session";
-const ENV_BIN: &str = "SKYNET_WORKSHOP_SESSION_BIN";
+static NATIVE_SESSIONS: LazyLock<Mutex<BTreeMap<String, PathBuf>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
 const MAX_OUTPUT_BYTES: usize = 64 * 1024;
 const DEFAULT_OUTPUT_BYTES: usize = 16 * 1024;
 const MAX_TEXT_CHARS: usize = 8 * 1024;
@@ -32,18 +33,22 @@ const MAX_WAIT_MS: u64 = 30_000;
 #[derive(Debug, Clone)]
 struct TerminalCli {
     bin: PathBuf,
+    native: bool,
 }
 
 impl TerminalCli {
     fn new(bin: impl Into<PathBuf>) -> Self {
-        Self { bin: bin.into() }
+        Self {
+            bin: bin.into(),
+            native: false,
+        }
     }
 
     fn from_env() -> Self {
-        let bin = std::env::var_os(ENV_BIN)
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(DEFAULT_BIN));
-        Self::new(bin)
+        Self {
+            bin: PathBuf::from("native"),
+            native: true,
+        }
     }
 
     async fn run(
@@ -51,6 +56,9 @@ impl TerminalCli {
         args: &[String],
         timeout: Duration,
     ) -> Result<std::process::Output, ToolError> {
+        if self.native {
+            return native_run(args, timeout).await;
+        }
         let mut command = tokio::process::Command::new(&self.bin);
         command
             .args(args)
@@ -83,6 +91,138 @@ fn parse_response(output: &std::process::Output, cli: &TerminalCli) -> Result<Va
     ensure_success(output, cli)?;
     serde_json::from_slice(&output.stdout).map_err(|error| {
         ToolError::Failed(format!("invalid {} response: {error}", cli.bin.display()))
+    })
+}
+
+/// Native terminal backend: no Workshop daemon. Sessions are working
+/// directories; `terminal_exec` runs a non-interactive `sh -c` command in the
+/// session directory. Interactive `terminal_write`/`terminal_output` are not
+/// advertised as native capabilities.
+async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::Output, ToolError> {
+    let operation = args
+        .first()
+        .map(String::as_str)
+        .ok_or_else(|| ToolError::Failed("native terminal: missing operation".into()))?;
+    let value = match operation {
+        "create" => {
+            let cwd = args
+                .get(1)
+                .ok_or_else(|| ToolError::Failed("native terminal: cwd is required".into()))?;
+            let session_id = format!("term-native-{}", uuid::Uuid::new_v4().simple());
+            NATIVE_SESSIONS
+                .lock()
+                .map_err(|_| ToolError::Failed("native terminal session lock poisoned".into()))?
+                .insert(session_id.clone(), PathBuf::from(cwd));
+            json!({
+                "session_id": session_id,
+                "cwd": cwd,
+                "shell": "/bin/sh",
+                "status": "ready",
+                "native": true
+            })
+        }
+        "exec" => {
+            let session_id = args.get(1).ok_or_else(|| {
+                ToolError::Failed("native terminal: session_id is required".into())
+            })?;
+            let command = args
+                .last()
+                .ok_or_else(|| ToolError::Failed("native terminal: command is required".into()))?;
+            if command.chars().count() > MAX_TEXT_CHARS {
+                return Err(ToolError::InvalidArguments(format!(
+                    "command must be at most {MAX_TEXT_CHARS} characters"
+                )));
+            }
+            let cwd = NATIVE_SESSIONS
+                .lock()
+                .map_err(|_| ToolError::Failed("native terminal session lock poisoned".into()))?
+                .get(session_id)
+                .cloned()
+                .ok_or_else(|| ToolError::Failed(format!("unknown native session {session_id}")))?;
+            let mut command_builder = tokio::process::Command::new("sh");
+            command_builder
+                .arg("-c")
+                .arg(command)
+                .current_dir(&cwd)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .kill_on_drop(true);
+            let started = Instant::now();
+            let (status, exit, text) =
+                match tokio::time::timeout(timeout, command_builder.output()).await {
+                    Ok(Ok(output)) => {
+                        let mut text = String::from_utf8_lossy(&output.stdout).to_string();
+                        text.push_str(&String::from_utf8_lossy(&output.stderr));
+                        let code = output.status.code().unwrap_or(-1);
+                        (
+                            if output.status.success() {
+                                "ok"
+                            } else {
+                                "failed"
+                            },
+                            code,
+                            text,
+                        )
+                    }
+                    Ok(Err(error)) => {
+                        return Err(ToolError::Failed(format!(
+                            "native terminal cannot run command: {error}"
+                        )));
+                    }
+                    Err(_) => (
+                        "timeout",
+                        -1,
+                        format!("command timed out after {}ms", timeout.as_millis()),
+                    ),
+                };
+            let bounded: String = text.chars().take(MAX_OUTPUT_BYTES).collect();
+            let output_path = std::env::temp_dir().join(format!(
+                "1agent-term-{}-{}.log",
+                std::process::id(),
+                uuid::Uuid::new_v4().simple()
+            ));
+            tokio::fs::write(&output_path, bounded.as_bytes())
+                .await
+                .map_err(|error| ToolError::Failed(format!("cannot write exec output: {error}")))?;
+            json!({
+                "status": status,
+                "exit": exit,
+                "duration_ms": started.elapsed().as_millis() as u64,
+                "output": output_path.display().to_string(),
+                "native": true
+            })
+        }
+        "destroy" => {
+            let session_id = args.get(1).ok_or_else(|| {
+                ToolError::Failed("native terminal: session_id is required".into())
+            })?;
+            NATIVE_SESSIONS
+                .lock()
+                .map_err(|_| ToolError::Failed("native terminal session lock poisoned".into()))?
+                .remove(session_id)
+                .ok_or_else(|| ToolError::Failed(format!("unknown native session {session_id}")))?;
+            json!({"session_id": session_id, "destroyed": true, "native": true})
+        }
+        "write" | "output" => {
+            return Err(ToolError::Failed(
+                "native terminal is non-interactive; use terminal_exec".into(),
+            ));
+        }
+        other => {
+            return Err(ToolError::Failed(format!(
+                "native terminal: unknown operation {other}"
+            )));
+        }
+    };
+    let status = std::process::Command::new("sh")
+        .args(["-c", "exit 0"])
+        .status()
+        .map_err(|error| ToolError::Failed(format!("native terminal status: {error}")))?;
+    Ok(std::process::Output {
+        status,
+        stdout: serde_json::to_vec(&value).unwrap_or_default(),
+        stderr: Vec::new(),
     })
 }
 
@@ -335,7 +475,7 @@ impl AgentTool for TerminalCreateTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "terminal_create".into(),
-            description: "Create a persistent terminal (PTY) session through Skynet Workshop. Returns a session_id. Use terminal_write and terminal_output for interactive programs such as copilot or gh auth login; use terminal_exec for non-interactive commands. Requires write permission.".into(),
+            description: "Create a native terminal session (no Workshop daemon). Returns a session_id. Use terminal_exec for non-interactive shell commands; the native backend does not provide interactive write/output. Requires write permission.".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -422,7 +562,12 @@ impl AgentTool for TerminalCreateTool {
             "cwd": cwd.display().to_string(),
             "shell": value.get("shell").cloned().unwrap_or(Value::Null),
             "status": value.get("status").cloned().unwrap_or(Value::Null),
-            "attach": format!("skynet-workshop-session attach {session_id}")
+            "native": self.cli.native,
+            "attach": if self.cli.native {
+                Value::Null
+            } else {
+                json!(format!("skynet-workshop-session attach {session_id}"))
+            }
         });
         let mut metadata = session_metadata(session_id);
         metadata.insert("cwd".into(), cwd.display().to_string());
@@ -712,7 +857,7 @@ impl AgentTool for TerminalExecTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "terminal_exec".into(),
-            description: "Run a non-interactive shell command in an existing terminal session and return its bounded output and exit code. Create a session with terminal_create first. Use terminal_write and terminal_output for interactive programs such as copilot or gh auth login. Requires write permission.".into(),
+            description: "Run a non-interactive shell command in an existing native terminal session and return its bounded output and exit code. Create a session with terminal_create first. Requires write permission.".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -1077,6 +1222,46 @@ esac
             .await
             .unwrap_err();
         assert!(matches!(error, ToolError::PermissionDenied(_)));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn native_backend_creates_and_executes_without_workshop() {
+        let dir = tempfile::tempdir().unwrap();
+        let permissions = write_permissions(dir.path());
+        let cancellation = CancellationToken::new();
+
+        let create = TerminalCreateTool::from_env();
+        let outcome = create
+            .execute(json!({"cwd": dir.path()}), &permissions, &cancellation)
+            .await
+            .unwrap();
+        let content: Value = serde_json::from_str(&outcome.content).unwrap();
+        let session_id = content["session_id"].as_str().unwrap();
+        assert!(session_id.starts_with("term-native-"));
+        assert_eq!(content["native"], true);
+
+        let exec = TerminalExecTool::from_env();
+        let outcome = exec
+            .execute(
+                json!({"session_id": session_id, "command": "printf native-ok"}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        assert!(outcome.content.contains("native-ok"));
+        assert_eq!(outcome.metadata.get("exit").map(String::as_str), Some("0"));
+
+        let destroy = TerminalDestroyTool::from_env();
+        destroy
+            .execute(
+                json!({"session_id": session_id}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
     }
 
     #[cfg(unix)]

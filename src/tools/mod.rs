@@ -1352,8 +1352,6 @@ pub fn default_registry() -> ToolRegistry {
     ))));
     registry.register(Arc::new(EditFileTool));
     registry.register(Arc::new(TerminalCreateTool::from_env()));
-    registry.register(Arc::new(TerminalWriteTool::from_env()));
-    registry.register(Arc::new(TerminalOutputTool::from_env()));
     registry.register(Arc::new(TerminalExecTool::from_env()));
     registry.register(Arc::new(TerminalDestroyTool::from_env()));
     registry.register(Arc::new(SkillListTool::from_env()));
