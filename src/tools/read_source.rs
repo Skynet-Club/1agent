@@ -48,6 +48,7 @@ impl ReadSourceTool {
                 "Lark source requires lark-cli; install lark-cli or set LARK_CLI_BIN".into(),
             ));
         };
+        self.ensure_lark_identity(bin).await?;
         let args = vec![
             "docs".into(),
             "+fetch".into(),
@@ -102,6 +103,9 @@ impl ReadSourceTool {
         let (content, truncated) = bounded_chars(&document.content, max_chars);
         let mut metadata = BTreeMap::new();
         metadata.insert("source_kind".into(), "lark".into());
+        if let Some(identity) = response.identity {
+            metadata.insert("identity".into(), identity);
+        }
         if let Some(document_id) = document.document_id {
             metadata.insert("document_id".into(), document_id);
         }
@@ -115,6 +119,45 @@ impl ReadSourceTool {
             metadata,
         })
     }
+
+    async fn ensure_lark_identity(&self, bin: &std::path::Path) -> Result<(), ToolError> {
+        let Ok(output) = run_readonly_cli(
+            bin,
+            &["auth".into(), "status".into()],
+            Duration::from_secs(15),
+        )
+        .await
+        else {
+            return Ok(());
+        };
+        if !output.status.success() {
+            return Ok(());
+        }
+        let Ok(auth) = serde_json::from_slice::<LarkAuth>(&output.stdout) else {
+            return Ok(());
+        };
+        if auth.identities.is_empty() || auth.identities.values().any(|identity| identity.available)
+        {
+            return Ok(());
+        }
+        Err(ToolError::Failed(
+            "lark-cli has no ready identity; run `lark-cli auth login` for a user identity \
+             or configure a bot identity before reading this document"
+                .into(),
+        ))
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct LarkAuth {
+    #[serde(default)]
+    identities: BTreeMap<String, LarkIdentity>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LarkIdentity {
+    #[serde(default)]
+    available: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -135,6 +178,8 @@ fn default_max_chars() -> usize {
 struct LarkResponse {
     #[serde(default)]
     ok: bool,
+    #[serde(default)]
+    identity: Option<String>,
     #[serde(default)]
     data: Option<LarkData>,
     #[serde(default)]
@@ -448,6 +493,24 @@ mod tests {
         assert!(outcome.content.contains("# Lark"));
         assert_eq!(outcome.metadata.get("document_id").unwrap(), "doc1");
         assert_eq!(outcome.metadata.get("revision_id").unwrap(), "8");
+    }
+
+    #[tokio::test]
+    async fn blocks_lark_reads_when_no_identity_is_ready() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = script(
+            dir.path(),
+            "if [ \"$1\" = auth ]; then printf '%s' '{\"identities\":{\"bot\":{\"available\":false},\"user\":{\"available\":false}}}'; else printf '%s' '{\"ok\":true,\"data\":{\"document\":{\"content\":\"should not read\"}}}'; fi",
+        );
+        let error = ReadSourceTool::new(Some(bin))
+            .execute(
+                json!({"source": "https://x.feishu.cn/docx/doc1"}),
+                &permissions(dir.path(), true),
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("no ready identity"), "{error}");
     }
 
     #[test]

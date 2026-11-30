@@ -271,6 +271,8 @@ fn strip_block(html: &str, tag: &str) -> String {
 
 const MAX_PAGE_LINKS: usize = 12;
 const SHORT_PAGE_CHARS: usize = 800;
+const MAX_DETAIL_PAGES: usize = 8;
+const MAX_DETAIL_TEXT_CHARS: usize = 1_500;
 
 pub(crate) struct PageLink {
     pub text: String,
@@ -364,6 +366,49 @@ pub(crate) fn link_inventory(html: &str, base: &Url, text_chars: usize) -> Strin
         out.push('\n');
     }
     out
+}
+
+fn detail_links(html: &str, base: &Url) -> Vec<PageLink> {
+    same_host_links(html, base)
+        .into_iter()
+        .filter(|link| {
+            let Ok(url) = Url::parse(&link.url) else {
+                return false;
+            };
+            if url.as_str() == base.as_str() {
+                return false;
+            }
+            let lower = url.as_str().to_ascii_lowercase();
+            if [
+                "logout",
+                "signout",
+                "delete",
+                "remove",
+                "unsubscribe",
+                "exit",
+            ]
+            .iter()
+            .any(|bad| lower.contains(bad))
+            {
+                return false;
+            }
+            let path = url.path().to_ascii_lowercase();
+            if path.ends_with("/index") || path.ends_with("/index.html") {
+                return false;
+            }
+            let query = url.query().unwrap_or("").to_ascii_lowercase();
+            path.contains("/detail")
+                || path.contains("/article")
+                || path.contains("/doc")
+                || query.split('&').any(|part| {
+                    part.starts_with("t=")
+                        || part.starts_with("id=")
+                        || part.starts_with("page=")
+                        || part.starts_with("article=")
+                })
+        })
+        .take(MAX_DETAIL_PAGES)
+        .collect()
 }
 
 pub(crate) fn html_to_text(html: &str) -> String {
@@ -529,9 +574,48 @@ impl AgentTool for FetchUrlTool {
             body_text.to_string()
         };
         let (mut text, text_truncated) = bounded(&extracted, max_chars);
+        let extracted_chars = text.chars().count();
         if is_html {
-            let inventory = link_inventory(&body_text, &page.final_url, text.chars().count());
+            let inventory = link_inventory(&body_text, &page.final_url, extracted_chars);
             text = format!("{inventory}{text}");
+        }
+        let mut detail_pages = 0usize;
+        if is_html && extracted_chars < SHORT_PAGE_CHARS && max_chars >= 4_000 {
+            let mut details = String::new();
+            for link in detail_links(&body_text, &page.final_url) {
+                let Ok(url) = Url::parse(&link.url) else {
+                    continue;
+                };
+                let Ok(Ok(fetched)) =
+                    tokio::time::timeout(Duration::from_secs(6), fetch_public(url)).await
+                else {
+                    continue;
+                };
+                if !is_text_content_type(&fetched.content_type) {
+                    continue;
+                }
+                let detail_html = String::from_utf8_lossy(&fetched.body);
+                let detail_text = html_to_text(&detail_html);
+                let (excerpt, _) = bounded(detail_text.trim(), MAX_DETAIL_TEXT_CHARS);
+                if excerpt.is_empty() {
+                    continue;
+                }
+                let label = if link.text.is_empty() {
+                    link.url.as_str()
+                } else {
+                    link.text.as_str()
+                };
+                details.push_str("\n\n### ");
+                details.push_str(label);
+                details.push('\n');
+                details.push_str(&excerpt);
+                detail_pages += 1;
+            }
+            if detail_pages > 0 {
+                text.push_str(&format!(
+                    "\n\nDetail pages fetched from this navigation page ({detail_pages}):{details}"
+                ));
+            }
         }
         let mut metadata = std::collections::BTreeMap::new();
         metadata.insert("final_url".into(), page.final_url.to_string());
@@ -542,11 +626,17 @@ impl AgentTool for FetchUrlTool {
             "truncated".into(),
             (page.truncated || text_truncated).to_string(),
         );
+        metadata.insert("detail_pages".into(), detail_pages.to_string());
         let summary = format!(
-            "已抓取 {}（HTTP {}，{} 字符{}）",
+            "已抓取 {}（HTTP {}，{} 字符{}{}）",
             page.final_url,
             page.status.as_u16(),
             text.chars().count(),
+            if detail_pages > 0 {
+                format!("，展开 {detail_pages} 个详情页")
+            } else {
+                String::new()
+            },
             if page.truncated || text_truncated {
                 "，已截断"
             } else {
@@ -780,6 +870,27 @@ mod tests {
     fn search_language_follows_query_script() {
         assert_eq!(search_language("企业微信 客户群"), "zh-Hans");
         assert_eq!(search_language("WeCom customer group"), "en");
+    }
+
+    #[test]
+    fn detail_links_skip_index_and_dangerous_links() {
+        let base = Url::parse("https://open.work.weixin.qq.com/wwopen/helpguide/index").unwrap();
+        let html = r##"<a href="detail?t=contact">通讯录</a>
+            <a href="index?t=staffView">员工手册</a>
+            <a href="logout">退出</a>
+            <a href="detail?t=groupChat">群聊</a>"##;
+        let links = detail_links(html, &base);
+        assert_eq!(links.len(), 2);
+        assert!(
+            links
+                .iter()
+                .any(|link| link.url.contains("detail?t=contact"))
+        );
+        assert!(
+            links
+                .iter()
+                .any(|link| link.url.contains("detail?t=groupChat"))
+        );
     }
 
     #[test]

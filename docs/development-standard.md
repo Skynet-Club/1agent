@@ -74,8 +74,9 @@ Every change follows this order; no stage may be skipped:
   links with anchor text when a page is only navigation.
 - Feishu auth preflight is not yet a first-class step; the model must inspect
   `lark-cli auth status` itself.
-- The model does not reliably follow navigation-shell detail links. A manual
-  cross-check can remain conditional even when the link list is present.
+- `fetch_url` now expands a navigation shell one level: it fetches up to 8
+  same-host detail pages and includes their text. The model no longer needs to
+  follow those links itself.
 - `terminal_exec` is native and non-interactive; `terminal_write`/`terminal_output`
   drive a local interactive PTY.
 - `master run` uses the native `LocalMasterAdapter`. Workshop integration and
