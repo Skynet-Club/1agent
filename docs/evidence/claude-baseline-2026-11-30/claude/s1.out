@@ -1,0 +1,4 @@
+changed (1..n) to (1..=n)
+rustc + run:
+ok
+exit=0

@@ -239,6 +239,29 @@ mod tests {
     }
 
     #[test]
+    fn compaction_preserves_head_and_recent_tail() {
+        let messages = vec![
+            ModelMessage::system("system-marker"),
+            ModelMessage::user("user-marker"),
+            ModelMessage::assistant("", Vec::new()),
+            ModelMessage::tool("call-1", observation(&"x".repeat(5_000)).model_content()),
+            ModelMessage::assistant("tail-marker", Vec::new()),
+        ];
+        let (compacted, stats) = compact_messages_at_tokens(&messages, 1_000, 1);
+        assert!(stats.is_some());
+        assert_eq!(compacted[0].content, "system-marker");
+        assert_eq!(compacted[1].content, "user-marker");
+        assert!(compacted.last().unwrap().content.contains("tail-marker"));
+        assert!(
+            !compacted
+                .iter()
+                .map(|message| message.content.as_str())
+                .collect::<String>()
+                .contains(&"x".repeat(100))
+        );
+    }
+
+    #[test]
     fn auto_compaction_can_trigger_before_the_hard_limit() {
         let messages = vec![
             ModelMessage::system("system"),

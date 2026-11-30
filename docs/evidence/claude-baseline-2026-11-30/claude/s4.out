@@ -1,0 +1,4 @@
+cat config.toml:
+[database]
+url = "postgres://localhost/app"
+conclusion: PostgreSQL

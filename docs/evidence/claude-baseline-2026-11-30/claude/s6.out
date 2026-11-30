@@ -1,0 +1,5 @@
+OK rows=3
+exit=0
+7890342be08f269fcf94f32bf232c4cc6a860660d7a35fb6c5c4772227894d89  plan.md
+6fea41ee026343ab8edc6d76ac4ab9c8ba2d5596ce3e926c899be77af88e148b  data.csv
+fee947b4db2e6303cb16af7fe8fd2a22edccdddad49b4012908b7137ba162cd5  verify.sh

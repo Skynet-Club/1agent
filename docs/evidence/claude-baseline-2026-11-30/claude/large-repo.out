@@ -1,0 +1,20 @@
+src/master_port.rs:7:pub trait MasterExecutionPort {
+src/master_local.rs:15:use crate::master_port::{MasterExecutionError, MasterExecutionPort, agent_task};
+src/master_local.rs:43:impl MasterExecutionPort for LocalMasterAdapter {
+src/master_local.rs:266:            .dispatch(&item(workspace.path()), &profile, 1, "key", 10)
+src/master_local.rs:286:            .dispatch(&item(workspace.path()), &profile, 1, "key", 10)
+src/master_local.rs:301:        let receipt = adapter.dispatch(&item, &profile, 1, "key", 10).unwrap();
+src/master_local.rs:312:            .dispatch(&item(workspace.path()), &profile, 1, "key", 10)
+src/worker_runtime.rs:415:                .dispatch(task("task-1", "thread-1"))
+src/worker_runtime.rs:420:        let queued = runtime.dispatch(task("task-2", "thread-1")).unwrap();
+src/worker_runtime.rs:428:        assert!(runtime.dispatch(task("task-3", "thread-1")).unwrap().queued);
+src/worker_runtime.rs:429:        assert!(runtime.dispatch(task("task-4", "thread-2")).unwrap().queued);
+src/worker_runtime.rs:432:            runtime.dispatch(task("task-5", "thread-3")),
+src/worker_runtime.rs:442:        let first = runtime.dispatch(task("task-1", "thread-1")).unwrap();
+src/worker_runtime.rs:444:        let second = runtime.dispatch(task("task-2", "thread-2")).unwrap();
+src/worker_runtime.rs:446:        let third = runtime.dispatch(task("task-3", "thread-3")).unwrap();
+src/worker_runtime.rs:462:        runtime.dispatch(task("task-1", "thread-1")).unwrap();
+src/worker_runtime.rs:463:        runtime.dispatch(task("task-2", "thread-1")).unwrap();
+src/main.rs:24:    LocalMasterAdapter, MasterExecutionPort, MasterJournalEventKind, MasterPlannerError,
+src/main.rs:15944:                        adapter.dispatch(
+exit=0

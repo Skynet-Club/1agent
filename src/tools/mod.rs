@@ -954,6 +954,8 @@ pub struct SearchSummary {
     pub hits: Vec<SearchHit>,
     pub files_scanned: usize,
     pub skipped_unsafe: usize,
+    #[serde(default)]
+    pub skipped_large: usize,
     pub truncated: bool,
 }
 
@@ -985,7 +987,7 @@ fn default_search_results() -> usize {
 }
 
 fn default_search_file_bytes() -> usize {
-    262_144
+    2_097_152
 }
 
 fn default_search_depth() -> usize {
@@ -1009,7 +1011,7 @@ impl AgentTool for SearchFilesTool {
                     "query": {"type": "string", "default": ""},
                     "path": {"type": "string", "default": "."},
                     "max_results": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
-                    "max_file_bytes": {"type": "integer", "minimum": 1, "maximum": 1048576, "default": 262144},
+                    "max_file_bytes": {"type": "integer", "minimum": 1, "maximum": 8388608, "default": 2097152},
                     "max_depth": {"type": "integer", "minimum": 0, "maximum": 32, "default": 8},
                     "case_sensitive": {"type": "boolean", "default": false}
                 }
@@ -1038,9 +1040,9 @@ impl AgentTool for SearchFilesTool {
                 "max_results must be between 1 and 100".into(),
             ));
         }
-        if args.max_file_bytes == 0 || args.max_file_bytes > 1_048_576 {
+        if args.max_file_bytes == 0 || args.max_file_bytes > 8_388_608 {
             return Err(ToolError::InvalidArguments(
-                "max_file_bytes must be between 1 and 1048576".into(),
+                "max_file_bytes must be between 1 and 8388608".into(),
             ));
         }
         if args.max_depth > 32 {
@@ -1094,6 +1096,7 @@ impl AgentTool for SearchFilesTool {
         let mut metadata = BTreeMap::from([
             ("files_scanned".into(), summary.files_scanned.to_string()),
             ("skipped_unsafe".into(), summary.skipped_unsafe.to_string()),
+            ("skipped_large".into(), summary.skipped_large.to_string()),
             ("truncated".into(), summary.truncated.to_string()),
         ]);
         if let Some(sha256) = sha256 {
@@ -1112,9 +1115,14 @@ impl AgentTool for SearchFilesTool {
                 )
             } else {
                 format!(
-                    "found {} matches in {} files{}",
+                    "found {} matches in {} files{}{}",
                     summary.hits.len(),
                     summary.files_scanned,
+                    if summary.skipped_large > 0 {
+                        format!(", {} large files skipped", summary.skipped_large)
+                    } else {
+                        String::new()
+                    },
                     if summary.truncated {
                         " (truncated)"
                     } else {
@@ -1146,6 +1154,7 @@ fn search_path(
         hits: Vec::new(),
         files_scanned: 0,
         skipped_unsafe: 0,
+        skipped_large: 0,
         truncated: false,
     };
     let mut read_sha256 = Vec::new();
@@ -1208,6 +1217,7 @@ fn search_path(
             continue;
         }
         if metadata.len() > search.max_file_bytes as u64 {
+            summary.skipped_large += 1;
             continue;
         }
         files_visited += 1;
@@ -1824,6 +1834,51 @@ mod tests {
                 .collect()
         );
         assert!(summary.hits.iter().all(|hit| hit.line == 0));
+    }
+
+    #[tokio::test]
+    async fn searches_large_source_files_and_reports_skipped_oversize_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut content = "x".repeat(300 * 1024);
+        content.push_str("\nneedle\n");
+        std::fs::write(dir.path().join("large.rs"), content).unwrap();
+        let permissions = PermissionSet {
+            read_roots: vec![dir.path().to_path_buf()],
+            allow_network: false,
+            allow_write: false,
+        };
+        let observation = default_registry()
+            .execute(
+                &ToolCall {
+                    id: "search-large".into(),
+                    name: "search_files".into(),
+                    arguments: serde_json::json!({"query": "needle"}),
+                },
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await;
+        assert_eq!(observation.status, ToolStatus::Ok);
+        let summary: SearchSummary = serde_json::from_str(&observation.content).unwrap();
+        assert_eq!(summary.hits.len(), 1);
+        assert_eq!(summary.hits[0].path, "large.rs");
+
+        let observation = default_registry()
+            .execute(
+                &ToolCall {
+                    id: "search-oversize".into(),
+                    name: "search_files".into(),
+                    arguments: serde_json::json!({"query": "needle", "max_file_bytes": 100}),
+                },
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await;
+        assert_eq!(observation.status, ToolStatus::Ok);
+        let summary: SearchSummary = serde_json::from_str(&observation.content).unwrap();
+        assert!(summary.hits.is_empty());
+        assert_eq!(summary.skipped_large, 1);
+        assert!(observation.summary.contains("large files skipped"));
     }
 
     #[tokio::test]

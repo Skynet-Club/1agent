@@ -13288,6 +13288,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn request_tools_unknown_lists_available_names() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![
+                ModelTurn::ToolCalls {
+                    calls: vec![ToolCall {
+                        id: "call-tools".into(),
+                        name: crate::dynamic_tools::REQUEST_TOOLS.into(),
+                        arguments: serde_json::json!({
+                            "tools": ["no_such_tool"],
+                            "reason": "probe"
+                        }),
+                    }],
+                },
+                ModelTurn::Final {
+                    answer: completed_answer("ok"),
+                },
+            ],
+            requests.clone(),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry())
+            .with_tool_query("read");
+        let result = runtime
+            .run(
+                TaskRequest::from_objective("查看文档", workspace.path().to_path_buf()),
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        let events = read_events(&result.journal_path).unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.event,
+            JournalEventKind::ToolsRequested { denied, .. }
+                if denied.iter().any(|denial| denial.message.contains("available tools")
+                    && denial.message.contains("read_file"))
+        )));
+    }
+
+    #[tokio::test]
     async fn request_tools_denies_write_tools_without_write_permission() {
         let workspace = tempfile::tempdir().unwrap();
         let requests = Arc::new(Mutex::new(Vec::new()));

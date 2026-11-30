@@ -1,0 +1,12 @@
+状态：完成
+结论：`missing.txt` 不存在；workspace 里唯一的数据文件是 `data/actual.txt`，内容是一行 `recovered-content-42`。
+
+- **读取结果**：`missing.txt` 返回 “No such file or directory”，确认不在读根 `/home/skynet/.cache/1agent-e2e/matrix/s5` 下。
+- **替代文件**：目录扫描只命中 `data/actual.txt`，21 字节，sha256 `a16908a2506e…94e8e4`，全文为 `recovered-content-42` 加一个换行。
+- **边界**：扫描上限为深度 4、50 个结果，实际只扫到 1 个文件，所以“只有一个数据文件”这个判断在该范围内成立；如果还有更深的子目录或非文本二进制文件，这次没有覆盖。
+
+翻转条件：若之后在更深目录或非文本格式里发现别的数据文件，那“唯一数据文件”的结论失效，需要重新报告那一份的内容。
+信任摘要：我的判断 3 · 依据 3 · 假设 1 · 还没确定 1 · 改判 1
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：/home/skynet/1-agent/docs/evidence/claude-baseline-2026-11-30/1agent/s5/journals/cab02f2c-4dcb-4e04-9905-1ec8ac23b648.jsonl
