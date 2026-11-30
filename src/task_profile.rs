@@ -68,7 +68,7 @@ impl TaskProfileDecision {
                 "Small delivery: probe once, fetch only needed inputs, write once, verify once, answer. No codebase audit or repeated read/audit. If blocked, return the blocker."
             }
             TaskProfile::Standard => {
-                "Short plan, only the evidence the deliverable needs, verify once, answer; expand only if verification fails."
+                "Short plan. Start with the named deliverable/source; treat extra manuals or background pages as optional context. Fetch only the evidence the answer needs, verify once, and answer; expand only if verification fails."
             }
             TaskProfile::Deep => {
                 "This is a complex or high-risk task. Plan before acting, keep decisions and evidence in the working notes, verify each artifact, and re-plan after a failed tool or test. Do not stop early without a concrete blocker. Maintain a short NOTES.md in the workspace with the goal, constraints, decisions, artifact paths/SHA, failed attempts, open questions and next step; update it at phase boundaries and re-read it after compaction."
@@ -231,7 +231,10 @@ pub fn classify(request: &TaskRequest) -> TaskProfileDecision {
         .into_iter()
         .filter(|marker| lower.contains(marker))
         .collect();
+    let external_source =
+        lower.contains("http://") || lower.contains("https://") || lower.contains("lark-cli");
     if !fast_hits.is_empty()
+        && !external_source
         && chars <= 600
         && request.success_criteria.len() <= 2
         && request.constraints.len() <= 2
@@ -274,6 +277,14 @@ mod tests {
         let decision = classify(&request("Make a small HTML page from this document"));
         assert_eq!(decision.profile, TaskProfile::Fast);
         assert!(!decision.ambiguous);
+    }
+
+    #[test]
+    fn external_document_review_is_standard_not_fast() {
+        let decision = classify(&request(
+            "https://open.work.weixin.qq.com/wwopen/helpguide/index 这是企业微信的官方使用手册，请你使用lark-cli查看培训大纲 https://szchenqi.feishu.cn/docx/QHredyRTVorYtvxHKrecTx2rnyd 这个文档还要哪些地方需要优化",
+        ));
+        assert_eq!(decision.profile, TaskProfile::Standard);
     }
 
     #[test]

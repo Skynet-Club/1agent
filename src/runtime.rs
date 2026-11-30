@@ -3850,7 +3850,12 @@ impl AgentRuntime {
             let (mut model_messages, context_compaction) =
                 compact_messages_at_tokens(&messages, trigger_tokens, 4);
             if !fast_mode {
-                apply_efficiency_nudge(&mut model_messages, task_profile.profile, step);
+                apply_efficiency_nudge(
+                    &mut model_messages,
+                    task_profile.profile,
+                    step,
+                    request.budget.max_steps,
+                );
                 apply_goal_recitation(&mut model_messages, &request, task_profile.profile, step);
             }
             if !verification_budget_nudged
@@ -5962,12 +5967,34 @@ fn environment_manifest(request: &TaskRequest) -> Option<String> {
     ))
 }
 
-fn apply_efficiency_nudge(messages: &mut Vec<ModelMessage>, profile: TaskProfile, step: usize) {
-    if let Some(nudge) = efficiency_nudge_for(profile, step) {
+fn apply_efficiency_nudge(
+    messages: &mut Vec<ModelMessage>,
+    profile: TaskProfile,
+    step: usize,
+    max_steps: usize,
+) {
+    let nudge = efficiency_nudge_for(profile, step)
+        .map(str::to_string)
+        .or_else(|| budget_nudge(step, max_steps));
+    if let Some(nudge) = nudge {
         messages.push(ModelMessage::user(format!(
             "Runtime efficiency checkpoint (internal, not a user request): {nudge}"
         )));
     }
+}
+
+/// Small task budgets need a checkpoint before the static profile thresholds.
+fn budget_nudge(step: usize, max_steps: usize) -> Option<String> {
+    if max_steps == 0 || max_steps > 16 {
+        return None;
+    }
+    let checkpoint = (max_steps * 3 / 4).max(2);
+    (step == checkpoint).then(|| {
+        format!(
+            "budget checkpoint: {step}/{max_steps} steps used, {} left. Stop exploring; answer from the evidence already collected, or return conditional with the exact missing source.",
+            max_steps.saturating_sub(step)
+        )
+    })
 }
 
 fn apply_goal_recitation(
@@ -6460,13 +6487,22 @@ mod tests {
             ModelMessage::system("stable system prefix"),
             ModelMessage::user("task"),
         ];
-        apply_efficiency_nudge(&mut messages, TaskProfile::Standard, 30);
+        apply_efficiency_nudge(&mut messages, TaskProfile::Standard, 30, 40);
         assert_eq!(messages[0].content, "stable system prefix");
         assert_eq!(
             messages.last().unwrap().role,
             crate::domain::MessageRole::User
         );
         assert!(messages.last().unwrap().content.contains("30 steps"));
+    }
+
+    #[test]
+    fn small_budget_checkpoint_fires_before_exhaustion() {
+        assert!(budget_nudge(8, 12).is_none());
+        let nudge = budget_nudge(9, 12).unwrap();
+        assert!(nudge.contains("9/12"));
+        assert!(nudge.contains("3 left"));
+        assert!(budget_nudge(12, 12).is_none());
     }
 
     #[test]
