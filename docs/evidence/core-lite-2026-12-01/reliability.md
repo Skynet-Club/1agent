@@ -22,3 +22,13 @@ Twelve-task suite, three repeats, installed release binary `0db1ece`.
 
 **Total: 36/36 checks passed, 36/36 completed; average 18578ms.**
 
+## 13-task combined N=3
+
+The 12-task N=3 rows above were combined with three runs of the project-feature
+task (the 13th benchmark task):
+
+| profile | runs | checks passed | completed | average |
+|---|---:|---:|---:|---:|
+| lite | 39 | 39 | 39 | 5378ms |
+| full | 39 | 39 | 39 | 19772ms |
+
