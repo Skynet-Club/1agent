@@ -40,9 +40,9 @@ use first_principles_agent::{
     },
     artifact_expectation, artifacts_summary, audit_events, audit_summary,
     build_release_verification_report, build_usage_ledger, build_user_message, collect_provenance,
-    collect_release_manifest, commands_for_surface, copy_to_clipboard, create_goldset_manifest,
-    create_trust_anchor, current_time_ms, default_home, default_registry, doctor,
-    epistemic_command_prompt, evaluate_experience_suite, evidence_summary, export,
+    collect_release_manifest, commands_for_lite_surface, commands_for_surface, copy_to_clipboard,
+    create_goldset_manifest, create_trust_anchor, current_time_ms, default_home, default_registry,
+    doctor, epistemic_command_prompt, evaluate_experience_suite, evidence_summary, export,
     filter_capability_manifest_by_runtime, find_resumable_prefix, git_diff, git_worktrees,
     home_or_legacy, infer_mode, init, init_agents_file, inspect_artifacts,
     interactive_terminal_available, is_destructive_input,
@@ -221,6 +221,12 @@ enum Command {
         /// delivery.
         #[arg(long, conflicts_with = "fast")]
         no_fast: bool,
+        /// Lite profile: four tools, one small prompt, no mode maze.
+        #[arg(long, conflicts_with = "fast")]
+        lite: bool,
+        /// Add the bounded spawn_agent tool to the lite profile.
+        #[arg(long, requires = "lite")]
+        multi: bool,
         #[arg(long)]
         authority: Option<PathBuf>,
         #[arg(long, default_value = "operator")]
@@ -302,6 +308,12 @@ enum Command {
         max_context_tokens: usize,
         #[arg(long)]
         route_objective: Option<String>,
+        /// Lite profile: four tools, one small prompt, no mode maze.
+        #[arg(long)]
+        lite: bool,
+        /// Add the bounded spawn_agent tool to the lite profile.
+        #[arg(long, requires = "lite")]
+        multi: bool,
     },
     #[command(about = "多 Agent 任务编排与主管")]
     Master {
@@ -1358,6 +1370,9 @@ enum Command {
         timeout_seconds: u64,
         #[arg(long)]
         route_objective: Option<String>,
+        /// Resume with the lite profile (four tools, small prompt).
+        #[arg(long)]
+        lite: bool,
         /// Print every structured field and the route trace.
         #[arg(long)]
         details: bool,
@@ -6783,6 +6798,8 @@ async fn main() -> Result<()> {
             defer_accept,
             fast,
             no_fast,
+            lite,
+            multi,
             authority,
             actor_id,
             authority_scope,
@@ -6795,7 +6812,8 @@ async fn main() -> Result<()> {
             json,
         } => {
             let defer_accept = defer_accept || fast;
-            let auto_fast = !fast
+            let auto_fast = !lite
+                && !fast
                 && !no_fast
                 && !read_only
                 && authority.is_none()
@@ -6994,6 +7012,8 @@ async fn main() -> Result<()> {
                     .with_route_objective(objective)
                     .with_voice_mode(voice_mode)
                     .with_attachments(attachments)
+                    .with_lite(lite)
+                    .with_multi(multi)
                     .with_fast_mode(fast)
                     .with_auto_fast(auto_fast)
                     .with_kill_switch(home_or_legacy("KILL", ".1a/KILL"))
@@ -7062,7 +7082,9 @@ async fn main() -> Result<()> {
             });
             let started = std::time::Instant::now();
             let mode = match mode.as_deref() {
-                Some("auto") | None => infer_mode(&request),
+                Some("auto") => infer_mode(&request),
+                None if lite => CognitiveMode::Execute,
+                None => infer_mode(&request),
                 Some(value) => parse_cognitive_mode(value)?,
             };
             let result = match runtime.run_with_mode(request, mode, cancellation).await {
@@ -7173,6 +7195,8 @@ async fn main() -> Result<()> {
             timeout_seconds,
             max_context_tokens,
             route_objective,
+            lite,
+            multi,
         } => {
             run_tui(
                 config.or_else(default_config_path),
@@ -7197,6 +7221,8 @@ async fn main() -> Result<()> {
                 timeout_seconds,
                 max_context_tokens,
                 route_objective,
+                lite,
+                multi,
             )
             .await?;
         }
@@ -14716,6 +14742,7 @@ async fn main() -> Result<()> {
             journal_dir,
             timeout_seconds,
             route_objective,
+            lite,
             details,
             json,
         } => {
@@ -14727,6 +14754,7 @@ async fn main() -> Result<()> {
                 build_runtime_parts(&provider, model, base_url, api_key, allow_network, timeout)?
             };
             let mut runtime = AgentRuntime::new(candidates, tools, journal_dir)
+                .with_lite(lite)
                 .with_kill_switch(home_or_legacy("KILL", ".1a/KILL"));
             if let Some(route_objective) = route_objective {
                 runtime = runtime
@@ -16840,6 +16868,8 @@ async fn run_tui(
     timeout_seconds: u64,
     max_context_tokens: usize,
     route_objective: Option<String>,
+    lite: bool,
+    multi: bool,
 ) -> Result<()> {
     let max_context_tokens =
         max_context_tokens.clamp(1_000, first_principles_agent::DEFAULT_MAX_CONTEXT_TOKENS);
@@ -16986,8 +17016,10 @@ async fn run_tui(
     let mut runtime = with_capability_memory(
         AgentRuntime::new(candidates, tools, journal_dir)
             .with_route_objective(objective)
-            .with_core_tools(true)
-            .with_auto_fast(auto_fast_enabled())
+            .with_lite(lite)
+            .with_multi(multi)
+            .with_core_tools(!lite)
+            .with_auto_fast(!lite && auto_fast_enabled())
             .with_kill_switch(home_or_legacy("KILL", ".1a/KILL"))
             .with_route_policy_sources(RoutePolicySources {
                 objective: objective_source,
@@ -17017,6 +17049,7 @@ async fn run_tui(
         first_principles_agent::session::session_path(&cwd, session.id()),
     );
     let mut state = TuiState::new(provider_label, max_steps, timeout_seconds);
+    state.set_lite_mode(lite);
     let reasoning_buffer = state.reasoning_buffer();
     runtime = runtime.with_reasoning_sink(Arc::new(move |text: &str| {
         reasoning_buffer.lock().unwrap().push_str(text);
@@ -18340,7 +18373,11 @@ fn command_needs_input(command: TuiCommandId) -> bool {
 
 fn display_tui_help_menu(state: &mut TuiState) {
     state.begin_command_panel("/help");
-    let commands = commands_for_surface(state.host_binding(), state.command_stage(), false);
+    let commands = if state.lite_mode() {
+        commands_for_lite_surface(state.host_binding(), state.command_stage(), false)
+    } else {
+        commands_for_surface(state.host_binding(), state.command_stage(), false)
+    };
     state.info(format!(
         "帮助\n\
          当前环境      {}\n\

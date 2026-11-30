@@ -1417,6 +1417,150 @@ impl AgentTool for TerminalDestroyTool {
     }
 }
 
+/// Run one non-interactive shell command in the task workspace.
+///
+/// Lite mode exposes this instead of the four session tools. It is the same
+/// execution primitive (`sh -c`) that `terminal_exec` uses, without requiring
+/// the model to create and destroy a session first.
+pub struct BashTool;
+
+#[async_trait]
+impl AgentTool for BashTool {
+    fn spec(&self) -> ToolSpec {
+        ToolSpec {
+            name: "bash".into(),
+            description: "Run a shell command in the task workspace and return bounded stdout/stderr with the exit code. Use it to build, run tests and inspect failures. Requires write permission.".into(),
+            parameters: json!({
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                        "type": "string",
+                        "maxLength": MAX_TEXT_CHARS,
+                        "description": "Shell command to run in the task workspace."
+                    },
+                    "timeout_seconds": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": MAX_EXEC_TIMEOUT_SECS,
+                        "description": "Command timeout, default 120 seconds."
+                    }
+                }
+            }),
+        }
+    }
+
+    fn risk(&self) -> RiskLevel {
+        RiskLevel::High
+    }
+
+    fn requires_write(&self) -> bool {
+        true
+    }
+
+    fn executes(&self) -> bool {
+        true
+    }
+
+    fn timeout(&self) -> Duration {
+        Duration::from_secs(MAX_EXEC_TIMEOUT_SECS + 15)
+    }
+
+    async fn execute(
+        &self,
+        arguments: Value,
+        permissions: &PermissionSet,
+        cancellation: &CancellationToken,
+    ) -> Result<ToolOutcome, ToolError> {
+        if !permissions.allow_write {
+            return Err(ToolError::PermissionDenied(
+                "bash requires write permission".into(),
+            ));
+        }
+        let command = arguments
+            .get("command")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ToolError::InvalidArguments("command is required".into()))?;
+        validate_terminal_text(command)?;
+        let timeout_seconds = optional_u64(&arguments, "timeout_seconds")?.unwrap_or(120);
+        if timeout_seconds == 0 || timeout_seconds > MAX_EXEC_TIMEOUT_SECS {
+            return Err(ToolError::InvalidArguments(format!(
+                "timeout_seconds must be 1..={MAX_EXEC_TIMEOUT_SECS}"
+            )));
+        }
+        let cwd = permissions
+            .read_roots
+            .first()
+            .cloned()
+            .unwrap_or_else(|| PathBuf::from("."));
+        if !cwd.is_dir() {
+            return Err(ToolError::Failed(format!(
+                "task workspace is not a directory: {}",
+                cwd.display()
+            )));
+        }
+
+        let mut child = tokio::process::Command::new("sh");
+        child
+            .arg("-c")
+            .arg(command)
+            .current_dir(&cwd)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true);
+        let output = tokio::select! {
+            _ = cancellation.cancelled() => return Err(ToolError::Cancelled),
+            result = tokio::time::timeout(
+                Duration::from_secs(timeout_seconds),
+                child.output(),
+            ) => match result {
+                Ok(Ok(output)) => output,
+                Ok(Err(error)) => {
+                    return Err(ToolError::Failed(format!("cannot run bash: {error}")));
+                }
+                Err(_) => return Err(ToolError::TimedOut),
+            },
+        };
+
+        let exit = output.status.code().unwrap_or(-1);
+        let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if !stderr.trim().is_empty() {
+            if !text.is_empty() && !text.ends_with('\n') {
+                text.push('\n');
+            }
+            text.push_str("[stderr]\n");
+            text.push_str(&stderr);
+        }
+        let sanitized = sanitize_terminal_output(&text);
+        let truncated = sanitized.chars().count() > MAX_OUTPUT_BYTES;
+        let content = bounded_text(&sanitized, MAX_OUTPUT_BYTES);
+        let mut metadata = BTreeMap::new();
+        metadata.insert("cwd".into(), cwd.display().to_string());
+        metadata.insert("exit".into(), exit.to_string());
+        metadata.insert(
+            "status".into(),
+            if output.status.success() {
+                "ok".into()
+            } else {
+                "failed".into()
+            },
+        );
+        metadata.insert("truncated".into(), truncated.to_string());
+        Ok(ToolOutcome {
+            summary: if output.status.success() {
+                format!("命令完成（exit {exit}）")
+            } else {
+                format!("命令失败（exit {exit}）")
+            },
+            content,
+            metadata,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[cfg(unix)]
@@ -1434,6 +1578,64 @@ mod tests {
             allow_network: false,
             allow_write: true,
         }
+    }
+
+    #[tokio::test]
+    async fn bash_runs_command_and_returns_output() {
+        let dir = tempfile::tempdir().unwrap();
+        let permissions = write_permissions(dir.path());
+        let cancellation = CancellationToken::new();
+        let outcome = BashTool
+            .execute(
+                json!({"command": "printf bash-ok"}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        assert!(outcome.content.contains("bash-ok"));
+        assert_eq!(outcome.metadata.get("exit").map(String::as_str), Some("0"));
+        assert_eq!(
+            outcome.metadata.get("status").map(String::as_str),
+            Some("ok")
+        );
+    }
+
+    #[tokio::test]
+    async fn bash_returns_failure_output_for_self_fix() {
+        let dir = tempfile::tempdir().unwrap();
+        let permissions = write_permissions(dir.path());
+        let cancellation = CancellationToken::new();
+        let outcome = BashTool
+            .execute(
+                json!({"command": "echo boom >&2; exit 3"}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+        assert!(outcome.content.contains("boom"));
+        assert_eq!(outcome.metadata.get("exit").map(String::as_str), Some("3"));
+        assert_eq!(
+            outcome.metadata.get("status").map(String::as_str),
+            Some("failed")
+        );
+    }
+
+    #[tokio::test]
+    async fn bash_requires_write_permission() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut permissions = write_permissions(dir.path());
+        permissions.allow_write = false;
+        let error = BashTool
+            .execute(
+                json!({"command": "printf nope"}),
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap_err();
+        assert!(matches!(error, ToolError::PermissionDenied(_)));
     }
 
     #[test]

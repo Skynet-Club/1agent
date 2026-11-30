@@ -1,0 +1,87 @@
+# Core lite profile — 2026-12-01
+
+Status: first implementation slice. Binary under test:
+`39d8485fb2f92c7cf8bc299bace995aa09a4d327d884883ddd84499874472cd2`
+(installed release build).
+
+Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
+
+## What changed
+
+- `1agent run --lite` and `1agent tui --lite`.
+- Lite default tools: `read_file`, `write_file`, `edit_file`, `bash`.
+- New `bash` tool: one call creates the shell context, runs `sh -c`, returns
+  bounded stdout/stderr and the exit code, and enforces write permission.
+- Lite system prompt: 225 tokens (estimated with the project estimator).
+- Lite tool schema: 595 tokens. Total fixed prompt + schema: **820 tokens**.
+- Lite TUI command surface: `/help`, `/status`, `/clear`, `/quit`, `/model`,
+  `/tools` (6 commands).
+- `scripts/benchmark-lite.sh`: creates fresh fixtures and records pass/fail,
+  wall time, tool calls and model calls.
+
+The full profile keeps its existing loop and acceptance path; the new `bash`
+tool is registered there too. Lite keeps the normal loop and adds no new
+acceptance queue; it simply advertises four tools and a small prompt.
+
+## Benchmark
+
+Eleven synthetic tasks: bugfix, feature, refactor, test repair, multi-file
+config, prototype, JSON sum, missing import, shell script, two-file repair and a
+multi-file unittest suite repair. Each task is created fresh, run once, and
+checked by a shell assertion. Same model, same 12-step / 20-tool-call / 300s
+budget.
+
+| Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
+|---|---:|---:|---:|---:|---:|
+| lite | **11/11** | **11/11** | **5.8s** | 44 | 51 |
+| full (`--no-fast`) | **11/11** | 9/11 | 17.7s | 56 | 68 |
+
+Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
+records and prompts are under `lite/*/result.json` and `full/*/result.json`.
+
+The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
+off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
+and the four advertised tools.
+
+Multi smoke: `1agent run --lite --multi` called `spawn_agent`, the child wrote
+`child.txt` with `child-ok`, and the parent read it back with `read_file`.
+Parent tools: `bash` → `spawn_agent` → `read_file`. Evidence is under
+`multi/` (parent and child journals).
+
+## Tests
+
+- `tools::terminal::tests::bash_runs_command_and_returns_output`
+- `tools::terminal::tests::bash_returns_failure_output_for_self_fix`
+- `tools::terminal::tests::bash_requires_write_permission`
+- `runtime::tests::lite_advertises_four_tools_and_a_small_prompt`
+- `runtime::tests::lite_multi_adds_only_spawn_agent`
+- `runtime::tests::lite_resume_keeps_the_four_tool_surface`
+- `tui_commands::tests::lite_surface_keeps_only_six_commands`
+- `tui::tests::lite_drawer_hides_prompts_and_advanced_commands`
+- `tool_search_cli` updated for the new `bash` tool.
+
+`scripts/verify.sh` passes: fmt, strict clippy, full tests, core-v3 8/8,
+claims check.
+
+## Limits
+
+- Eleven tasks, not the planned 20; they are deterministic fixtures, not a
+  long-horizon benchmark. The full profile had two status exceptions: the bugfix and suite-repair runs
+  wrote and ran the fixes but did not obtain the acceptance receipt the full
+  path expects, so they stayed conditional.
+- Pi, OpenCode and Claude Code baselines were not run: Pi with automatic
+  approvals was blocked by the local permission policy, and the other agents
+  need their own provider/session setup. This is recorded as blocked, not
+  passed.
+- `--multi` has one real smoke run (one child); no larger fan-out benchmark yet.
+  No long-task resume run in this slice.
+- The installed release binary is the measured artifact; debug runs are not
+  used for the table.
+
+## Next
+
+1. Expand the benchmark to 20 tasks, including a long task with an interruption
+   and resume.
+2. Benchmark `--multi` with real subagents/worktrees.
+3. Build and install the release binary; re-run the six-task benchmark.
+4. Keep the surface budget below 1,000 tokens and four default tools.

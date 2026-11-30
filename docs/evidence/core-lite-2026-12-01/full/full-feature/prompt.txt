@@ -1,0 +1,1 @@
+在 mathx.py 里实现 add(a, b)，然后运行 python3 -c 'from mathx import add; assert add(2, 3) == 5; print("ok")' 确认通过。

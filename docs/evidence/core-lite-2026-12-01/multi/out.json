@@ -1,0 +1,46 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "child.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 child.txt 已在本轮读取（sha256 7adf480b0a0e361c71403568f9cdf454cc39e6229c054bc50d1df2bc36fe39cc）"
+      }
+    ],
+    "conclusion": "已用 spawn_agent（allow_write=true，workspace=/tmp/multi-test.SDOXEl）派子代理把 child.txt 写成 child-ok，子代理返回 completed（status 因写入类操作缺少验收收据被运行时标为 conditional），我随后用 read_file 复核 child.txt 内容为 \"child-ok\"（8 字节，sha256 7adf480b…e39cc），确认无误，ok。无阻塞项。",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "child.txt",
+        "statement": "read_file recorded sha256 7adf480b0a0e361c71403568f9cdf454cc39e6229c054bc50d1df2bc36fe39cc"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/multi-test.SDOXEl/journal/373e37e6-2dae-4674-bb92-c3d8b6fd6dda.jsonl",
+  "run_id": "373e37e6-2dae-4674-bb92-c3d8b6fd6dda",
+  "stop_reason": "completed"
+}

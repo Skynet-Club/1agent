@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "shell-script",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "hello.sh 已建好并设成可执行，`./hello.sh` 实测输出 hello、退出码 0，验收回执 accepted（digest 627948e4…）。",
+  "tool_calls": 3,
+  "model_calls": 4,
+  "time_ms": 10701,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "新建可执行的 hello.sh，运行后输出 hello；用 chmod +x 和 ./hello.sh 确认。"
+}

@@ -1,0 +1,1 @@
+修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print("ok")' 确认。

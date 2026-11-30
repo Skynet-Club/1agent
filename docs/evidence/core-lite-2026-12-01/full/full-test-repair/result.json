@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "test-repair",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "calc.py 的 mul 原为 a + b，已改为 a * b；指定断言命令输出 ok 且退出码 0，验收 gate 返回 accepted（contract_digest 656db97b308bcd56e4fdaea1ab7d70021c64f81d80e44269d02c863e01220690）。",
+  "tool_calls": 5,
+  "model_calls": 6,
+  "time_ms": 16258,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "calc.py 的 mul 实现错了，修复它，运行 python3 -c 'from calc import mul; assert mul(2, 3) == 6; print(\"ok\")' 确认通过。"
+}

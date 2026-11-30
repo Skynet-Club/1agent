@@ -656,6 +656,27 @@ pub fn commands_for_surface(
         .collect()
 }
 
+/// Lite mode keeps only the small command surface: help, status, model,
+/// clear, tools and quit.
+pub fn commands_for_lite_surface(
+    host: &HostBinding,
+    stage: CommandStage,
+    running: bool,
+) -> Vec<TuiCommandSpec> {
+    const LITE: &[TuiCommandId] = &[
+        TuiCommandId::Help,
+        TuiCommandId::Status,
+        TuiCommandId::Model,
+        TuiCommandId::Clear,
+        TuiCommandId::Tools,
+        TuiCommandId::Quit,
+    ];
+    commands_for_surface(host, stage, running)
+        .into_iter()
+        .filter(|spec| LITE.contains(&spec.id))
+        .collect()
+}
+
 /// One drawer row: an available command or a command that exists for this
 /// scope but is gated by stage or a running task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1525,6 +1546,26 @@ mod tests {
         assert_eq!(
             commands_for_surface(&master, CommandStage::Running, false).len(),
             42
+        );
+    }
+
+    #[test]
+    fn lite_surface_keeps_only_six_commands() {
+        let commands =
+            commands_for_lite_surface(&host(HostKind::Standalone), CommandStage::NoMission, false);
+        assert_eq!(
+            commands
+                .iter()
+                .map(|command| command.id)
+                .collect::<Vec<_>>(),
+            vec![
+                TuiCommandId::Help,
+                TuiCommandId::Status,
+                TuiCommandId::Clear,
+                TuiCommandId::Quit,
+                TuiCommandId::Model,
+                TuiCommandId::Tools,
+            ]
         );
     }
 

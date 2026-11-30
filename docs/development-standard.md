@@ -89,6 +89,10 @@ Every change follows this order; no stage may be skipped:
 - The 7-scenario Claude matrix and the N=3 real-task report are recorded in
   `docs/evidence/claude-baseline-2026-11-30/`; independent review decisions are
   attached there. External human review remains the final release gate.
+- The active plan is `docs/super-agent-core-plan-2026-12-01.md`: one sharp
+  knife (finish long tasks and return usable results) under the "simple but not
+  simplistic" rule. The Claude parity list is deferred backlog, not the
+  roadmap; parity surfaces do not block the core.
 
-These gaps are blockers for a 10/10 claim; they are not allowed to be hidden
-behind a green unit-test run.
+These gaps are deferred backlog for the core knife; they are not allowed to be
+presented as finished, and the active plan decides when they return.

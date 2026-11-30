@@ -1,6 +1,9 @@
 # 10/10 Super-Agent program — 2026-11-29
 
 Status: active. Product line: super-agent for the super-individual.
+The active plan is `docs/super-agent-core-plan-2026-12-01.md`: one sharp knife
+(finish long tasks and return usable results) under the "simple but not
+simplistic" rule. Claude parity is deferred backlog.
 
 ## Definition of 10/10
 

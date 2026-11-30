@@ -1,0 +1,1 @@
+新建可执行的 hello.sh，运行后输出 hello；用 chmod +x 和 ./hello.sh 确认。

@@ -1,0 +1,1 @@
+把 geom.rs 里的 area 函数重命名为 rectangle_area，更新 main.rs 的调用，运行 rustc main.rs -o geom 并确认程序输出 12。

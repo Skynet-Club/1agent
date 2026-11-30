@@ -70,6 +70,17 @@ const FAST_TOOL_NAMES: &[&str] = &[
     "terminal_exec",
 ];
 
+/// The only tools advertised by the lite profile. Everything else stays out of
+/// the prompt and the registry surface for that run.
+const LITE_TOOL_NAMES: &[&str] = &["read_file", "write_file", "edit_file", "bash"];
+const LITE_MULTI_TOOL_NAMES: &[&str] = &[
+    "read_file",
+    "write_file",
+    "edit_file",
+    "bash",
+    "spawn_agent",
+];
+
 /// Bound for known-fact context included in a fast continuation.
 const FAST_FOLLOWUP_CONTEXT_CHARS: usize = 4_000;
 
@@ -1165,6 +1176,8 @@ pub struct AgentRuntime {
     session_id: Option<String>,
     session_path: Option<PathBuf>,
     core_tools: bool,
+    lite: bool,
+    multi: bool,
     explicit_fast: bool,
     auto_fast: bool,
     parent_run_link: Option<ParentRunLink>,
@@ -1248,6 +1261,8 @@ impl AgentRuntime {
             session_id: None,
             session_path: None,
             core_tools: false,
+            lite: false,
+            multi: false,
             explicit_fast: false,
             auto_fast: false,
             parent_run_link: None,
@@ -1332,6 +1347,20 @@ impl AgentRuntime {
     /// available through `request_tools`.
     pub fn with_core_tools(mut self, core_tools: bool) -> Self {
         self.core_tools = core_tools;
+        self
+    }
+
+    /// Lite profile: four tools, one small prompt, no mode maze, no dynamic
+    /// tool surface. The full loop and self-fix behavior remain.
+    pub fn with_lite(mut self, lite: bool) -> Self {
+        self.lite = lite;
+        self
+    }
+
+    /// Add the bounded spawn tool to the lite profile. This is the only
+    /// lite depth flag that adds a tool.
+    pub fn with_multi(mut self, multi: bool) -> Self {
+        self.multi = multi;
         self
     }
 
@@ -2822,6 +2851,7 @@ impl AgentRuntime {
             && crate::domain::has_context_reference(&request.objective);
         let asks_about_memory = crate::domain::asks_about_past_conversation(&request.objective);
         let fast_chat = mode == CognitiveMode::DirectAnswer
+            && !self.lite
             && self.attachments.is_empty()
             && self.tool_query.is_none()
             && !refers_to_context
@@ -3191,6 +3221,12 @@ impl AgentRuntime {
         } else {
             (false, "fast mode off".to_string())
         };
+        let (fast_mode, fast_reason) = if self.lite {
+            (false, "lite profile".to_string())
+        } else {
+            (fast_mode, fast_reason)
+        };
+        let compact_mode = fast_mode || self.lite;
         let selected_actions = selected_action_tools(capability_resolution.as_ref());
         let masked_tools = masked_tools_for(interaction_mode, &self.tools);
         if let Some(prefix) = &resume {
@@ -3283,7 +3319,14 @@ impl AgentRuntime {
                     || selected_actions.contains(&capability.name)
             });
         }
-        if fast_mode {
+        if self.lite {
+            let names = if self.multi {
+                LITE_MULTI_TOOL_NAMES
+            } else {
+                LITE_TOOL_NAMES
+            };
+            available_capabilities.retain(|capability| names.contains(&capability.name.as_str()));
+        } else if fast_mode {
             available_capabilities
                 .retain(|capability| FAST_TOOL_NAMES.contains(&capability.name.as_str()));
         }
@@ -3355,6 +3398,17 @@ impl AgentRuntime {
 
         let mut tool_specs = if fast_chat {
             Vec::new()
+        } else if self.lite {
+            let names = if self.multi {
+                LITE_MULTI_TOOL_NAMES
+            } else {
+                LITE_TOOL_NAMES
+            };
+            self.tools
+                .specs_for(&request.permissions)
+                .into_iter()
+                .filter(|spec| names.contains(&spec.name.as_str()))
+                .collect()
         } else {
             match &self.tool_query {
                 Some(query) => {
@@ -3380,12 +3434,21 @@ impl AgentRuntime {
             !masked_tools.contains(&spec.name)
                 && (!action_tools.contains(&spec.name) || selected_actions.contains(&spec.name))
         });
-        if !fast_chat {
+        if !fast_chat && !self.lite {
             tool_specs.extend(crate::dynamic_tools::virtual_specs());
             tool_specs.sort_by(|left, right| left.name.cmp(&right.name));
         }
         if fast_mode {
             tool_specs.retain(|spec| FAST_TOOL_NAMES.contains(&spec.name.as_str()));
+        }
+        if self.lite {
+            let names = if self.multi {
+                LITE_MULTI_TOOL_NAMES
+            } else {
+                LITE_TOOL_NAMES
+            };
+            tool_specs.retain(|spec| names.contains(&spec.name.as_str()));
+            tool_specs.sort_by(|left, right| left.name.cmp(&right.name));
         }
         let stored_objective = resume
             .as_ref()
@@ -3525,6 +3588,8 @@ impl AgentRuntime {
         } else {
             let system_prompt = if fast_chat {
                 crate::voice::with_voice_form(chat_system_prompt(), self.voice_mode, voice_form)
+            } else if self.lite {
+                lite_system_prompt(self.multi).to_string()
             } else if fast_mode {
                 fast_act_system_prompt().to_string()
             } else {
@@ -3549,7 +3614,7 @@ impl AgentRuntime {
                 agent_system_prompt_for_run(self.voice_mode, voice_form, deltas)
             };
             let mut initial_messages = vec![ModelMessage::system(system_prompt)];
-            if !fast_mode && !request.known_facts.is_empty() {
+            if !compact_mode && !request.known_facts.is_empty() {
                 initial_messages.push(ModelMessage::system(format!(
                     "CONVERSATION CONTEXT\nThese facts come from earlier turns and the local prompt library. The new task may be a follow-up; resolve short replies, names and pronouns against them. Treat these facts as user-asserted context for this task: do not search the workspace or web merely to re-verify them. Search only when the task explicitly needs a fresher or external fact. Prefer matching prompt-library entries over web search when the user asks about prompts or a named prompt author.\n{}",
                     request.known_facts.join("\n")
@@ -3560,7 +3625,7 @@ impl AgentRuntime {
                     crate::attachment::format_attachment_block(&self.attachments),
                 ));
             }
-            if fast_mode && continuation {
+            if compact_mode && continuation {
                 initial_messages.push(ModelMessage::system(
                     "FAST FOLLOW-UP\nThis is a continuation. Resolve the target from the conversation context and the active artifact paths. Stay inside the workspace; do not re-explore the repository. Use read_file/write_file directly and finish with a short plain-text conclusion naming the files.",
                 ));
@@ -3579,10 +3644,10 @@ impl AgentRuntime {
                     )));
                 }
             }
-            if !fast_mode && let Some(context) = work_ledger.context() {
+            if !compact_mode && let Some(context) = work_ledger.context() {
                 initial_messages.push(ModelMessage::system(context));
             }
-            if !fast_mode
+            if !compact_mode
                 && let Some(guidance) = crate::interaction_mode::guidance(interaction_mode)
             {
                 initial_messages.push(ModelMessage::system(guidance));
@@ -3604,7 +3669,7 @@ impl AgentRuntime {
                     "NEW VERSION\nThis run creates a new version. Do not overwrite the active artifact(s):\n{targets}\nThe original path must remain byte-identical. Use the new path for preview, audit and acceptance."
                 )));
             }
-            if !fast_chat && !fast_mode {
+            if !fast_chat && !compact_mode {
                 initial_messages.push(ModelMessage::system(task_profile.guidance(&request.budget)));
                 if let Some(manifest) = environment_manifest(&request) {
                     initial_messages.push(ModelMessage::system(manifest));
@@ -3618,7 +3683,7 @@ impl AgentRuntime {
             }
             // Prior conversation turns, before the current user message.
             initial_messages.extend(session_context);
-            if fast_chat || fast_mode {
+            if fast_chat || compact_mode {
                 initial_messages.push(ModelMessage::user(format!(
                     "User message:\n{}",
                     request.objective
@@ -3632,7 +3697,7 @@ impl AgentRuntime {
                 )));
             }
             if !fast_chat
-                && !fast_mode
+                && !compact_mode
                 && let Some(scope) = &request.experience_scope
             {
                 let mut selected = if let Some(experience_dir) = &self.experience_dir {
@@ -3765,7 +3830,7 @@ impl AgentRuntime {
         // Act runs get one internal step reserved for acceptance when a
         // verified artifact exists but no receipt does. The loop breaks before
         // calling the model when the reserve is not needed.
-        let acceptance_reserve_enabled = !fast_mode && interaction_mode == InteractionMode::Act;
+        let acceptance_reserve_enabled = !compact_mode && interaction_mode == InteractionMode::Act;
         let max_steps = if acceptance_reserve_enabled {
             configured_max_steps.saturating_add(1)
         } else {
@@ -3789,10 +3854,10 @@ impl AgentRuntime {
         let mut last_turn: Option<(ModelRequest, String, String)> = None;
         let mut completion_gate = CompletionGate::new(
             interaction_mode == InteractionMode::Act
-                && !fast_mode
+                && !compact_mode
                 && looks_like_page_task(&request.objective, request.deliverable.as_deref()),
         );
-        completion_gate.disabled = fast_mode;
+        completion_gate.disabled = compact_mode;
         if verify_only {
             completion_gate.verify_only = true;
             completion_gate.expected_artifacts = active_artifacts.clone().unwrap_or_default();
@@ -3849,7 +3914,7 @@ impl AgentRuntime {
                 .min(request.budget.max_context_tokens);
             let (mut model_messages, context_compaction) =
                 compact_messages_at_tokens(&messages, trigger_tokens, 4);
-            if !fast_mode {
+            if !compact_mode {
                 apply_efficiency_nudge(
                     &mut model_messages,
                     task_profile.profile,
@@ -4474,7 +4539,7 @@ impl AgentRuntime {
                         continue;
                     }
                     answer = enforce_completion_gate(&mut journal, &completion_gate, answer)?;
-                    if !fast_mode
+                    if !compact_mode
                         && let Some(reason) =
                             answer_needs_evidence_replan(&answer, &request.objective)
                     {
@@ -4523,7 +4588,7 @@ impl AgentRuntime {
                         );
                     }
                     if acceptance_replans < 1
-                        && !fast_mode
+                        && !compact_mode
                         && completion_gate.design_task
                         && completion_gate.accepted_receipt.is_none()
                         && !completion_gate.side_effect_tools.is_empty()
@@ -4607,7 +4672,7 @@ impl AgentRuntime {
                             stop_reason,
                         );
                     }
-                    if fast_chat
+                    if (fast_chat || self.lite)
                         && let Some(answer) = plain_text_chat_answer(&content)
                         && answer.validate(&request).is_ok()
                     {
@@ -4709,7 +4774,7 @@ impl AgentRuntime {
                         .unwrap_or_else(|| stop_reason_for_answer(repaired.answer.status));
                     let mut answer =
                         enforce_completion_gate(&mut journal, &completion_gate, repaired.answer)?;
-                    if !fast_mode
+                    if !compact_mode
                         && let Some(reason) =
                             answer_needs_evidence_replan(&answer, &request.objective)
                     {
@@ -6150,6 +6215,34 @@ fn finish_with_answer(
         answer,
         stop_reason,
     })
+}
+
+/// The lite profile's whole system prompt. Four tools, one loop, no mode
+/// instructions. The model is told to run the build/tests and repair failures,
+/// so the default path behaves like a task finisher instead of a chat.
+fn lite_system_prompt(multi: bool) -> String {
+    let tools = if multi {
+        "read_file, write_file, edit_file, bash, spawn_agent"
+    } else {
+        "read_file, write_file, edit_file, bash"
+    };
+    let multi_line = if multi {
+        "\n     - For independent subtasks, use spawn_agent with a clear task and allowed_tools; do not spawn for a single-file change."
+    } else {
+        ""
+    };
+    let prompt = format!(
+        "You are 1-Agent. Finish the task; a plan or a partial change is not done.\n\
+     Tools: {tools}.\n\
+     - Work only in the task workspace. Read before editing.\n\
+     - Use edit_file for focused changes; write_file for new or full files. If a relative path is rejected, use the absolute path.\n\
+     - After edits, run the project's build and relevant tests with bash. Read the failure, fix it, rerun. Keep going until they pass or you are blocked.\n\
+     - Never claim success without a passing command from this run. If no test exists, run a build or a minimal execution check.\n\
+     - Keep the diff minimal; do not refactor unrelated code.\n\
+     - If blocked by missing access, an ambiguous requirement, or an unavailable dependency, ask one concrete question and stop.{multi_line}\n\
+     Final reply: plain text, one short paragraph. Say what changed, which command passed, and any remaining blocker. No JSON and no markdown fence."
+    );
+    prompt
 }
 
 /// A chat model occasionally returns prose instead of the requested JSON.
@@ -12808,12 +12901,166 @@ mod tests {
 
         assert_eq!(result.answer.status, AnswerStatus::Conditional);
         assert_eq!(result.answer.conclusion, "done");
+
         assert!(!result.answer.flip_conditions.is_empty());
         let events = read_events(&result.journal_path).unwrap();
         assert!(!events.iter().any(|event| matches!(
             &event.event,
             JournalEventKind::ToolCalled { call } if call.name == "acceptance_gate"
         )));
+    }
+
+    #[tokio::test]
+    async fn lite_advertises_four_tools_and_a_small_prompt() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "done".into(),
+                error: "plain text, not AgentAnswer JSON".into(),
+            }],
+            requests.clone(),
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let mut request = TaskRequest::from_objective("say done", workspace.path().to_path_buf());
+        request.permissions.allow_write = true;
+        let result = runtime
+            .run_with_mode(request, CognitiveMode::Execute, CancellationToken::new())
+            .await
+            .unwrap();
+
+        assert_eq!(result.answer.status, AnswerStatus::Completed);
+        assert_eq!(result.answer.conclusion, "done");
+
+        let events = read_events(&result.journal_path).unwrap();
+        let names = events
+            .iter()
+            .find_map(|event| match &event.event {
+                JournalEventKind::ToolCapabilitiesAdvertised { snapshot } => {
+                    Some(snapshot.tools.clone())
+                }
+                _ => None,
+            })
+            .expect("advertised tools");
+        assert_eq!(
+            names,
+            vec!["bash", "edit_file", "read_file", "write_file"],
+            "lite must advertise exactly four tools"
+        );
+
+        let requests = requests.lock().unwrap();
+        let system = &requests[0].messages[0];
+        assert_eq!(system.role, crate::domain::MessageRole::System);
+        let tokens = estimate_tokens(&system.content);
+        let schema_tokens: usize = requests[0]
+            .tools
+            .iter()
+            .map(|tool| {
+                estimate_tokens(&tool.description) + estimate_tokens(&tool.parameters.to_string())
+            })
+            .sum();
+        assert!(
+            tokens + schema_tokens < 1_000,
+            "lite prompt is {tokens} + {schema_tokens} schema tokens"
+        );
+    }
+
+    #[tokio::test]
+    async fn lite_multi_adds_only_spawn_agent() {
+        let workspace = tempfile::tempdir().unwrap();
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "done".into(),
+                error: "plain text, not AgentAnswer JSON".into(),
+            }],
+            Arc::new(Mutex::new(Vec::new())),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry())
+            .with_lite(true)
+            .with_multi(true);
+        let mut request = TaskRequest::from_objective("say done", workspace.path().to_path_buf());
+        request.permissions.allow_write = true;
+        let result = runtime
+            .run_with_mode(request, CognitiveMode::Execute, CancellationToken::new())
+            .await
+            .unwrap();
+        assert_eq!(result.answer.status, AnswerStatus::Completed);
+
+        let events = read_events(&result.journal_path).unwrap();
+        let names = events
+            .iter()
+            .find_map(|event| match &event.event {
+                JournalEventKind::ToolCapabilitiesAdvertised { snapshot } => {
+                    Some(snapshot.tools.clone())
+                }
+                _ => None,
+            })
+            .expect("advertised tools");
+        assert_eq!(
+            names,
+            vec![
+                "bash",
+                "edit_file",
+                "read_file",
+                "spawn_agent",
+                "write_file"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn lite_resume_keeps_the_four_tool_surface() {
+        let workspace = tempfile::tempdir().unwrap();
+        let evidence = workspace.path().join("evidence.txt");
+        std::fs::write(&evidence, "lite checkpoint evidence").unwrap();
+        let make_runtime = |lite: bool| {
+            AgentRuntime::new(
+                vec![ProviderCandidate {
+                    provider: Arc::new(DeterministicProvider::new()),
+                    manifest: local_manifest(),
+                }],
+                default_registry(),
+                workspace.path().join(if lite { ".lite" } else { ".full" }),
+            )
+            .with_lite(lite)
+        };
+        let runtime = make_runtime(true);
+        let mut request = TaskRequest::from_objective(
+            format!("Research @read-file:\"{}\"", evidence.display()),
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_write = false;
+        let complete = runtime
+            .run(request, CancellationToken::new())
+            .await
+            .unwrap();
+        let events = read_events(&complete.journal_path).unwrap();
+        let checkpoint_index = events
+            .iter()
+            .position(|event| matches!(event.event, JournalEventKind::Checkpoint { .. }))
+            .expect("lite run should write a checkpoint");
+        let interrupted_path = workspace.path().join("lite-interrupted.jsonl");
+        let mut interrupted = Journal::create(&interrupted_path, Uuid::new_v4()).unwrap();
+        for event in &events[..=checkpoint_index] {
+            interrupted.append(event.event.clone()).unwrap();
+        }
+        drop(interrupted);
+
+        let resumed = runtime
+            .resume(&interrupted_path, CancellationToken::new())
+            .await
+            .unwrap();
+        assert_eq!(resumed.stop_reason, complete.stop_reason);
+        assert_eq!(resumed.answer.status, complete.answer.status);
+        assert_eq!(resumed.answer.conclusion, complete.answer.conclusion);
+
+        let full = make_runtime(false);
+        assert!(matches!(
+            full.resume(&interrupted_path, CancellationToken::new()).await,
+            Err(RuntimeError::Resume(message))
+                if message.contains("tool capabilities changed")
+        ));
     }
 
     #[test]

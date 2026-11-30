@@ -872,6 +872,7 @@ pub struct TuiState {
     pub timeout_seconds: u64,
     pub prompt_language: PromptLanguage,
     theme: Theme,
+    lite_mode: bool,
     host_binding: HostBinding,
     command_stage: CommandStage,
     session_id: Option<String>,
@@ -956,6 +957,7 @@ impl TuiState {
             timeout_seconds,
             prompt_language: PromptLanguage::Zh,
             theme: Theme::default(),
+            lite_mode: false,
             host_binding: HostBinding::standalone(),
             command_stage: CommandStage::NoMission,
             session_id: None,
@@ -1543,6 +1545,14 @@ impl TuiState {
 
     pub fn theme(&self) -> Theme {
         self.theme
+    }
+
+    pub fn set_lite_mode(&mut self, lite: bool) {
+        self.lite_mode = lite;
+    }
+
+    pub fn lite_mode(&self) -> bool {
+        self.lite_mode
     }
 
     pub fn set_theme(&mut self, theme: Theme) {
@@ -2465,14 +2475,32 @@ impl TuiState {
                 self.prompt_language,
             );
         }
-        drawer_rows(
+        let mut rows = drawer_rows(
             &self.input,
             &self.host_binding,
             self.command_stage,
             self.run_active(),
             &self.recent_commands,
             self.prompt_language,
-        )
+        );
+        if self.lite_mode {
+            rows.retain(|row| {
+                matches!(
+                    row.entry,
+                    DrawerEntry::Command(entry)
+                        if matches!(
+                            entry.spec.id,
+                            TuiCommandId::Help
+                                | TuiCommandId::Status
+                                | TuiCommandId::Clear
+                                | TuiCommandId::Quit
+                                | TuiCommandId::Model
+                                | TuiCommandId::Tools
+                        )
+                )
+            });
+        }
+        rows
     }
 
     pub fn filtered_drawer_entries(&self) -> Vec<DrawerEntry> {
@@ -7971,6 +7999,28 @@ mod tests {
                 .iter()
                 .all(|command| command.name != "/approve")
         );
+    }
+
+    #[test]
+    fn lite_drawer_hides_prompts_and_advanced_commands() {
+        let mut state = TuiState::new("mock", 6, 120);
+        state.set_lite_mode(true);
+        state.set_input("/");
+        let rows = state.filtered_drawer_rows();
+        assert!(rows.iter().all(|row| row.entry.prompt().is_none()));
+        assert!(rows.iter().all(|row| {
+            row.entry.command().is_some_and(|entry| {
+                matches!(
+                    entry.spec.id,
+                    TuiCommandId::Help
+                        | TuiCommandId::Status
+                        | TuiCommandId::Clear
+                        | TuiCommandId::Quit
+                        | TuiCommandId::Model
+                        | TuiCommandId::Tools
+                )
+            })
+        }));
     }
 
     #[test]

@@ -1,0 +1,1 @@
+新建 fizzbuzz.py：打印 1 到 15，3 的倍数打印 Fizz，5 的倍数打印 Buzz，15 的倍数打印 FizzBuzz；运行 python3 fizzbuzz.py 确认最后一行是 FizzBuzz。

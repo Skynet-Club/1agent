@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "suite-repair",
+  "check": "pass",
+  "status": "conditional",
+  "conclusion": "`python3 -m unittest -q` 现在输出 `Ran 2 tests / OK`，退出码 0：calc 的 add 写成了减法、mul 写成了加法，改成正确运算符后通过，tests/test_calc.py 与备份 .orig 逐字节一致。  [验收门] 本次运行执行过写入类工具（bash），但没有获得 accepted 验收收据；运行时已把状态降为 conditional。",
+  "tool_calls": 7,
+  "model_calls": 7,
+  "time_ms": 18771,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "运行 python3 -m unittest -q；修复 calc 包里的错误直到全部测试通过；不要修改 tests/test_calc.py。"
+}

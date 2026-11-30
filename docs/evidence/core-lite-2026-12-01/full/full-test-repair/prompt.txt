@@ -1,0 +1,1 @@
+calc.py 的 mul 实现错了，修复它，运行 python3 -c 'from calc import mul; assert mul(2, 3) == 6; print("ok")' 确认通过。

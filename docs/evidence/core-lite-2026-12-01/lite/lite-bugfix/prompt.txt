@@ -1,0 +1,1 @@
+修复 counter.rs 里的 off-by-one 错误，运行 rustc 并确认程序输出 ok；只改必要的一行。
