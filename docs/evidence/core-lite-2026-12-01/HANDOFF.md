@@ -5,7 +5,7 @@
 - Installed binary: `/home/skynet/.local/bin/1agent`
 - SHA-256: `0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a`
 - Last release-code commit: `7fe1f91`
-- Latest evidence commit: `a7d39b2`
+- Latest evidence commit: `58be428`
 - `scripts/verify.sh`: pass (fmt, strict clippy, all tests, core-v3 8/8,
   claims check)
 
@@ -24,13 +24,13 @@
   passes. A crash during an in-flight tool still fails closed.
 - Large-repo read-only lookup on the real 1Agent tree found `LITE_TOOL_NAMES`
   and its three uses.
-- 13 synthetic coding tasks: lite **13/13**, full **13/13**.
-  Lite N=3 **39/39** at 5.4s average; full N=3 **39/39** at 19.8s average.
+- 20 synthetic coding tasks: lite **20/20**, full **20/20**; lite 5.3s
+  average, full 22.3s average. The 13-task N=3 run is **39/39** for both.
 
 ## What is not done
 
 - Plan Mode, rewind, notebook editing, custom commands.
-- 20 real long-horizon tasks (the 13 are deterministic fixtures).
+- 20 tasks are deterministic fixtures; real long-horizon tasks are still pending.
 - Pi / OpenCode / Claude Code baselines were blocked by the local permission
   policy or separate provider setup.
 - OS-level sandbox, macOS/Windows, second real model.
