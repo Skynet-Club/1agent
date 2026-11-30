@@ -1,1 +1,1 @@
-ONEAGENT_BIN=/home/skynet/.local/bin/1agent AGENTS=lite ./scripts/benchmark-lite.sh /tmp/core-bench-release-lite11
+ONEAGENT_BIN=/home/skynet/.local/bin/1agent AGENTS=lite ./scripts/benchmark-lite.sh /tmp/core-bench-final-lite

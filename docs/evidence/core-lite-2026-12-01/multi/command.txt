@@ -1,1 +1,1 @@
-cd /tmp/multi-test.SDOXEl && /home/skynet/.local/bin/1agent run --lite --multi --task "使用 spawn_agent ..." --config /home/skynet/.1a/config.json --read-root /tmp/multi-test.SDOXEl --journal-dir /tmp/multi-test.SDOXEl/journal --max-steps 10 --max-tool-calls 16 --timeout-seconds 240 --json
+cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "使用 spawn_agent ..." --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 10 --max-tool-calls 16 --timeout-seconds 240 --json

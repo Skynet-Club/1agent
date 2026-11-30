@@ -3,10 +3,10 @@
   "task": "feature",
   "check": "pass",
   "status": "completed",
-  "conclusion": "add(a, b) 已在 mathx.py 中实现为 return a + b；指定的验证命令退出码为 0 并输出 ok，接受检查的结论是 accepted（contract_digest 4b9a5f7a0296e7e38eee669539bc318f00a93be28b10879367978680bc944414）。原文件占位实现是 pass，改动只有一行，位于 /tmp/core-bench-release-full11/runs/full-feature/mathx.",
+  "conclusion": "add(a, b) 已实现为 `return a + b`，验证命令返回 ok、退出码 0，验收门判定 accepted（contract_digest 6b47639f…d7362，evidence_digest a1f9ba80…6b882c）。",
   "tool_calls": 4,
   "model_calls": 5,
-  "time_ms": 15847,
+  "time_ms": 13611,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "在 mathx.py 里实现 add(a, b)，然后运行 python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")' 确认通过。"

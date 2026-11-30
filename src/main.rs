@@ -7083,7 +7083,7 @@ async fn main() -> Result<()> {
             let started = std::time::Instant::now();
             let mode = match mode.as_deref() {
                 Some("auto") => infer_mode(&request),
-                None if lite => CognitiveMode::Execute,
+                None if lite && !read_only => CognitiveMode::Execute,
                 None => infer_mode(&request),
                 Some(value) => parse_cognitive_mode(value)?,
             };

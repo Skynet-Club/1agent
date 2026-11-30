@@ -1,7 +1,7 @@
 # Core lite profile — 2026-12-01
 
 Status: first implementation slice. Binary under test:
-`39d8485fb2f92c7cf8bc299bace995aa09a4d327d884883ddd84499874472cd2`
+`ae9f707d2eeb21c53766e02f9366de4caf6560776e17b47e306d7b67862997ea`
 (installed release build).
 
 Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
@@ -12,8 +12,8 @@ Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
 - Lite default tools: `read_file`, `write_file`, `edit_file`, `bash`.
 - New `bash` tool: one call creates the shell context, runs `sh -c`, returns
   bounded stdout/stderr and the exit code, and enforces write permission.
-- Lite system prompt: 225 tokens (estimated with the project estimator).
-- Lite tool schema: 595 tokens. Total fixed prompt + schema: **820 tokens**.
+- Lite system prompt: 249 tokens (estimated with the project estimator).
+- Lite tool schema: 597 tokens. Total fixed prompt + schema: **846 tokens**.
 - Lite TUI command surface: `/help`, `/status`, `/clear`, `/quit`, `/model`,
   `/tools` (6 commands).
 - `scripts/benchmark-lite.sh`: creates fresh fixtures and records pass/fail,
@@ -33,8 +33,8 @@ budget.
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **11/11** | **11/11** | **5.8s** | 44 | 51 |
-| full (`--no-fast`) | **11/11** | 9/11 | 17.7s | 56 | 68 |
+| lite | **11/11** | **11/11** | **5.2s** | 42 | 47 |
+| full (`--no-fast`) | **11/11** | **11/11** | 19.8s | 65 | 77 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
@@ -48,11 +48,22 @@ Multi smoke: `1agent run --lite --multi` called `spawn_agent`, the child wrote
 Parent tools: `bash` → `spawn_agent` → `read_file`. Evidence is under
 `multi/` (parent and child journals).
 
+TUI smoke: `1agent tui --lite` answered `/help` with exactly six commands
+(`/help`, `/status`, `/clear`, `/quit`, `/model`, `/tools`) and the drawer did
+not contain `/audit`. Transcript: `tui/transcript.txt`.
+
+Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
+found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3326,
+3405 and 3448, and returned completed without modifying files. It used 15 tool
+calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
+allows the existing read-only command allowlist; write commands stay blocked.
+
 ## Tests
 
 - `tools::terminal::tests::bash_runs_command_and_returns_output`
 - `tools::terminal::tests::bash_returns_failure_output_for_self_fix`
-- `tools::terminal::tests::bash_requires_write_permission`
+- `tools::terminal::tests::bash_allows_read_only_commands_without_write_permission`
+- `tools::terminal::tests::bash_blocks_a_write_command_without_write_permission`
 - `runtime::tests::lite_advertises_four_tools_and_a_small_prompt`
 - `runtime::tests::lite_multi_adds_only_spawn_agent`
 - `runtime::tests::lite_resume_keeps_the_four_tool_surface`
@@ -66,9 +77,7 @@ claims check.
 ## Limits
 
 - Eleven tasks, not the planned 20; they are deterministic fixtures, not a
-  long-horizon benchmark. The full profile had two status exceptions: the bugfix and suite-repair runs
-  wrote and ran the fixes but did not obtain the acceptance receipt the full
-  path expects, so they stayed conditional.
+  long-horizon benchmark.
 - Pi, OpenCode and Claude Code baselines were not run: Pi with automatic
   approvals was blocked by the local permission policy, and the other agents
   need their own provider/session setup. This is recorded as blocked, not

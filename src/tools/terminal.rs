@@ -1345,6 +1345,9 @@ fn writes_option(command: &str, arguments: &[&str]) -> bool {
         "date" => arguments
             .iter()
             .any(|argument| *argument == "-s" || argument.starts_with("--set")),
+        "rg" => arguments
+            .iter()
+            .any(|argument| *argument == "--pre" || argument.starts_with("--pre=")),
         _ => false,
     }
 }
@@ -1429,7 +1432,7 @@ impl AgentTool for BashTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "bash".into(),
-            description: "Run a shell command in the task workspace and return bounded stdout/stderr with the exit code. Use it to build, run tests and inspect failures. Requires write permission.".into(),
+            description: "Run a shell command in the task workspace and return bounded stdout/stderr with the exit code. Read-only commands work without write permission; write-capable commands require it.".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -1456,7 +1459,7 @@ impl AgentTool for BashTool {
     }
 
     fn requires_write(&self) -> bool {
-        true
+        false
     }
 
     fn executes(&self) -> bool {
@@ -1473,16 +1476,16 @@ impl AgentTool for BashTool {
         permissions: &PermissionSet,
         cancellation: &CancellationToken,
     ) -> Result<ToolOutcome, ToolError> {
-        if !permissions.allow_write {
-            return Err(ToolError::PermissionDenied(
-                "bash requires write permission".into(),
-            ));
-        }
         let command = arguments
             .get("command")
             .and_then(Value::as_str)
             .ok_or_else(|| ToolError::InvalidArguments("command is required".into()))?;
         validate_terminal_text(command)?;
+        if !permissions.allow_write && command_requires_write(command) {
+            return Err(ToolError::PermissionDenied(
+                "command may write; enable write permission".into(),
+            ));
+        }
         let timeout_seconds = optional_u64(&arguments, "timeout_seconds")?.unwrap_or(120);
         if timeout_seconds == 0 || timeout_seconds > MAX_EXEC_TIMEOUT_SECS {
             return Err(ToolError::InvalidArguments(format!(
@@ -1623,13 +1626,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn bash_requires_write_permission() {
+    async fn bash_allows_read_only_commands_without_write_permission() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut permissions = write_permissions(dir.path());
+        permissions.allow_write = false;
+        let outcome = BashTool
+            .execute(
+                json!({"command": "printf read-only-ok"}),
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert!(outcome.content.contains("read-only-ok"));
+    }
+
+    #[tokio::test]
+    async fn bash_blocks_a_write_command_without_write_permission() {
         let dir = tempfile::tempdir().unwrap();
         let mut permissions = write_permissions(dir.path());
         permissions.allow_write = false;
         let error = BashTool
             .execute(
-                json!({"command": "printf nope"}),
+                json!({"command": "echo nope > out.txt"}),
                 &permissions,
                 &CancellationToken::new(),
             )
