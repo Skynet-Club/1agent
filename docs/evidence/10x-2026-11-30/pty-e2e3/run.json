@@ -1,0 +1,22 @@
+状态：有条件完成
+结论：四条工具调用已按要求完成：terminal_create 建立 PTY，terminal_write 输入 printf 'pty-final-ok\n' 并回车，terminal_output 读到含 pty-final-ok 的输出，terminal_destroy 已销毁会话；全程未使用 terminal_exec。
+
+[验收门] 本次运行执行过写入类工具（terminal_write），但没有获得 accepted 验收收据；运行时已把状态降为 conditional。
+信任摘要：我的判断 5 · 依据 4 · 假设 1 · 还没确定 2 · 改判 2
+前提：
+- [影响低] 读取到的 pty-final-ok 行来自 printf 在 PTY 中的真实执行，而不是提示符回显的一部分。
+还没确定：
+- [影响低] 命令的退出码未采集。
+- [影响高] 交付没有 accepted 验收收据
+依据：
+- [terminal_create:term-native-c0ae2f378aa949aa9648606ce208f1aa] {"cwd":"/tmp/tmp.oLMVcy4XAx","interactive":true,"native":true,"session_id":"term-native-c0ae2f378aa949aa9648606ce208f1aa","shell":"/bin/bash","status":"ready"}
+- [terminal_write:term-native-c0ae2f378aa949aa9648606ce208f1aa] {"chars":23,"session_id":"term-native-c0ae2f378aa949aa9648606ce208f1aa","submitted":true}，写入文本为 printf 'pty-final-ok\n'
+- [terminal_output:term-native-c0ae2f378aa949aa9648606ce208f1aa] skynet@anonymous:/tmp/tmp.oLMVcy4XAx$ printf 'pty-final-ok\n'
+pty-final-ok
+skynet@anonymous:/tmp/tmp.oLMVcy4XAx$  （113 字符，offset 0，truncated=false）
+什么情况会改变结论：
+- 若 terminal_output 的原始文本中不含 pty-final-ok 子串，则 c4 的成功判定被推翻，任务需重试写入或读取。
+- 若 acceptance_gate 返回 accepted 收据，且收据之后交付物没有再被修改，则 可以按 completed 交付
+使用 --details 查看完整字段与路由轨迹
+
+运行日志：docs/evidence/10x-2026-11-30/pty-e2e3/journals/de7c0a52-08fd-4b27-a894-d3a13384abbd.jsonl

@@ -26,7 +26,7 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   8/8, claims check).
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
-- Installed release binary: `21626ea851650b155a8ac46055cb0548598062288b6521c7065dd09c7adfad62`.
+- Installed release binary: `88dd402bf4146cb284688457c98365c4a954991a9bb360862c52193f3cec6c50`.
 - Final distribution: remote `1.1-dev` at `972c3eba`, tag
   `checkpoint-10x-real-task-2026-11-30`; remote tree matches local `9597055`.
 
@@ -72,11 +72,38 @@ is `flagship/journals/`; the answer structure score is 100 with no
 `wall_of_text` flag. The CLI reported `conditional` because the run queued
 post-run acceptance; the edit itself is verified in the journal.
 
-## Remaining Workshop dependency
+## Native master and interactive PTY
 
-Multi-agent `master` dispatch still uses `master_workshop` and the Skynet
-Workshop CLI. Replacing it with a native MasterExecutionPort (or removing the
-master surface) is the next dependency-removal slice.
+`master run` defaults to the `local` backend and dispatches the profile's
+`runtime_command` in the work-item workspace. The CLI integration test
+`master_run_dispatches_a_local_agent_without_workshop` passes with
+`PATH=/usr/bin:/bin`. The installed binary also ran the same plan in the final
+rerun below.
+
+Detached `--detach`, `master agents/jobs/events`, and TUI master sessions remain
+optional Workshop paths; they require an explicit
+`--workshop-prefix skynet-workshop`. They are not needed for the default
+execution path.
+
+`terminal_create/write/output/destroy` now use a local PTY; the round-trip test
+`native_pty_write_and_output_round_trip` passes, and the release binary exposes
+40 tools including `terminal_write` and `terminal_output`.
+
+The installed binary also ran the interactive task end to end. It chose
+`profile=standard`, `interaction=act`, and called
+`terminal_create -> terminal_write -> terminal_output -> terminal_destroy`;
+the output contained `pty-final-ok`. The answer is `conditional` only
+because `terminal_write` is a write-class tool and the run did not request an
+`acceptance_gate` receipt. Artifacts: `pty-e2e3/run.json`,
+`pty-e2e3/journals/`.
+
+A first attempt exposed a real fast-mode bug: an explicit PTY task was
+classified `fast`, whose tool surface omitted `terminal_write/output/destroy`.
+Terminal/PTY intent now forces the Standard profile; the rerun above passes.
+
+The final installed binary also reran the native master plan:
+`T1 · Completed`, artifact `out.txt` = `final-native-master`, SHA-256
+`4f30d4d3849683f446a864a5629455b54dc5581e21a550f12b7c196515ad946f`.
 
 ## Limits
 

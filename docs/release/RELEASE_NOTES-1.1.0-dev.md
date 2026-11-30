@@ -19,9 +19,14 @@ API and the read-only Python HTTP SDK are out of the product line.
   classifier, so question-shaped tasks keep the task tool budget and tools.
 - **Tool discovery**: common aliases such as `shell`/`run_command` resolve to
   `terminal_exec`; unknown tools list the registered names.
-- **Native terminal**: `terminal_create/exec/destroy` use local `sh -c` and no
-  longer require Skynet Workshop. Interactive `terminal_write/output` is not
-  registered in the native build.
+- **Native terminal**: `terminal_create/exec/write/output/destroy` use a local
+  PTY and `sh -c`; interactive login/REPL prompts work without Skynet Workshop.
+- **Native master**: `master run` defaults to `LocalMasterAdapter`, which runs
+  the configured `runtime_command` in the work-item workspace, enforces its
+  timeout and collects expected artifacts. Workshop remains an optional
+  explicit backend for detached sessions.
+- **Source reading**: `read_source` is registered and routes Lark/Feishu URLs to
+  `lark-cli docs +fetch`; navigation-shell pages expose same-host detail links.
 - **Context**: `1agent context [--explain ID] [--json]` exposes the personal
   context graph over goals, commitments, threads and tickets.
 - **Self-evolution**: `experience` is the single evolution path; the unused

@@ -25,7 +25,7 @@
         └─ Session / 沙箱 / 租约 / PTY / Artifact / 恢复
 ```
 
-1Agent 负责“决定做什么、为什么、是否完成”；Workshop 负责“在哪里、如何安全地执行”。
+1Agent 负责“决定做什么、为什么、是否完成”；默认用本地终端与 `LocalMasterAdapter` 执行，Skynet Workshop 是可选执行后端（显式配置时）提供 Session、沙箱、租约与恢复。
 
 ## 2. 当前可用能力
 
@@ -233,7 +233,7 @@
 
 ### 场景 D：受控执行（原生终端）
 
-本地 CLI/TUI 默认允许文件写入和终端执行；`terminal_create/exec/destroy` 使用本地 `sh` 执行非交互命令，不依赖 Skynet Workshop。交互式 PTY 写入/读取尚未提供。
+本地 CLI/TUI 默认允许文件写入和终端执行；`terminal_create/exec/destroy` 使用本地 `sh` 执行非交互命令，`terminal_write/output` 驱动本地交互式 PTY（登录、REPL、交互式 CLI），不依赖 Skynet Workshop。
 
 ## 5. 当前版本的边界
 

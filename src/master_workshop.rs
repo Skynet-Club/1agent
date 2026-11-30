@@ -1104,7 +1104,7 @@ fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
-fn agent_task(item: &WorkItem) -> String {
+pub(crate) fn agent_task(item: &WorkItem) -> String {
     truncate_utf8(
         &format!(
             "{}: {}. Progress protocol: print [1A:AWAITING_INPUT] followed by the question \

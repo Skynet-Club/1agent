@@ -59,8 +59,8 @@
 - **经验演化**：`experience` 候选（Memory/Skill/RoutePolicy/Strategy）→ 审核 → held-out 验证 → 批准 → 激活/降级/回滚。
 - **模型路由**：确定性 provider、OpenAI-compatible provider、成本/延迟账本、影子执行。
 - **可回看**：哈希链 journal、replay、receipt、查询与导出。
-- **执行底座**：原生 `terminal_create/exec/destroy` 执行非交互 shell 命令并验收 Artifact；终端工具不再依赖 Skynet Workshop。
-- **工具面**：`read_file` / `read_pdf` / `search_files`、`write_file` / `edit_file`、原生 shell 终端（非交互）、`fetch_url` / `web_search` / `browser_read`、`browser`（CDP 点击/输入/截图/录屏）、stdio/HTTP MCP（dual-era + 工具定义固定）、`spawn_agent`。
+- **执行底座**：原生 `terminal_create/exec/write/output/destroy` 执行非交互命令与交互式 PTY；`master run` 默认走本地 `LocalMasterAdapter`，终端与默认多 Agent 执行都不依赖 Skynet Workshop。
+- **工具面**：`read_file` / `read_source` / `read_pdf` / `search_files`、`write_file` / `edit_file`、原生 shell 终端与交互式 PTY、`fetch_url` / `web_search` / `browser_read`、`browser`（CDP 点击/输入/截图/录屏）、stdio/HTTP MCP（dual-era + 工具定义固定）、`spawn_agent`。
 - **浏览器安全**：每任务独立 Chrome profile、出口代理与 DNS pinning、`secret://` 来源绑定凭据、`browser open` 人工接管；按钮/提交/跨域或下载链接/密码输入/Enter 必须经持久动作卡人工确认（`browser approvals|approve|deny`），审批单次有效；不宣称通用提示注入免疫。
 - **常驻与技能分发**：`schedule` / `daemon` / `schedule health`、跨重启 run ledger、systemd user unit、`--routine-skill`、SHA-256 门禁的 `skill export/import`。
 - **运行看板**：`cost`（provider/model/任务/工具）、`digest`（运行/计划/健康/告警）、`dashboard`（静态 HTML）。
@@ -156,7 +156,7 @@ Headless 运行：
 
 完整状态见 [STATUS.md](docs/status.md)。
 
-> 终端执行工具（`terminal_create/exec/destroy`）使用本地 `sh`，不依赖 Workshop daemon，执行非交互命令；当前只随 Linux x86_64 验证，macOS/Windows 未验证。
+> 终端执行工具（`terminal_create/exec/write/output/destroy`）使用本地 PTY/`sh`，不依赖 Workshop daemon；`master run` 默认走本地 `LocalMasterAdapter`，只有显式传 `--workshop-prefix` 才使用 Workshop。当前只随 Linux x86_64 验证，macOS/Windows 未验证。
 
 ---
 

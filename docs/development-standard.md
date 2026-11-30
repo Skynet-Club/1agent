@@ -76,11 +76,12 @@ Every change follows this order; no stage may be skipped:
   `lark-cli auth status` itself.
 - The model does not reliably follow navigation-shell detail links. A manual
   cross-check can remain conditional even when the link list is present.
-- `terminal_exec` is native and non-interactive; interactive PTY write/output is
-  not implemented yet. It does not require Skynet Workshop.
-- Multi-agent `master` execution still goes through `master_workshop`, which
-  invokes the Skynet Workshop CLI. A native MasterExecutionPort is the next
-  Workshop-removal slice.
+- `terminal_exec` is native and non-interactive; `terminal_write`/`terminal_output`
+  now drive a local interactive PTY. Neither requires Skynet Workshop.
+- Default `master run` uses the native `LocalMasterAdapter`. Detached
+  `--detach`, `master agents/jobs/events`, and the TUI master session paths
+  still use the Workshop adapter when explicitly configured; they are optional
+  Workshop integrations, not a dependency of the default execution path.
 - Evidence covers one local model and Linux x86_64.
 - External human review is still the final acceptance gate.
 

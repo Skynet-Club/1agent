@@ -192,15 +192,30 @@ pub fn classify(request: &TaskRequest) -> TaskProfileDecision {
     // A delivery verb plus an external source, installed skill, or formal
     // acceptance is not a small one-shot task even when it ends in a page.
     let multi_step_markers = [
-        "lark-cli", "https://", "http://", "skill", "browser", "audit", "验收", "质检", "文档",
+        "lark-cli",
+        "https://",
+        "http://",
+        "skill",
+        "browser",
+        "audit",
+        "验收",
+        "质检",
+        "文档",
         "wiki",
+        "terminal",
+        "pty",
+        "终端",
+        "交互式",
     ];
     let multi_step_hits: Vec<&str> = multi_step_markers
         .into_iter()
         .filter(|marker| lower.contains(marker))
         .collect();
     let has_skill = lower.contains("skill");
-    if !multi_step_hits.is_empty() && (chars > 200 || has_skill) {
+    let forced_multistep = ["terminal", "pty", "终端", "交互式"]
+        .into_iter()
+        .any(|marker| lower.contains(marker));
+    if forced_multistep || (!multi_step_hits.is_empty() && (chars > 200 || has_skill)) {
         let formal_acceptance = ["验收", "质检"]
             .into_iter()
             .any(|marker| lower.contains(marker));
@@ -296,6 +311,14 @@ mod tests {
         let guidance = decision.guidance(&RunBudget::default());
         assert!(guidance.contains("every source the user names"));
         assert!(guidance.contains("same-host detail links"));
+    }
+
+    #[test]
+    fn interactive_pty_task_is_standard_not_fast() {
+        let decision = classify(&request(
+            "必须使用 terminal_create 创建本地交互式 PTY，再用 terminal_write 输入命令，用 terminal_output 读取输出；不要用 terminal_exec。",
+        ));
+        assert_eq!(decision.profile, TaskProfile::Standard);
     }
 
     #[test]
