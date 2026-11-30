@@ -14,7 +14,7 @@ use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use super::web::{html_to_text, resolve_public, validate_url};
+use super::web::{html_to_text, link_inventory, resolve_public, validate_url};
 use super::{AgentTool, ToolError, ToolOutcome};
 use crate::browser::{
     ActionAuthorization, ActionCardError, ActionCardStore, ActionRequest, BrowserConfig,
@@ -194,7 +194,9 @@ impl AgentTool for BrowserReadTool {
         let truncated_bytes = bytes.len() > MAX_OUTPUT_BYTES;
         let dom = String::from_utf8_lossy(&bytes[..bytes.len().min(MAX_OUTPUT_BYTES)]);
         let text = html_to_text(&dom);
-        let (text, truncated_text) = bounded(&text, max_chars);
+        let (mut text, truncated_text) = bounded(&text, max_chars);
+        let inventory = link_inventory(&dom, &url, text.chars().count());
+        text = format!("{inventory}{text}");
         let mut metadata = std::collections::BTreeMap::new();
         metadata.insert("final_url".into(), url.to_string());
         metadata.insert("bytes".into(), bytes.len().to_string());
@@ -888,7 +890,7 @@ mod tests {
     fn fake_chrome(dir: &std::path::Path) -> PathBuf {
         let path = dir.join("fake-chrome");
         let script = r#"#!/bin/sh
-printf '<html><head><style>.x{}</style><script>bad()</script></head><body><h1>Rendered</h1><p>Hello browser</p></body></html>\n'
+printf '<html><head><style>.x{}</style><script>bad()</script></head><body><h1>Rendered</h1><p>Hello browser</p><a href="/next">Next</a></body></html>\n'
 "#;
         std::fs::write(&path, script).unwrap();
         let mut permissions = std::fs::metadata(&path).unwrap().permissions();
@@ -915,6 +917,7 @@ printf '<html><head><style>.x{}</style><script>bad()</script></head><body><h1>Re
             .unwrap();
         assert!(outcome.content.contains("Rendered"));
         assert!(outcome.content.contains("Hello browser"));
+        assert!(outcome.content.contains("https://1.1.1.1/next"));
         assert!(!outcome.content.contains("bad()"));
     }
 

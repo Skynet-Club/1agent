@@ -68,7 +68,7 @@ impl TaskProfileDecision {
                 "Small delivery: probe once, fetch only needed inputs, write once, verify once, answer. No codebase audit or repeated read/audit. If blocked, return the blocker."
             }
             TaskProfile::Standard => {
-                "Short plan. Start with the named deliverable/source; treat extra manuals or background pages as optional context. Fetch only the evidence the answer needs, verify once, and answer; expand only if verification fails."
+                "Short plan. Read every source the user names, starting with the deliverable itself; treat unmentioned background pages as optional. If a page shows only navigation or a JavaScript shell, follow its relevant same-host detail links before declaring it unavailable. Fetch only the evidence the answer needs, verify once, and answer; expand only if verification fails."
             }
             TaskProfile::Deep => {
                 "This is a complex or high-risk task. Plan before acting, keep decisions and evidence in the working notes, verify each artifact, and re-plan after a failed tool or test. Do not stop early without a concrete blocker. Maintain a short NOTES.md in the workspace with the goal, constraints, decisions, artifact paths/SHA, failed attempts, open questions and next step; update it at phase boundaries and re-read it after compaction."
@@ -285,6 +285,17 @@ mod tests {
             "https://open.work.weixin.qq.com/wwopen/helpguide/index 这是企业微信的官方使用手册，请你使用lark-cli查看培训大纲 https://szchenqi.feishu.cn/docx/QHredyRTVorYtvxHKrecTx2rnyd 这个文档还要哪些地方需要优化",
         ));
         assert_eq!(decision.profile, TaskProfile::Standard);
+    }
+
+    #[test]
+    fn standard_guidance_names_every_user_source() {
+        let decision = classify(&request(
+            "https://open.work.weixin.qq.com/wwopen/helpguide/index 这是企业微信的官方使用手册，请你使用lark-cli查看培训大纲 https://szchenqi.feishu.cn/docx/QHredyRTVorYtvxHKrecTx2rnyd 这个文档还要哪些地方需要优化",
+        ));
+        assert_eq!(decision.profile, TaskProfile::Standard);
+        let guidance = decision.guidance(&RunBudget::default());
+        assert!(guidance.contains("every source the user names"));
+        assert!(guidance.contains("same-host detail links"));
     }
 
     #[test]
