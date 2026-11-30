@@ -1642,6 +1642,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bash_blocks_read_only_commands_that_can_execute_another_program() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut permissions = write_permissions(dir.path());
+        permissions.allow_write = false;
+        for command in ["rg --pre 'rm -rf /' pattern .", "find . -exec rm {} +"] {
+            let error = BashTool
+                .execute(
+                    json!({"command": command}),
+                    &permissions,
+                    &CancellationToken::new(),
+                )
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(error, ToolError::PermissionDenied(_)),
+                "{command} should be blocked"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn bash_blocks_a_write_command_without_write_permission() {
         let dir = tempfile::tempdir().unwrap();
         let mut permissions = write_permissions(dir.path());

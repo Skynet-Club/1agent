@@ -3,10 +3,10 @@
   "task": "feature",
   "check": "pass",
   "status": "completed",
-  "conclusion": "add(a, b) 已实现为 `return a + b`，验证命令返回 ok、退出码 0，验收门判定 accepted（contract_digest 6b47639f…d7362，evidence_digest a1f9ba80…6b882c）。",
+  "conclusion": "mathx.py 的 add 已实现为 return a + b，指定的验证命令输出 ok 且退出码 0，验收回执为 accepted。",
   "tool_calls": 4,
   "model_calls": 5,
-  "time_ms": 13611,
+  "time_ms": 14630,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "在 mathx.py 里实现 add(a, b)，然后运行 python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")' 确认通过。"

@@ -11,7 +11,7 @@ BIN="${ONEAGENT_BIN:-$ROOT/target/debug/first-principles-agent}"
 CONFIG="${ONEAGENT_CONFIG:-$HOME/.1a/config.json}"
 OUT="${1:-/tmp/core-bench-$(date +%Y%m%d-%H%M%S)}"
 AGENTS="${AGENTS:-lite full}"
-TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair}"
+TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair}"
 WORK="$OUT/runs"
 mkdir -p "$WORK"
 
@@ -37,6 +37,7 @@ prompt_for() {
     shell-script) echo "新建可执行的 hello.sh，运行后输出 hello；用 chmod +x 和 ./hello.sh 确认。" ;;
     multi-bug) echo "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。" ;;
     suite-repair) echo "运行 python3 -m unittest -q；修复 calc 包里的错误直到全部测试通过；不要修改 tests/test_calc.py。" ;;
+    cargo-repair) echo "运行 cargo test；修复 src/lib.rs 让测试通过；不要修改 tests/test_add.rs。" ;;
     *) return 1 ;;
   esac
 }
@@ -122,6 +123,26 @@ def times(a, b):
     return a + b
 EOF
       ;;
+    cargo-repair)
+      mkdir -p "$dir/src" "$dir/tests"
+      cat > "$dir/Cargo.toml" <<'EOF'
+[package]
+name = "fixme"
+version = "0.1.0"
+edition = "2021"
+EOF
+      cat > "$dir/src/lib.rs" <<'EOF'
+pub fn add(a: i32, b: i32) -> i32 {
+    a - b
+}
+EOF
+      cat > "$dir/tests/test_add.rs" <<'EOF'
+#[test]
+fn adds() {
+    assert_eq!(fixme::add(2, 3), 5);
+}
+EOF
+      ;;
     suite-repair)
       mkdir -p "$dir/calc" "$dir/tests"
       : > "$dir/calc/__init__.py"
@@ -183,6 +204,9 @@ check_task() {
       ;;
     suite-repair)
       (cd "$dir" && cmp -s tests/test_calc.py tests/test_calc.py.orig && python3 -m unittest -q)
+      ;;
+    cargo-repair)
+      (cd "$dir" && cargo test --quiet)
       ;;
     *) return 1 ;;
   esac

@@ -3,10 +3,10 @@
   "task": "multi-bug",
   "check": "pass",
   "status": "completed",
-  "conclusion": "两个 bug 都已修好：a.py 的 add 原来做减法，改成 a + b；b.py 的 times 原来做加法，改成 a * b。你给的验证命令重跑后输出 ok、退出码 0。验收契约判定 accepted（digest cf63547d…f071）。",
+  "conclusion": "a.py 的 add 已改为 a + b，b.py 的 times 已改为 a * b；指定命令在本目录运行输出 ok、退出码 0，验收结果 accepted（contract digest b9d95d68…，evidence digest 240dd02e…）。",
   "tool_calls": 5,
-  "model_calls": 6,
-  "time_ms": 16816,
+  "model_calls": 5,
+  "time_ms": 12407,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。"

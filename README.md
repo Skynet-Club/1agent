@@ -125,7 +125,17 @@ Headless 运行：
 1agent run --task "..." --config configs/example.json --allow-network
 ```
 
-完整的安装、provider、TUI、导出/恢复、升级和故障排查见 [MANUAL.md](docs/manual.md)。
+Lite profile（当前主线：四个工具、一个循环、约 850 token）：
+
+```bash
+1agent run --lite --task "修复 counter.rs 的 off-by-one，跑 rustc 确认输出 ok"
+1agent tui --lite
+1agent run --lite --multi --task "..."   # 额外开放 spawn_agent
+```
+
+Lite 默认只广告 `read_file` / `write_file` / `edit_file` / `bash`；`bash`
+在只读模式下只放行只读命令，写命令仍被拒绝。完整安装、provider、TUI、
+导出/恢复、升级和故障排查见 [MANUAL.md](docs/manual.md)。
 
 ---
 

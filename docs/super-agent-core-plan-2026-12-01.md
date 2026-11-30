@@ -5,8 +5,8 @@ list is deferred backlog.
 
 Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 846-token
 prompt+schema, six TUI commands); `bash` tool added; lite resume flag added;
-`--multi` adds only `spawn_agent` (one- and two-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 11-task benchmark on the installed release: lite 11/11 completed at
-5.2s average, full 11/11 completed at 19.8s average. `scripts/verify.sh` passes.
+`--multi` adds only `spawn_agent` (one- and two-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 12-task benchmark on the installed release: lite 12/12 completed at
+5.6s average, full 12/12 completed at 18.7s average. `scripts/verify.sh` passes.
 Evidence: `docs/evidence/core-lite-2026-12-01/`.
 
 One sentence: **给个目标，拿走结果。**
