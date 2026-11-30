@@ -13,3 +13,4 @@
 | full | suite-repair | pass | completed | 13 | 8 | 30772 |
 | full | test-repair | pass | completed | 9 | 10 | 23899 |
 | full | project-feature | pass | completed | 9 | 9 | 26780 |
+| full | task-app | pass | completed | 12 | 10 | 26123 |

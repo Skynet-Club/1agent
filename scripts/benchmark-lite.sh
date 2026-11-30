@@ -11,7 +11,7 @@ BIN="${ONEAGENT_BIN:-$ROOT/target/debug/first-principles-agent}"
 CONFIG="${ONEAGENT_CONFIG:-$HOME/.1a/config.json}"
 OUT="${1:-/tmp/core-bench-$(date +%Y%m%d-%H%M%S)}"
 AGENTS="${AGENTS:-lite full}"
-TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature}"
+TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature task-app}"
 WORK="$OUT/runs"
 mkdir -p "$WORK"
 
@@ -39,6 +39,7 @@ prompt_for() {
     suite-repair) echo "运行 python3 -m unittest -q；修复 calc 包里的错误直到全部测试通过；不要修改 tests/test_calc.py。" ;;
     cargo-repair) echo "运行 cargo test；修复 src/lib.rs 让测试通过；不要修改 tests/test_add.rs。" ;;
     project-feature) echo "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。" ;;
+    task-app) echo "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。" ;;
     *) return 1 ;;
   esac
 }
@@ -123,6 +124,78 @@ EOF
 def times(a, b):
     return a + b
 EOF
+      ;;
+    task-app)
+      mkdir -p "$dir/todo" "$dir/tests"
+      : > "$dir/todo/__init__.py"
+      : > "$dir/tests/__init__.py"
+      cat > "$dir/todo/model.py" <<'EOF'
+from dataclasses import dataclass
+
+@dataclass
+class Task:
+    id: int
+    title: str
+    done: bool = False
+    archived: bool = False
+EOF
+      cat > "$dir/todo/store.py" <<'EOF'
+from .model import Task
+
+class Store:
+    def __init__(self):
+        self.tasks = []
+        self.next_id = 1
+
+    def add(self, title):
+        task = Task(self.next_id, title)
+        self.next_id += 1
+        self.tasks.append(task)
+        return task
+
+    def list(self):
+        return [task for task in self.tasks if not task.archived]
+
+    def complete(self, task_id):
+        for task in self.tasks:
+            if task.id == task_id:
+                task.done = False
+                return task
+        raise KeyError(task_id)
+
+    def archive(self, task_id):
+        raise NotImplementedError("archive")
+EOF
+      cat > "$dir/tests/test_todo.py" <<'EOF'
+import unittest
+from todo.store import Store
+
+class TodoTest(unittest.TestCase):
+    def test_add_and_list(self):
+        store = Store()
+        store.add("write")
+        self.assertEqual([task.title for task in store.list()], ["write"])
+
+    def test_complete(self):
+        store = Store()
+        task = store.add("write")
+        store.complete(task.id)
+        self.assertTrue(store.tasks[0].done)
+
+    def test_archive_hides_task(self):
+        store = Store()
+        task = store.add("write")
+        store.archive(task.id)
+        self.assertEqual(store.list(), [])
+
+    def test_archive_missing_raises(self):
+        with self.assertRaises(KeyError):
+            Store().archive(99)
+
+if __name__ == "__main__":
+    unittest.main()
+EOF
+      cp "$dir/tests/test_todo.py" "$dir/tests/test_todo.py.orig"
       ;;
     project-feature)
       mkdir -p "$dir/shop" "$dir/tests"
@@ -240,6 +313,9 @@ check_task() {
       ;;
     project-feature)
       (cd "$dir" && cmp -s tests/test_shop.py tests/test_shop.py.orig && python3 -m unittest -q)
+      ;;
+    task-app)
+      (cd "$dir" && cmp -s tests/test_todo.py tests/test_todo.py.orig && python3 -m unittest -q)
       ;;
     *) return 1 ;;
   esac

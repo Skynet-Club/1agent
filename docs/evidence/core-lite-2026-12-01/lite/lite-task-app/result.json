@@ -1,0 +1,13 @@
+{
+  "agent": "lite",
+  "task": "task-app",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "在 todo/store.py 中完成了两处最小改动：complete 现在会正确将 task.done 设为 True；archive 会按 id 查找任务并标记为 archived，查不到时抛出 KeyError。未修改 tests/test_todo.py。python3 -m unittest -q 运行通过（Ran 4 tests, OK）。无遗留阻塞。",
+  "tool_calls": 3,
+  "model_calls": 4,
+  "time_ms": 5193,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。"
+}

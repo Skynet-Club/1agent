@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "task-app",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "修复完成，tests 全部通过，tests/test_todo.py 未被修改。改动只在 todo/store.py：complete 的 bug 是把 done 设成 False，已改为 True；archive 原为 raise NotImplementedError，现遍历 self.tasks，命中则置 archived = True 并返回该任务，找不到则抛 KeyError；list() 原本就过滤 archived，所以归档后 list() 返回空，无需再改。验",
+  "tool_calls": 12,
+  "model_calls": 10,
+  "time_ms": 26123,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。"
+}

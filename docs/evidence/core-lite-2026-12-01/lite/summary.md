@@ -13,3 +13,4 @@
 | lite | suite-repair | pass | completed | 6 | 6 | 11074 |
 | lite | test-repair | pass | completed | 3 | 4 | 3936 |
 | lite | project-feature | pass | completed | 4 | 5 | 7168 |
+| lite | task-app | pass | completed | 3 | 4 | 5193 |
