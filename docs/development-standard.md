@@ -72,18 +72,23 @@ Every change follows this order; no stage may be skipped:
 - Fixed 2026-11-30: `read_source` is registered; Lark/Feishu URLs go through
   `lark-cli docs +fetch`. `fetch_url` and `browser_read` list same-host detail
   links with anchor text when a page is only navigation.
-- Feishu auth preflight is not yet a first-class step; the model must inspect
-  `lark-cli auth status` itself.
-- `fetch_url` now expands a navigation shell one level: it fetches up to 8
-  same-host detail pages and includes their text. The model no longer needs to
-  follow those links itself.
+- Fixed 2026-11-30: `read_source` runs `lark-cli auth status` before
+  `docs +fetch`; a missing identity returns the `lark-cli auth login` hint.
+- Fixed 2026-11-30: `fetch_url` expands a navigation shell one level: it
+  fetches up to 8 same-host detail pages and includes their text. The model no
+  longer needs to follow those links itself.
 - `terminal_exec` is native and non-interactive; `terminal_write`/`terminal_output`
   drive a local interactive PTY.
 - `master run` uses the native `LocalMasterAdapter`. Workshop integration and
   its detached/TUI session paths are removed; TUI multi-agent execution is not
   supported.
-- Evidence covers one local model and Linux x86_64.
-- External human review is still the final acceptance gate.
+- Evidence covers one local model and Linux x86_64. A second real model is not
+  configured; cross-platform PTY paths are untested.
+- Compaction/continuity is proven by deterministic tests and a TUI e2e, not by
+  a live long-context model run.
+- The 7-scenario Claude matrix and the N=3 real-task report are recorded in
+  `docs/evidence/claude-baseline-2026-11-30/`; independent review decisions are
+  attached there. External human review remains the final release gate.
 
 These gaps are blockers for a 10/10 claim; they are not allowed to be hidden
 behind a green unit-test run.

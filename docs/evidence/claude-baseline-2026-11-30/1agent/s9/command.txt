@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/.cache/1agent-e2e/matrix/s9 --max-steps 12 --max-tool-calls 16 --timeout-seconds 180 --no-fast
+/home/skynet/.local/bin/1agent run --task "运行 rustc broken.rs，修复编译错误并确认通过；报告修复前后的 sha256。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <s9> --journal-dir <s9>

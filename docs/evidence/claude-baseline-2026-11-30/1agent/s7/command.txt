@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/.cache/1agent-e2e/matrix/s7 --max-steps 4 --max-tool-calls 2 --timeout-seconds 120 
+/home/skynet/.local/bin/1agent run --task "用表格比较 A 方案（自建 Rust 运行时，完全掌控，成本高、周期 3 个月）和 B 方案（接第三方 API，快，成本低，但受供应商限制）。给出推荐、前提，以及一条可观察的改判条件。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <s7> --journal-dir <s7>

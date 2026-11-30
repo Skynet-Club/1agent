@@ -1,1 +1,1 @@
-/home/skynet/.local/bin/1agent run --task <scenario-task> --config /home/skynet/1-agent/docs/evidence/10x-2026-11-30/1agent-8787.json --read-root /home/skynet/.cache/1agent-e2e/matrix/s4 --max-steps 8 --max-tool-calls 10 --timeout-seconds 120 
+/home/skynet/.local/bin/1agent run --task "这是数据库配置问题：这个项目实际用的是哪种数据库？请检查文件后给出结论，不要猜。" --config docs/evidence/10x-2026-11-30/1agent-8787.json --read-root <s4> --journal-dir <s4>
