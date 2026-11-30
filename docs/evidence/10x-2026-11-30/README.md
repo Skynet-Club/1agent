@@ -101,9 +101,10 @@ A first attempt exposed a real fast-mode bug: an explicit PTY task was
 classified `fast`, whose tool surface omitted `terminal_write/output/destroy`.
 Terminal/PTY intent now forces the Standard profile; the rerun above passes.
 
-The final installed binary also reran the native master plan:
-`T1 · Completed`, artifact `out.txt` = `final-native-master`, SHA-256
-`4f30d4d3849683f446a864a5629455b54dc5581e21a550f12b7c196515ad946f`.
+The final installed binary also completed the full native master cycle:
+`master run` returned `T1 · Completed`, `master verify` returned `Verified`,
+and the artifact `out.txt` = `verified-native-master`, SHA-256
+`db92fa8a1d01245b8ba202398956911f38a0e08552443121687adff90276f016`.
 
 ## Limits
 
