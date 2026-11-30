@@ -28,6 +28,15 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
 - Installed release binary: `ccc9dcf1bbe3a9e07be668a6d8099f3612edd7ba0cf222fefd85bf1cae04768f`.
 
+## Exact-task self-test
+
+The user's exact WeCom/Feishu prompt was run against a local fake `lark-cli`
+fixture (no login, no Workshop). Result: `interaction=act`,
+`profile=standard`, 12 native tool calls, and a conditional answer that cites
+the fixture document and names four missing sections. The public WeCom page is a
+JS shell, so the answer correctly marks manual comparison as unverified.
+Artifacts: `e2e-lark2/run.json`, `e2e-lark2/journals/`.
+
 ## Flagship live run
 
 `1agent run` on a temporary `counter.rs` fixed the off-by-one with
