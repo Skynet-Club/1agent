@@ -760,10 +760,12 @@ Rejected outcomes; Verified outcomes are not surfaced.
 - Write authority is true by default for local CLI/TUI; `--read-only` disables it.
   Write tools are filtered from the provider tool list and denied by the registry
   while it is off.
-- Terminal tools are high-risk host adapters backed by Skynet Workshop sessions.
-  They require write authority, cap observations at 64 KiB and strip ANSI/control
-  characters before journaling; command output is still journaled, so secrets
-  must not be printed into a terminal.
+- Terminal tools are high-risk native host adapters. `terminal_create`,
+  `terminal_exec` and `terminal_destroy` run non-interactive `sh -c` commands in
+  a native session directory; no Workshop daemon is required. They require
+  write authority, cap observations at 64 KiB and strip ANSI/control characters
+  before journaling; command output is still journaled, so secrets must not be
+  printed into a terminal.
 - `read_pdf` extracts local PDF text through the system `pdftotext`: read-root
   containment, symlink rejection, a character cap, control-character rejection
   and page form-feed normalization. It does not perform OCR or understand images.
@@ -1159,8 +1161,8 @@ Rejected outcomes; Verified outcomes are not surfaced.
   computer-use clicks/typing/screenshots are absent.
 - Voice/image understanding and OCR; `read_pdf` only extracts embedded PDF text.
 - Page-range selection for PDFs; `max_chars` only bounds returned text.
-- Terminal commands require a running Skynet Workshop session daemon; there is
-  no native PTY backend yet.
+- Terminal execution is native and non-interactive (`sh -c`); there is no
+  interactive PTY/write/output path yet. It does not require Skynet Workshop.
 - Streaming model output.
 - Raw-mode terminal behavior on Windows.
 - Arbitrary multi-agent organization beyond the bounded eight-item V1 coordinator.

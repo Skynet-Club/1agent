@@ -227,9 +227,12 @@ Available tools include `read_file`, `read_pdf`, `search_files`, `fetch_url`, `w
 
 Use `/frame`, `/evidence`, `/audit` and `/report` to organize the question and the evidence.
 
-### D. Controlled execution (requires Workshop)
+### D. Controlled execution (native terminal)
 
-The local CLI/TUI allows file writes and terminal execution by default. With Skynet Workshop, terminal tools use persistent PTY sessions and can execute, read and destroy them. Workshop is still in R&D/integration and is not a stable production dependency.
+The local CLI/TUI allows file writes and terminal execution by default.
+`terminal_create`/`terminal_exec`/`terminal_destroy` run non-interactive `sh -c`
+commands in a native session and do not require Skynet Workshop. Interactive PTY
+write/output is not implemented.
 
 ## 5. Boundaries of this version
 

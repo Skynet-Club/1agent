@@ -231,9 +231,9 @@
 
 在 TUI 里用 `/frame`、`/evidence`、`/audit`、`/report` 等命令整理问题和证据。
 
-### 场景 D：受控执行（需要 Workshop）
+### 场景 D：受控执行（原生终端）
 
-本地 CLI/TUI 默认允许文件写入和终端执行；接入 Skynet Workshop 后，终端工具使用持久 PTY Session，并可执行、读取和销毁。Workshop 仍在研发/联调阶段，不应作为稳定生产依赖。
+本地 CLI/TUI 默认允许文件写入和终端执行；`terminal_create/exec/destroy` 使用本地 `sh` 执行非交互命令，不依赖 Skynet Workshop。交互式 PTY 写入/读取尚未提供。
 
 ## 5. 当前版本的边界
 

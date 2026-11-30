@@ -70,7 +70,8 @@ Every change follows this order; no stage may be skipped:
 - Fixed 2026-11-30: `request_tools` resolves common aliases (`shell`,
   `run_command`, `bash`) and unknown-tool errors list registered names.
 - `lark-cli`/Feishu auth preflight is not yet a first-class step.
-- `terminal_exec` requires the Skynet Workshop PTY backend.
+- `terminal_exec` is native and non-interactive; interactive PTY write/output is
+  not implemented yet. It does not require Skynet Workshop.
 - Evidence covers one local model and Linux x86_64.
 - External human review is still the final acceptance gate.
 

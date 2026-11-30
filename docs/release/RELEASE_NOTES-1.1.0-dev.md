@@ -19,6 +19,9 @@ API and the read-only Python HTTP SDK are out of the product line.
   classifier, so question-shaped tasks keep the task tool budget and tools.
 - **Tool discovery**: common aliases such as `shell`/`run_command` resolve to
   `terminal_exec`; unknown tools list the registered names.
+- **Native terminal**: `terminal_create/exec/destroy` use local `sh -c` and no
+  longer require Skynet Workshop. Interactive `terminal_write/output` is not
+  registered in the native build.
 - **Context**: `1agent context [--explain ID] [--json]` exposes the personal
   context graph over goals, commitments, threads and tickets.
 - **Self-evolution**: `experience` is the single evolution path; the unused
