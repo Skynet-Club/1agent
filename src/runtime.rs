@@ -1354,6 +1354,9 @@ impl AgentRuntime {
     /// tool surface. The full loop and self-fix behavior remain.
     pub fn with_lite(mut self, lite: bool) -> Self {
         self.lite = lite;
+        if lite {
+            self.tools.register(Arc::new(crate::tools::BashTool));
+        }
         self
     }
 

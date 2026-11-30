@@ -3,10 +3,10 @@
   "task": "multi-bug",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已将 a.py 的 add 从减法改为 a + b，将 b.py 的 times 从加法改为 a * b；验证命令 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 已运行通过并输出 ok，没有遗留问题。",
-  "tool_calls": 4,
+  "conclusion": "已将 a.py 的 add 从 a - b 改为 a + b，将 b.py 的 times 从 a + b 改为 a * b，并运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")'，输出 ok，退出码 0。没有遗留阻塞。",
+  "tool_calls": 3,
   "model_calls": 4,
-  "time_ms": 5627,
+  "time_ms": 3679,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。"

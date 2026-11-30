@@ -1,7 +1,7 @@
 # Core lite profile — 2026-12-01
 
 Status: first implementation slice. Binary under test:
-`ae9f707d2eeb21c53766e02f9366de4caf6560776e17b47e306d7b67862997ea`
+`0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a`
 (installed release build).
 
 Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
@@ -33,8 +33,8 @@ created fresh, run once, and checked by a shell assertion. Same model, same
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **12/12** | **12/12** | **5.6s** | 51 | 56 |
-| full (`--no-fast`) | **12/12** | **12/12** | 18.7s | 73 | 79 |
+| lite | **12/12** | **12/12** | **5.3s** | 48 | 56 |
+| full (`--no-fast`) | **12/12** | **12/12** | 21.7s | 101 | 99 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.

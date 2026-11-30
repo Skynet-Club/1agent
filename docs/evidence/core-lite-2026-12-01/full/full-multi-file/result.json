@@ -3,10 +3,10 @@
   "task": "multi-file",
   "check": "pass",
   "status": "completed",
-  "conclusion": "config.json 已改为 {\"port\": 5433}，python3 app.py 实测输出 port=5433（exit 0），验收通过（accepted，digest 87a76fd1…）。",
-  "tool_calls": 5,
+  "conclusion": "端口已改成 5433，python3 app.py 实跑输出 port=5433，验收回执为 accepted（contract digest 585c81ea…）。",
+  "tool_calls": 6,
   "model_calls": 6,
-  "time_ms": 14354,
+  "time_ms": 13463,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "把 config.json 的端口从 5432 改成 5433，运行 python3 app.py 确认输出 port=5433。"

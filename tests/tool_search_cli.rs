@@ -37,21 +37,7 @@ fn tool_search_ranks_name_and_description_matches() {
     assert!(hits.iter().all(|hit| hit["spec"]["name"] != "write_file"));
 
     let shell = search("shell");
-    assert!(
-        matches!(
-            shell[0]["spec"]["name"].as_str(),
-            Some("bash" | "terminal_exec")
-        ),
-        "unexpected first shell hit: {}",
-        shell[0]["spec"]["name"]
-    );
-    assert!(
-        shell
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|hit| hit["spec"]["name"] == "bash")
-    );
+    assert_eq!(shell[0]["spec"]["name"], "terminal_exec");
     assert!(search("zzz").as_array().unwrap().is_empty());
 }
 
