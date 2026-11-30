@@ -21,10 +21,10 @@ Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
 - `scripts/benchmark-lite.sh`: creates fresh fixtures and records pass/fail,
   wall time, tool calls and model calls.
 
-The full profile is unchanged: `bash` is registered only in lite, so full keeps
-its existing tool set, loop and acceptance path. Lite keeps the normal loop and
-adds no new acceptance queue; it simply advertises four tools and a small
-prompt.
+The full profile keeps its existing tool set, loop and acceptance path;
+`bash` is registered only in lite, and `read_file` gains optional line-range
+fields. Lite keeps the normal loop and adds no new acceptance queue; it simply
+advertises four tools and a small prompt.
 
 ## Benchmark
 
