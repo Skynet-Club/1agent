@@ -12,3 +12,4 @@
 | full | shell-script | pass | completed | 8 | 9 | 21273 |
 | full | suite-repair | pass | completed | 13 | 8 | 30772 |
 | full | test-repair | pass | completed | 9 | 10 | 23899 |
+| full | project-feature | pass | completed | 9 | 9 | 26780 |

@@ -1,1 +1,2 @@
 ONEAGENT_BIN=/home/skynet/.local/bin/1agent AGENTS=full ./scripts/benchmark-lite.sh /tmp/core-bench-final2-full
+ONEAGENT_BIN=/home/skynet/.local/bin/1agent AGENTS=full TASKS=project-feature ./scripts/benchmark-lite.sh /tmp/core-bench-project-full

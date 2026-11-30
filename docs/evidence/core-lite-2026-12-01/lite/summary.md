@@ -12,3 +12,4 @@
 | lite | shell-script | pass | completed | 3 | 4 | 3393 |
 | lite | suite-repair | pass | completed | 6 | 6 | 11074 |
 | lite | test-repair | pass | completed | 3 | 4 | 3936 |
+| lite | project-feature | pass | completed | 4 | 5 | 7168 |

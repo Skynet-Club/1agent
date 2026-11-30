@@ -25,16 +25,16 @@ acceptance queue; it simply advertises four tools and a small prompt.
 
 ## Benchmark
 
-Twelve synthetic tasks: bugfix, feature, refactor, test repair, multi-file
+Thirteen synthetic tasks: bugfix, feature, refactor, test repair, multi-file
 config, prototype, JSON sum, missing import, shell script, two-file repair, a
-multi-file unittest suite repair and a Rust cargo test repair. Each task is
-created fresh, run once, and checked by a shell assertion. Same model, same
-12-step / 20-tool-call / 300s budget.
+multi-file unittest suite repair, a Rust cargo test repair and a multi-file
+project feature. Each task is created fresh, run once, and checked by a shell
+assertion. Same model, same 12-step / 20-tool-call / 300s budget.
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **12/12** | **12/12** | **5.3s** | 48 | 56 |
-| full (`--no-fast`) | **12/12** | **12/12** | 21.7s | 101 | 99 |
+| lite | **13/13** | **13/13** | **5.5s** | 52 | 61 |
+| full (`--no-fast`) | **13/13** | **13/13** | 22.1s | 110 | 108 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
@@ -60,8 +60,8 @@ TUI smoke: `1agent tui --lite` answered `/help` with exactly six commands
 not contain `/audit`. Transcript: `tui/transcript.txt`.
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
-found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3326,
-3405 and 3448, and returned completed without modifying files. It used 15 tool
+found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,
+3408 and 3451, and returned completed without modifying files. It used 12 tool
 calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
 allows the existing read-only command allowlist; write commands stay blocked.
 
@@ -77,14 +77,15 @@ allows the existing read-only command allowlist; write commands stay blocked.
 - `runtime::tests::lite_resume_keeps_the_four_tool_surface`
 - `tui_commands::tests::lite_surface_keeps_only_six_commands`
 - `tui::tests::lite_drawer_hides_prompts_and_advanced_commands`
-- `tool_search_cli` updated for the new `bash` tool.
+- `tool_search_cli` keeps `terminal_exec` first in the full registry.
+- `cli_e2e::cli_lite_run_advertises_four_tools_and_completes`.
 
 `scripts/verify.sh` passes: fmt, strict clippy, full tests, core-v3 8/8,
-claims check.
+claims check. Read-only bash rules are summarized in `security.md`.
 
 ## Limits
 
-- Twelve tasks, not the planned 20; they are deterministic fixtures, not a
+- Thirteen tasks, not the planned 20; they are deterministic fixtures, not a
   long-horizon benchmark.
 - Pi, OpenCode and Claude Code baselines were not run: Pi with automatic
   approvals was blocked by the local permission policy, and the other agents

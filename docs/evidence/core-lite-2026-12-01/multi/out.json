@@ -2,17 +2,45 @@
   "answer": {
     "action_receipts": [],
     "assumptions": [],
-    "claims": [],
-    "conclusion": "ok",
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "child.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 child.txt 已在本轮读取（sha256 7adf480b0a0e361c71403568f9cdf454cc39e6229c054bc50d1df2bc36fe39cc）"
+      }
+    ],
+    "conclusion": "ok\n\n子代理已在当前工作区 /tmp/multi-final2.d18Pha 下用 write_file 创建 child.txt（首次尝试因 allowlist 含 bash 被拒，改为 write_file/read_file 后成功），我用 read_file 复核该文件内容恰为 8 字节的 child-ok，与写入回执的 sha256 一致，无阻塞。",
     "conflicts": [],
     "constraints": [],
-    "evidence": [],
-    "flip_conditions": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "child.txt",
+        "statement": "read_file recorded sha256 7adf480b0a0e361c71403568f9cdf454cc39e6229c054bc50d1df2bc36fe39cc"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
     "schema_version": 2,
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/multi-final.XifsiT/journal/4265e626-bb20-42bf-a00e-f3ef0998e7e9.jsonl",
-  "run_id": "4265e626-bb20-42bf-a00e-f3ef0998e7e9",
+  "journal_path": "/tmp/multi-final2.d18Pha/journal/ec08de3c-4aca-4915-8fb5-72b95b19efab.jsonl",
+  "run_id": "ec08de3c-4aca-4915-8fb5-72b95b19efab",
   "stop_reason": "completed"
 }

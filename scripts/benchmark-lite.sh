@@ -11,7 +11,7 @@ BIN="${ONEAGENT_BIN:-$ROOT/target/debug/first-principles-agent}"
 CONFIG="${ONEAGENT_CONFIG:-$HOME/.1a/config.json}"
 OUT="${1:-/tmp/core-bench-$(date +%Y%m%d-%H%M%S)}"
 AGENTS="${AGENTS:-lite full}"
-TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair}"
+TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature}"
 WORK="$OUT/runs"
 mkdir -p "$WORK"
 
@@ -38,6 +38,7 @@ prompt_for() {
     multi-bug) echo "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。" ;;
     suite-repair) echo "运行 python3 -m unittest -q；修复 calc 包里的错误直到全部测试通过；不要修改 tests/test_calc.py。" ;;
     cargo-repair) echo "运行 cargo test；修复 src/lib.rs 让测试通过；不要修改 tests/test_add.rs。" ;;
+    project-feature) echo "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。" ;;
     *) return 1 ;;
   esac
 }
@@ -123,6 +124,35 @@ def times(a, b):
     return a + b
 EOF
       ;;
+    project-feature)
+      mkdir -p "$dir/shop" "$dir/tests"
+      : > "$dir/shop/__init__.py"
+      : > "$dir/tests/__init__.py"
+      cat > "$dir/shop/pricing.py" <<'EOF'
+def subtotal(items):
+    return sum(price * qty for price, qty in items)
+EOF
+      cat > "$dir/shop/cart.py" <<'EOF'
+from .pricing import subtotal
+
+def total(items, coupon=None):
+    return subtotal(items)
+EOF
+      cat > "$dir/tests/test_shop.py" <<'EOF'
+import unittest
+from shop.cart import total
+
+class ShopTest(unittest.TestCase):
+    def test_total_without_coupon(self):
+        self.assertEqual(total([(10, 2), (5, 1)]), 25)
+    def test_save10(self):
+        self.assertEqual(total([(10, 2), (5, 1)], "SAVE10"), 22.5)
+
+if __name__ == "__main__":
+    unittest.main()
+EOF
+      cp "$dir/tests/test_shop.py" "$dir/tests/test_shop.py.orig"
+      ;;
     cargo-repair)
       mkdir -p "$dir/src" "$dir/tests"
       cat > "$dir/Cargo.toml" <<'EOF'
@@ -207,6 +237,9 @@ check_task() {
       ;;
     cargo-repair)
       (cd "$dir" && cargo test --quiet)
+      ;;
+    project-feature)
+      (cd "$dir" && cmp -s tests/test_shop.py tests/test_shop.py.orig && python3 -m unittest -q)
       ;;
     *) return 1 ;;
   esac

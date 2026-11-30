@@ -154,5 +154,18 @@
     "exit_code": 0,
     "binary": "/home/skynet/.local/bin/1agent",
     "prompt": "calc.py 的 mul 实现错了，修复它，运行 python3 -c 'from calc import mul; assert mul(2, 3) == 6; print(\"ok\")' 确认通过。"
+  },
+  {
+    "agent": "full",
+    "task": "project-feature",
+    "check": "pass",
+    "status": "completed",
+    "conclusion": "SAVE10 已实现，`python3 -m unittest -q` 通过（2 个测试，OK，退出码 0），`tests/test_shop.py` 未被触碰。  改动只落在 `shop/cart.py`：`total` 先把小计算进变量，只有 `coupon == \"SAVE10\"` 时乘 0.9 返回，其余情况（None、其他字符串、大小写变体）原样返回小计。折扣率提成模块常量 `SAVE10_DISCOUNT = 0.9`，没有写死 22.5 或 25，也没有新增依赖",
+    "tool_calls": 9,
+    "model_calls": 9,
+    "time_ms": 26780,
+    "exit_code": 0,
+    "binary": "/home/skynet/.local/bin/1agent",
+    "prompt": "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。"
   }
 ]

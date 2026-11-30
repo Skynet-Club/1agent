@@ -1,6 +1,5 @@
-binary_sha256=ae9f707d2eeb21c53766e02f9366de4caf6560776e17b47e306d7b67862997ea
-release_source_commit=55e7ce8
-evidence_commit=8ba06a5
-note=55e7ce8 is the last release-code commit in this evidence set; 70ca5cc and
-8ba06a5 add tests/benchmark tooling and the verification transcript without
-changing the release binary. Rebuild and re-record the hash if either changes.
+binary_sha256=0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a
+release_source_commit=7fe1f91
+evidence_commit=7fe1f91
+note=7fe1f91 is the release-code commit for binary 0db1ece. Later docs/evidence
+commits do not change the binary; rebuild and re-record the hash if they do.

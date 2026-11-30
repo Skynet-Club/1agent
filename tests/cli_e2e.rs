@@ -60,6 +60,63 @@ fn cli_rejects_unknown_allowed_tool_before_running() {
 }
 
 #[test]
+fn cli_lite_run_advertises_four_tools_and_completes() {
+    let workspace = tempfile::tempdir().unwrap();
+    let journal_dir = workspace.path().join("journal");
+    let binary = env!("CARGO_BIN_EXE_first-principles-agent");
+    let output = Command::new(binary)
+        .args([
+            "run",
+            "--lite",
+            "--task",
+            "say done",
+            "--provider",
+            "mock",
+            "--read-root",
+            &workspace.path().display().to_string(),
+            "--journal-dir",
+            &journal_dir.display().to_string(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: RunResult = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result.stop_reason, StopReason::Completed);
+    assert_eq!(
+        result.answer.status,
+        first_principles_agent::AnswerStatus::Completed
+    );
+
+    let mut tools = None;
+    for line in std::fs::read_to_string(&result.journal_path)
+        .unwrap()
+        .lines()
+    {
+        let event: serde_json::Value = serde_json::from_str(line).unwrap();
+        if event["event"]["type"] == "tool_capabilities_advertised" {
+            tools = event["event"]["data"]["snapshot"]["tools"]
+                .as_array()
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(|value| value.as_str().map(str::to_string))
+                        .collect::<Vec<_>>()
+                });
+            break;
+        }
+    }
+    assert_eq!(
+        tools.unwrap(),
+        vec!["bash", "edit_file", "read_file", "write_file"]
+    );
+}
+
+#[test]
 fn cli_run_audit_and_replay_form_a_complete_flywheel() {
     let workspace = tempfile::tempdir().unwrap();
     let evidence_dir = workspace.path().join("evidence dir");
