@@ -1,0 +1,5 @@
+matrix_binary_sha256=d90a30e9a3e1cbbe32427286e30dc6b312fed96aaf2db8dd7d631402902196c6
+matrix_source_commit=26d7b07c41374de8ad45278458bf4edce306e97a
+note=eval-n3.json header recorded 6a658c2 because the run started before the
+search/context changes were committed. The binary hash is the authoritative
+run identity; this commit contains the source for d90a30e9.
