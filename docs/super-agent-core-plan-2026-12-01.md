@@ -5,7 +5,7 @@ list is deferred backlog.
 
 Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 846-token
 prompt+schema, six TUI commands); `bash` tool added; lite resume flag added;
-`--multi` adds only `spawn_agent` (one- and two-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 12-task benchmark on the installed release: lite 13/13 completed at
+`--multi` adds only `spawn_agent` (one-, two- and three-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 12-task benchmark on the installed release: lite 13/13 completed at
 5.5s average (12-task N=3: 36/36), full 13/13 completed at 22.1s average
 (12-task N=3: 36/36). `scripts/verify.sh` passes.
 Evidence: `docs/evidence/core-lite-2026-12-01/`.

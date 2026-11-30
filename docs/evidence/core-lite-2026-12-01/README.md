@@ -52,12 +52,14 @@ Parent tools: `bash` → `spawn_agent` → `read_file`. Evidence is under
 `multi/` (parent and child journals).
 
 Fanout smoke: two `spawn_agent` calls wrote `a.txt` and `b.txt`; the parent read
-both and printed `ab`. Parent tools: `bash` → `spawn_agent` → `spawn_agent` →
-`read_file` → `read_file` → `bash`. Evidence: `multi-fanout/`.
+both and printed `ab`. A second run spawned three children for `a.txt`,
+`b.txt` and `c.txt`; evidence: `multi-fanout/` and `multi-fanout3/`.
 
 TUI smoke: `1agent tui --lite` answered `/help` with exactly six commands
 (`/help`, `/status`, `/clear`, `/quit`, `/model`, `/tools`) and the drawer did
-not contain `/audit`. Transcript: `tui/transcript.txt`.
+not contain `/audit`. A second run sent `只回复 TUI-LITE-OK`; the TUI returned
+`TUI-LITE-OK` in 1.4s. Transcripts: `tui/transcript.txt` and
+`tui/task-transcript.txt`.
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,

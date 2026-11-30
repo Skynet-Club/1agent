@@ -1,0 +1,1 @@
+cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "用 spawn_agent 开三个子代理..." --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 14 --max-tool-calls 24 --timeout-seconds 360 --json
