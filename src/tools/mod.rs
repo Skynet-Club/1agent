@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio_util::sync::CancellationToken;
 
 use crate::domain::{PermissionSet, RiskLevel, ToolCall, ToolObservation, ToolSpec, ToolStatus};
@@ -802,6 +802,12 @@ struct ReadFileArgs {
     path: String,
     #[serde(default = "default_max_bytes")]
     max_bytes: usize,
+    /// 1-based first line. When set (with or without `limit`), read by lines.
+    #[serde(default)]
+    offset: Option<usize>,
+    /// Maximum lines to return. Only meaningful with `offset`.
+    #[serde(default)]
+    limit: Option<usize>,
 }
 
 fn default_max_bytes() -> usize {
@@ -829,6 +835,16 @@ impl AgentTool for ReadFileTool {
                         "minimum": 1,
                         "maximum": 1048576,
                         "default": 65536
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "1-based first line; use with limit for large files."
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Maximum lines to return."
                     }
                 }
             }),
@@ -850,6 +866,11 @@ impl AgentTool for ReadFileTool {
         if args.max_bytes == 0 || args.max_bytes > 1_048_576 {
             return Err(ToolError::InvalidArguments(
                 "max_bytes must be between 1 and 1048576".into(),
+            ));
+        }
+        if args.offset == Some(0) || args.limit == Some(0) {
+            return Err(ToolError::InvalidArguments(
+                "offset and limit must be at least 1".into(),
             ));
         }
         if permissions.read_roots.is_empty() {
@@ -892,23 +913,56 @@ impl AgentTool for ReadFileTool {
         let file = tokio::fs::File::open(&canonical)
             .await
             .map_err(|error| ToolError::Failed(format!("cannot open file: {error}")))?;
-        let mut limited = file.take(args.max_bytes as u64);
-        let mut bytes = Vec::new();
-        limited
-            .read_to_end(&mut bytes)
-            .await
-            .map_err(|error| ToolError::Failed(format!("cannot read file: {error}")))?;
-        let truncated = file_metadata.len() > args.max_bytes as u64;
-        let sha256 = (!truncated).then(|| hex::encode(Sha256::digest(&bytes)));
-        let content = match String::from_utf8(bytes) {
-            Ok(content) => content,
-            Err(error) if truncated && error.utf8_error().error_len().is_none() => {
-                let valid_up_to = error.utf8_error().valid_up_to();
-                let bytes = error.into_bytes();
-                String::from_utf8(bytes[..valid_up_to].to_vec())
-                    .map_err(|_| ToolError::Failed("file is not valid UTF-8".into()))?
+        let (content, truncated, sha256) = if args.offset.is_some() || args.limit.is_some() {
+            let start = args.offset.unwrap_or(1);
+            let limit = args.limit.unwrap_or(usize::MAX);
+            let mut reader = BufReader::new(file);
+            let mut content = String::new();
+            let mut line_number = 0usize;
+            let mut selected = 0usize;
+            let mut line = String::new();
+            let mut truncated = false;
+            loop {
+                line.clear();
+                let bytes = reader
+                    .read_line(&mut line)
+                    .await
+                    .map_err(|error| ToolError::Failed(format!("cannot read file: {error}")))?;
+                if bytes == 0 {
+                    break;
+                }
+                line_number += 1;
+                if line_number < start {
+                    continue;
+                }
+                if selected >= limit || content.len() + line.len() > args.max_bytes {
+                    truncated = true;
+                    break;
+                }
+                content.push_str(&line);
+                selected += 1;
             }
-            Err(_) => return Err(ToolError::Failed("file is not valid UTF-8".into())),
+            (content, truncated, None)
+        } else {
+            let mut limited = file.take(args.max_bytes as u64);
+            let mut bytes = Vec::new();
+            limited
+                .read_to_end(&mut bytes)
+                .await
+                .map_err(|error| ToolError::Failed(format!("cannot read file: {error}")))?;
+            let truncated = file_metadata.len() > args.max_bytes as u64;
+            let sha256 = (!truncated).then(|| hex::encode(Sha256::digest(&bytes)));
+            let content = match String::from_utf8(bytes) {
+                Ok(content) => content,
+                Err(error) if truncated && error.utf8_error().error_len().is_none() => {
+                    let valid_up_to = error.utf8_error().valid_up_to();
+                    let bytes = error.into_bytes();
+                    String::from_utf8(bytes[..valid_up_to].to_vec())
+                        .map_err(|_| ToolError::Failed("file is not valid UTF-8".into()))?
+                }
+                Err(_) => return Err(ToolError::Failed("file is not valid UTF-8".into())),
+            };
+            (content, truncated, sha256)
         };
         if contains_disallowed_control(&content) {
             return Err(ToolError::UnsafeContent(
@@ -1710,6 +1764,45 @@ mod tests {
         assert_eq!(observation.content, "第");
         assert_eq!(observation.metadata["truncated"], "true");
         assert!(!observation.metadata.contains_key("sha256"));
+    }
+
+    #[tokio::test]
+    async fn read_file_line_range_returns_only_requested_lines() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("range.txt");
+        std::fs::write(&path, "a\nb\nc\nd\n").unwrap();
+        let permissions = PermissionSet {
+            read_roots: vec![dir.path().to_path_buf()],
+            allow_network: false,
+            allow_write: false,
+        };
+        let observation = default_registry()
+            .execute(
+                &ToolCall {
+                    id: "call-range".into(),
+                    name: "read_file".into(),
+                    arguments: serde_json::json!({"path": path, "offset": 2, "limit": 2}),
+                },
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await;
+        assert_eq!(observation.status, ToolStatus::Ok);
+        assert_eq!(observation.content, "b\nc\n");
+        assert!(!observation.metadata.contains_key("sha256"));
+        let empty = default_registry()
+            .execute(
+                &ToolCall {
+                    id: "call-past".into(),
+                    name: "read_file".into(),
+                    arguments: serde_json::json!({"path": path, "offset": 10, "limit": 2}),
+                },
+                &permissions,
+                &CancellationToken::new(),
+            )
+            .await;
+        assert_eq!(empty.status, ToolStatus::Ok);
+        assert_eq!(empty.content, "");
     }
 
     #[tokio::test]

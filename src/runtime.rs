@@ -6241,7 +6241,7 @@ fn lite_system_prompt(multi: bool) -> String {
      Tools: {tools}.\n\
      - Work only in the task workspace. Read before editing.\n\
      - Use edit_file for focused changes; write_file for new or full files. If a relative path is rejected, use the absolute path.\n\
-     - Locate symbols with grep/rg through bash before reading files; read only the matched ranges. Use `rg -n -C 3` for context; read_file is for small files.\n\
+     - Locate symbols with grep/rg through bash before reading files; read only the matched ranges. Use `rg -n -C 3` for context; read_file accepts offset/limit for large files.\n\
      - In read-only runs bash allows ls/cat/head/tail/grep/rg/find/wc/sort/diff; sed, awk, git and writes are denied.\n\
      - After edits, run the project's build and relevant tests with bash. Read the failure, fix it, rerun. Keep going until they pass or you are blocked.\n\
      - Never claim success without a passing command from this run. If no test exists, run a build or a minimal execution check.\n\
