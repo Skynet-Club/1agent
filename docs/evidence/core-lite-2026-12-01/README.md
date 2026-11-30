@@ -78,7 +78,7 @@ allows the existing read-only command allowlist; write commands stay blocked.
 - `tui_commands::tests::lite_surface_keeps_only_six_commands`
 - `tui::tests::lite_drawer_hides_prompts_and_advanced_commands`
 - `tool_search_cli` keeps `terminal_exec` first in the full registry.
-- `cli_e2e::cli_lite_run_advertises_four_tools_and_completes`.
+- `cli_e2e::cli_lite_run_advertises_four_tools`.
 
 `scripts/verify.sh` passes: fmt, strict clippy, full tests, core-v3 8/8,
 claims check. Read-only bash rules are summarized in `security.md`.
