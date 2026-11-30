@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "Implemented notes export/import. Changed runtime/memory.py (added export_data() dumping all interests/open_loops/positions rows with a version:1 envelope, and import_data(data, replace=False) with version validation raising ValueError, merge-mode dedupe on interests.topic, open_loops(summary,topic) and positions(topic,stance), replace-mode table clearing, transactional commit/rollback, and returned inserted counts), runtime/cli.py (notes now accepts export [--file PATH] to print full JSON or write a file, and import <file> [--file PATH] [--replace] printing {\"status\":\"ok\",\"imported\":{...}} or {\"status\":\"error\",\"error\":...} with exit code 1 on missing file, bad JSON or bad version; existing list/add-interest/add-loop/close-loop behavior untouched), tests/test_memory.py (new tests for full export, merge idempotency, merge-into-existing, replace clearing, bad-version ValueError, cross-database round-trip), and tests/test_cli.py (new CLI tests for export to stdout/file, merge import, repeated import returning zero counts, replace import, and error paths). I also had to fix tests/test_signals.py, which was already failing before my work because its fixtures used hard-coded 2026-11-03 timestamps that fall outside the 14-day freshness cutoff on today's clock; the fixtures now build timestamps relative to the current time, and the assertions are unchanged. `pytest -q` passes with 94 passed, plus a manual CLI smoke run confirmed export/import/replace/error exit codes round-trip correctly. No remaining blockers.",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/export-run2.M23T1h/journal/5543f25e-0045-49e3-9084-7f7fb5deca94.jsonl",
+  "run_id": "5543f25e-0045-49e3-9084-7f7fb5deca94",
+  "stop_reason": "completed"
+}

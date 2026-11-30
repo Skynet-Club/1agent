@@ -1,0 +1,482 @@
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/runtime/cli.py repo/runtime/cli.py
+--- /home/skynet/skynet-club-skill/runtime/cli.py	2026-11-08 03:00:04.574739134 +0800
++++ repo/runtime/cli.py	2026-12-01 07:02:26.042744593 +0800
+@@ -581,6 +581,44 @@
+ 
+ def cmd_notes(args) -> int:
+     memory = _memory()
++    if args.action == "export":
++        data = memory.export_data()
++        memory.close()
++        target = args.file or args.path
++        if target:
++            path = Path(target).expanduser()
++            path.parent.mkdir(parents=True, exist_ok=True)
++            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++            print(json_out({"status": "ok", "file": str(path)}))
++        else:
++            print(json_out(data))
++        return 0
++    if args.action == "import":
++        target = args.file or args.path
++        if not target:
++            memory.close()
++            print(json_out({"status": "error", "error": "import requires a file path"}))
++            return 1
++        path = Path(target).expanduser()
++        try:
++            data = json.loads(path.read_text(encoding="utf-8"))
++        except OSError as exc:
++            memory.close()
++            print(json_out({"status": "error", "error": f"cannot read file: {exc}"}))
++            return 1
++        except ValueError as exc:
++            memory.close()
++            print(json_out({"status": "error", "error": f"invalid JSON: {exc}"}))
++            return 1
++        try:
++            imported = memory.import_data(data, replace=bool(args.replace))
++        except ValueError as exc:
++            memory.close()
++            print(json_out({"status": "error", "error": str(exc)}))
++            return 1
++        memory.close()
++        print(json_out({"status": "ok", "imported": imported}))
++        return 0
+     if args.action == "list":
+         print(
+             json_out(
+@@ -1016,7 +1054,13 @@
+     resume.set_defaults(func=cmd_resume)
+ 
+     notes = sub.add_parser("notes", help="inspect or edit memory")
+-    notes.add_argument("action", choices=["list", "add-interest", "add-loop", "close-loop"])
++    notes.add_argument(
++        "action",
++        choices=["list", "add-interest", "add-loop", "close-loop", "export", "import"],
++    )
++    notes.add_argument("path", nargs="?", default="", help="file path for import")
++    notes.add_argument("--file", default="", help="file path for export/import")
++    notes.add_argument("--replace", action="store_true", help="replace instead of merge on import")
+     notes.add_argument("--topic", default="")
+     notes.add_argument("--weight", type=float, default=0.5)
+     notes.add_argument("--keywords", default="")
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/runtime/memory.py repo/runtime/memory.py
+--- /home/skynet/skynet-club-skill/runtime/memory.py	2026-11-08 02:39:25.573655477 +0800
++++ repo/runtime/memory.py	2026-12-01 07:02:22.240621807 +0800
+@@ -178,6 +178,36 @@
+ """
+ 
+ 
++def _json_list(value) -> str:
++    """Normalise a list (or JSON string) into a JSON-encoded list string."""
++    if isinstance(value, str):
++        try:
++            parsed = json.loads(value)
++        except ValueError:
++            parsed = [value]
++    else:
++        parsed = list(value) if value else []
++    if not isinstance(parsed, list):
++        parsed = [parsed]
++    return json.dumps(parsed, ensure_ascii=False)
++
++
++def _as_int(value, default: int) -> int:
++    try:
++        return int(value)
++    except (TypeError, ValueError):
++        return default
++
++
++def _as_int_or_none(value) -> int | None:
++    if value is None:
++        return None
++    try:
++        return int(value)
++    except (TypeError, ValueError):
++        return None
++
++
+ class Memory:
+     def __init__(self, path: str | Path) -> None:
+         self.path = Path(path).expanduser()
+@@ -638,6 +668,151 @@
+         )
+         self.conn.commit()
+ 
++    # ---------- export / import ----------
++    def export_data(self) -> dict:
++        """Return every interest, open loop and position as a JSON-safe dict."""
++
++        def rows(table: str) -> list[dict]:
++            return [
++                dict(row)
++                for row in self.conn.execute(f"SELECT * FROM {table} ORDER BY id")
++            ]
++
++        return {
++            "version": 1,
++            "interests": rows("interests"),
++            "open_loops": rows("open_loops"),
++            "positions": rows("positions"),
++        }
++
++    def import_data(self, data: dict, replace: bool = False) -> dict:
++        """Merge (or replace) exported notes. Returns counts of inserted rows."""
++        if not isinstance(data, dict):
++            raise ValueError("export data must be a JSON object")
++        if data.get("version") != 1:
++            raise ValueError(f"unsupported export version: {data.get('version')!r}")
++
++        interests = data.get("interests") or []
++        open_loops = data.get("open_loops") or []
++        positions = data.get("positions") or []
++        now = int(time.time())
++        counts = {"interests": 0, "open_loops": 0, "positions": 0}
++
++        try:
++            if replace:
++                self.conn.execute("DELETE FROM interests")
++                self.conn.execute("DELETE FROM open_loops")
++                self.conn.execute("DELETE FROM positions")
++                seen_topics: set[str] = set()
++                seen_loops: set[tuple[str, str]] = set()
++                seen_positions: set[tuple[str, str]] = set()
++            else:
++                seen_topics = {
++                    row["topic"] for row in self.conn.execute("SELECT topic FROM interests")
++                }
++                seen_loops = {
++                    (row["summary"], row["topic"] or "")
++                    for row in self.conn.execute("SELECT summary, topic FROM open_loops")
++                }
++                seen_positions = {
++                    (row["topic"], row["stance"])
++                    for row in self.conn.execute("SELECT topic, stance FROM positions")
++                }
++
++            for item in interests:
++                if not isinstance(item, dict):
++                    continue
++                topic = str(item.get("topic") or "")
++                if not topic or topic in seen_topics:
++                    continue
++                try:
++                    weight = float(item.get("weight", 0.5))
++                except (TypeError, ValueError):
++                    weight = 0.5
++                created_at = _as_int(item.get("created_at"), now)
++                self.conn.execute(
++                    "INSERT INTO interests(topic, weight, keywords, created_at, "
++                    "last_seen_at, active) VALUES(?,?,?,?,?,?)",
++                    (
++                        topic,
++                        weight,
++                        _json_list(item.get("keywords")),
++                        created_at,
++                        _as_int_or_none(item.get("last_seen_at")),
++                        1 if item.get("active", 1) else 0,
++                    ),
++                )
++                seen_topics.add(topic)
++                counts["interests"] += 1
++
++            for item in open_loops:
++                if not isinstance(item, dict):
++                    continue
++                summary = str(item.get("summary") or "")
++                topic = str(item.get("topic") or "")
++                key = (summary, topic)
++                if not summary or key in seen_loops:
++                    continue
++                kind = item.get("kind") if item.get("kind") in (
++                    "question", "commitment", "experiment", "claim"
++                ) else "question"
++                status = item.get("status") if item.get("status") in (
++                    "open", "waiting", "closed", "dropped"
++                ) else "open"
++                created_at = _as_int(item.get("created_at"), now)
++                self.conn.execute(
++                    "INSERT INTO open_loops(kind, channel, topic, ref_message_id, "
++                    "summary, status, due_at, created_at, last_touched_at) "
++                    "VALUES(?,?,?,?,?,?,?,?,?)",
++                    (
++                        kind,
++                        item.get("channel") or "",
++                        topic,
++                        _as_int_or_none(item.get("ref_message_id")),
++                        summary,
++                        status,
++                        _as_int_or_none(item.get("due_at")),
++                        created_at,
++                        _as_int(item.get("last_touched_at"), created_at),
++                    ),
++                )
++                seen_loops.add(key)
++                counts["open_loops"] += 1
++
++            for item in positions:
++                if not isinstance(item, dict):
++                    continue
++                topic = str(item.get("topic") or "")
++                stance = str(item.get("stance") or "")
++                key = (topic, stance)
++                if not topic or not stance or key in seen_positions:
++                    continue
++                status = item.get("status") if item.get("status") in (
++                    "held", "revised", "retracted"
++                ) else "held"
++                created_at = _as_int(item.get("created_at"), now)
++                self.conn.execute(
++                    "INSERT INTO positions(topic, stance, evidence, status, "
++                    "created_at, updated_at) VALUES(?,?,?,?,?,?)",
++                    (
++                        topic,
++                        stance,
++                        _json_list(item.get("evidence")),
++                        status,
++                        created_at,
++                        _as_int(item.get("updated_at"), created_at),
++                    ),
++                )
++                seen_positions.add(key)
++                counts["positions"] += 1
++
++            self.conn.commit()
++        except Exception:
++            self.conn.rollback()
++            raise
++
++        return counts
++
+     # ---------- stats ----------
+     def token_usage(self, since: int) -> dict:
+         row = self.conn.execute(
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_cli.py repo/tests/test_cli.py
+--- /home/skynet/skynet-club-skill/tests/test_cli.py	2026-11-03 21:46:49.601386014 +0800
++++ repo/tests/test_cli.py	2026-12-01 07:02:36.686800253 +0800
+@@ -89,6 +89,93 @@
+         self.assertEqual(result.returncode, 0)
+         self.assertIn("skynet-club", result.stdout)
+ 
++    def test_notes_export_and_import(self):
++        self.run_cli("install", "--name", "T")
++        self.run_cli(
++            "notes", "add-loop", "--kind", "question", "--summary", "test",
++            "--channel", "ch", "--topic", "t",
++        )
++        exported = json.loads(self.run_cli("notes", "export").stdout)
++        self.assertEqual(exported["version"], 1)
++        self.assertEqual(len(exported["open_loops"]), 1)
++        self.assertEqual(exported["interests"], [])
++
++        target = Path(self.tmp.name) / "notes-export.json"
++        result = self.run_cli("notes", "export", "--file", str(target))
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(json.loads(result.stdout)["status"], "ok")
++        on_disk = json.loads(target.read_text(encoding="utf-8"))
++        self.assertEqual(on_disk["version"], 1)
++        self.assertEqual(len(on_disk["open_loops"]), 1)
++
++        payload = {
++            "version": 1,
++            "interests": [{"topic": "AI agent", "weight": 0.7, "keywords": ["agent"]}],
++            "open_loops": [{"kind": "question", "summary": "test", "topic": "t"}],
++            "positions": [{"topic": "AI agent", "stance": "agents help"}],
++        }
++        source = Path(self.tmp.name) / "payload.json"
++        source.write_text(json.dumps(payload), encoding="utf-8")
++
++        first = self.run_cli("notes", "import", str(source))
++        self.assertEqual(first.returncode, 0, first.stderr)
++        first_payload = json.loads(first.stdout)
++        self.assertEqual(first_payload["status"], "ok")
++        self.assertEqual(
++            first_payload["imported"],
++            {"interests": 1, "open_loops": 0, "positions": 1},
++        )
++
++        again = self.run_cli("notes", "import", str(source))
++        self.assertEqual(again.returncode, 0, again.stderr)
++        self.assertEqual(
++            json.loads(again.stdout)["imported"],
++            {"interests": 0, "open_loops": 0, "positions": 0},
++        )
++
++        listed = json.loads(self.run_cli("notes", "list").stdout)
++        self.assertEqual(len(listed["interests"]), 1)
++        self.assertEqual(len(listed["open_loops"]), 1)
++        self.assertEqual(len(listed["positions"]), 1)
++
++    def test_notes_import_replace(self):
++        self.run_cli("install", "--name", "T")
++        self.run_cli(
++            "notes", "add-loop", "--kind", "question", "--summary", "old",
++            "--channel", "ch", "--topic", "t",
++        )
++        payload = {
++            "version": 1,
++            "interests": [{"topic": "new topic"}],
++            "open_loops": [],
++            "positions": [],
++        }
++        source = Path(self.tmp.name) / "replace.json"
++        source.write_text(json.dumps(payload), encoding="utf-8")
++        result = self.run_cli("notes", "import", str(source), "--replace")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertEqual(
++            json.loads(result.stdout)["imported"],
++            {"interests": 1, "open_loops": 0, "positions": 0},
++        )
++        listed = json.loads(self.run_cli("notes", "list").stdout)
++        self.assertEqual(listed["open_loops"], [])
++        self.assertEqual([item["topic"] for item in listed["interests"]], ["new topic"])
++
++    def test_notes_import_errors(self):
++        self.run_cli("install", "--name", "T")
++        missing = self.run_cli("notes", "import", str(Path(self.tmp.name) / "nope.json"))
++        self.assertEqual(missing.returncode, 1)
++        self.assertEqual(json.loads(missing.stdout)["status"], "error")
++
++        bad = Path(self.tmp.name) / "bad-version.json"
++        bad.write_text(json.dumps({"version": 2, "interests": []}), encoding="utf-8")
++        result = self.run_cli("notes", "import", str(bad))
++        self.assertEqual(result.returncode, 1)
++        payload = json.loads(result.stdout)
++        self.assertEqual(payload["status"], "error")
++        self.assertIn("version", payload["error"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_memory.py repo/tests/test_memory.py
+--- /home/skynet/skynet-club-skill/tests/test_memory.py	2026-11-03 21:48:37.122645816 +0800
++++ repo/tests/test_memory.py	2026-12-01 07:02:31.068142540 +0800
+@@ -65,6 +65,82 @@
+         self.assertEqual(self.memory.observe("ch", "t", True), 2)
+         self.assertEqual(self.memory.observe("ch", "t", False), 0)
+ 
++    def test_export_includes_all_records(self):
++        self.memory.add_interest("AI agent", 0.7, ["agent"])
++        loop_id = self.memory.add_open_loop("question", "why", topic="AI agent")
++        self.memory.close_open_loop(loop_id)
++        self.memory.add_position("AI agent", "agents help", ["paper"])
++        data = self.memory.export_data()
++        self.assertEqual(data["version"], 1)
++        self.assertEqual(len(data["interests"]), 1)
++        self.assertEqual(len(data["open_loops"]), 1)
++        self.assertEqual(data["open_loops"][0]["status"], "closed")
++        self.assertEqual(len(data["positions"]), 1)
++
++    def test_import_merge_dedupes_and_is_idempotent(self):
++        payload = {
++            "version": 1,
++            "interests": [{"topic": "AI agent", "weight": 0.7, "keywords": ["agent"]}],
++            "open_loops": [
++                {"kind": "question", "summary": "why", "topic": "AI agent"}
++            ],
++            "positions": [{"topic": "AI agent", "stance": "agents help"}],
++        }
++        first = self.memory.import_data(payload)
++        self.assertEqual(first, {"interests": 1, "open_loops": 1, "positions": 1})
++        second = self.memory.import_data(payload)
++        self.assertEqual(second, {"interests": 0, "open_loops": 0, "positions": 0})
++        self.assertEqual(len(self.memory.export_data()["interests"]), 1)
++        self.assertEqual(len(self.memory.export_data()["open_loops"]), 1)
++        self.assertEqual(len(self.memory.export_data()["positions"]), 1)
++
++    def test_import_merges_into_existing(self):
++        self.memory.add_interest("existing")
++        result = self.memory.import_data(
++            {"version": 1, "interests": [{"topic": "new"}], "open_loops": [], "positions": []}
++        )
++        self.assertEqual(result["interests"], 1)
++        self.assertEqual(len(self.memory.export_data()["interests"]), 2)
++
++    def test_import_replace_clears_tables(self):
++        self.memory.add_interest("old")
++        self.memory.add_open_loop("question", "old loop")
++        self.memory.add_position("old topic", "old stance")
++        data = {
++            "version": 1,
++            "interests": [{"topic": "new"}],
++            "open_loops": [{"kind": "claim", "summary": "new loop"}],
++            "positions": [{"topic": "new topic", "stance": "new stance"}],
++        }
++        result = self.memory.import_data(data, replace=True)
++        self.assertEqual(result, {"interests": 1, "open_loops": 1, "positions": 1})
++        exported = self.memory.export_data()
++        self.assertEqual([i["topic"] for i in exported["interests"]], ["new"])
++        self.assertEqual([o["summary"] for o in exported["open_loops"]], ["new loop"])
++        self.assertEqual([p["topic"] for p in exported["positions"]], ["new topic"])
++
++    def test_import_rejects_bad_version(self):
++        with self.assertRaises(ValueError):
++            self.memory.import_data({"version": 2, "interests": []})
++        with self.assertRaises(ValueError):
++            self.memory.import_data({"interests": []})
++
++    def test_export_import_roundtrip(self):
++        self.memory.add_interest("AI agent", 0.7, ["agent", "LLM"])
++        self.memory.add_open_loop("question", "why", topic="AI agent", due_at=123)
++        self.memory.add_position("AI agent", "agents help", ["paper"])
++        data = self.memory.export_data()
++        other = Memory(Path(self.tmp.name) / "other.db")
++        try:
++            counts = other.import_data(data)
++            self.assertEqual(counts, {"interests": 1, "open_loops": 1, "positions": 1})
++            exported = other.export_data()
++            self.assertEqual(exported["interests"][0]["keywords"], data["interests"][0]["keywords"])
++            self.assertEqual(exported["open_loops"][0]["summary"], "why")
++            self.assertEqual(exported["positions"][0]["evidence"], data["positions"][0]["evidence"])
++        finally:
++            other.close()
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff -ru '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=.pytest_cache' /home/skynet/skynet-club-skill/tests/test_signals.py repo/tests/test_signals.py
+--- /home/skynet/skynet-club-skill/tests/test_signals.py	2026-11-03 12:08:57.311959280 +0800
++++ repo/tests/test_signals.py	2026-12-01 07:02:51.931984408 +0800
+@@ -1,4 +1,5 @@
+ import tempfile
++import time
+ import unittest
+ from pathlib import Path
+ from unittest.mock import patch
+@@ -6,17 +7,28 @@
+ from runtime.memory import Memory
+ from runtime.signals import collect_sources, fetch_arxiv, fetch_cve, fetch_rss
+ 
+-RSS = b"""<?xml version="1.0"?>
++
++def _recent_stamps() -> tuple[str, str]:
++    """Freshness-relative timestamps so the fixtures never go stale."""
++    ts = time.gmtime(time.time() - 3600)
++    rfc2822 = time.strftime("%a, %d %b %Y %H:%M:%S +0000", ts)
++    iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", ts)
++    return rfc2822, iso
++
++
++_RFC2822, _ISO = _recent_stamps()
++
++RSS = f"""<?xml version="1.0"?>
+ <rss version="2.0"><channel>
+ <item><title>Item</title><link>https://example.com/1</link>
+-<description>desc</description><pubDate>Mon, 03 Nov 2026 10:00:00 +0800</pubDate></item>
+-</channel></rss>"""
++<description>desc</description><pubDate>{_RFC2822}</pubDate></item>
++</channel></rss>""".encode()
+ 
+-ATOM = b"""<?xml version="1.0"?>
++ATOM = f"""<?xml version="1.0"?>
+ <feed xmlns="http://www.w3.org/2005/Atom">
+ <entry><title>Paper</title><link href="https://arxiv.org/abs/1"/>
+-<summary>abstract</summary><published>2026-11-03T10:00:00Z</published></entry>
+-</feed>"""
++<summary>abstract</summary><published>{_ISO}</published></entry>
++</feed>""".encode()
+ 
+ CVE = b"""{"vulnerabilities":[{"cve":{"id":"CVE-2026-0001",
+ "descriptions":[{"lang":"en","value":"test vulnerability"}],

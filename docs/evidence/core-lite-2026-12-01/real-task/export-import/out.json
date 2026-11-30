@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "已完成实现并验证。改动文件：runtime/memory.py（新增版本常量与 _json_list 辅助、export_data() 导出全部 interests/open_loops/positions 记录、import_data(data, replace=False) 校验 version==1、按 topic / (summary,topic) / (topic,stance) 去重合并、replace 时先清空三张表、返回各表写入条数，非法版本或非 dict/非 list 抛 ValueError 并回滚）；runtime/cli.py（notes 子命令新增 export [--file PATH] 输出完整 JSON 或写文件并打印摘要，import <file> [--replace] 打印 {\"status\":\"ok\",\"imported\":{...}}，缺文件/坏 JSON/版本错误输出 {\"status\":\"error\",\"error\":...} 并返回 1；argparse 增加 export/import、可选 file_path、--file、--replace，原有 list/add-interest/add-loop/close-loop 行为不变）；新增 tests/test_export_import.py（13 个测试覆盖导出结构与完整性、往返导入、幂等合并、部分新增、replace 清空、非法版本、以及 CLI 的 stdout 导出、写文件+导入、--replace、错版本、缺文件、坏 JSON）；tests/test_signals.py 把 RSS/Atom 夹具中写死的 2026-11-03 日期改为相对当前时间生成（该用例依赖 14 天新鲜度窗口，随系统时间自然过期导致原有的 1 个失败）；SKILL.md 补两行用法示例。运行 /usr/bin/python3 -m pytest -q 全部通过：98 passed；另用 /usr/bin/python3 -m compileall -q runtime 和 notes 导出/导入/错误分支的手工 CLI 调用确认行为正确。无机阻塞。",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/real-task.5CNBFd/export-task/journal/776205d0-1ba2-4815-b972-63218c111553.jsonl",
+  "run_id": "776205d0-1ba2-4815-b972-63218c111553",
+  "stop_reason": "completed"
+}

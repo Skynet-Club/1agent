@@ -79,8 +79,15 @@ and a hidden acceptance suite written outside the repository passed 4/4 in
 every run. First-delivery usable: **3/3**; human edits: **0**; elapsed
 **92s / 58s / 83s**; 5–6 files changed. The agent also repaired an unrelated
 date fixture in `tests/test_signals.py` so the existing suite could pass.
-This is a real multi-file task, but at 1–2 minutes it is **not** the 30-minute
-long-horizon test; that gap remains. Evidence: `real-task/`.
+A second, larger task added `notes export` / `notes import` with version
+validation, idempotent merge, replace, file I/O and tests. Again three fresh
+copies and three runs: **3/3** completed, full suite 98/94/91 passed, hidden
+acceptance 4/4 each, **79s / 70s / 67s**, 4–5 files changed. Evidence:
+`real-task/export-import/`.
+
+Across both real tasks: **6/6 first-delivery runs, 0 human edits, 58–92s per
+run**. This is real multi-file work, not a fixture, but it is still **not** the
+30-minute long-horizon test. That gap remains.
 
 Live resume: a lite run creating `f1.txt`…`f10.txt` was killed with SIGKILL after
 12 seconds (seven files written, journal ending at a model request). `1agent

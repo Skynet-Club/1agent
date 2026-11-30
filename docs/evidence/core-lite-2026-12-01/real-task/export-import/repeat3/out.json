@@ -1,0 +1,18 @@
+{
+  "answer": {
+    "action_receipts": [],
+    "assumptions": [],
+    "claims": [],
+    "conclusion": "完整 pytest 已通过。改动如下：runtime/memory.py 新增 EXPORT_VERSION=1 与 export_data()（导出 interests、open_loops、positions 全部记录，含 inactive/closed，按 id 排序且去掉本机自增 id），新增 import_data(data, replace=False)（校验 version==1 否则 ValueError、默认按 topic / (summary,topic) / (topic,stance) 去重合并、replace=True 先清空三表、返回各表新插入计数，keywords/evidence 兼容列表与 JSON 字符串，非法 kind/status 归一化为默认值）；runtime/cli.py 的 notes 增加 export [--file PATH]（输出完整 JSON 或写文件）与 import <file> [--replace]（成功输出 {\"status\":\"ok\",\"imported\":{...}}，文件/JSON/版本错误输出 {\"status\":\"error\",\"error\":...} 并返回 1），其它子命令参数与行为未变；tests/test_memory.py 新增 4 个用例（全量导出往返、重复导入去重、replace 清空、非法版本），tests/test_cli.py 新增 2 个用例（export/--file/import/--replace/重复导入零新增、缺文件与坏版本返回 1）。另外修复了 tests/test_signals.py 里因固定日期 2026-11-03 超过 collect_sources 的 14 天新鲜度窗口而在当前日期（2026-12-01）必然失败的“时间炸弹”fixture，改为相对当前时间生成日期。验证命令：`python3 -m pytest -q` 结果为 91 passed；并用临时 SKYNET_CLUB_HOME 手工 smoke 了 notes export --file、notes import --replace、坏版本 import（rc=1）与 notes list/--help。无剩余阻塞。",
+    "conflicts": [],
+    "constraints": [],
+    "evidence": [],
+    "flip_conditions": [],
+    "schema_version": 2,
+    "status": "completed",
+    "unknowns": []
+  },
+  "journal_path": "/tmp/export-run3.D7ua23/journal/e482213d-e030-4b46-9c7a-325aa2b91e22.jsonl",
+  "run_id": "e482213d-e030-4b46-9c7a-325aa2b91e22",
+  "stop_reason": "completed"
+}
