@@ -17,9 +17,8 @@ login prompts, REPLs and interactive CLIs.
   to the `local` backend: it invokes the profile's `runtime_command` with the
   work-item task appended, in the work-item workspace, enforces the per-item
   timeout, captures bounded output and collects existing expected artifacts.
-- Keep `WorkshopCliAdapter` as an optional backend. A non-`local` value passed
-  to `--workshop-prefix` preserves the Workshop session, lease and detached
-  paths.
+- Remove the `master_workshop` adapter, all `--workshop-prefix` plumbing and the
+  Workshop-only agents/jobs/events/poll commands. 1Agent is standalone.
 - Implement a local Unix PTY for `terminal_create/write/output/destroy`.
   `terminal_exec` remains the non-interactive `sh -c` path.
 - Treat terminal/PTY intent as a multi-step signal so the fast tool surface
@@ -27,12 +26,11 @@ login prompts, REPLs and interactive CLIs.
 
 ## Consequences
 
-- The default `master run` and interactive terminal work without Workshop.
-- Detached `--detach`, `master agents/jobs/events`, and TUI master sessions
-  remain Workshop-only and require an explicit prefix. They are optional
-  integrations, not a dependency of the default path.
-- Native master dispatch is synchronous per ready batch; it does not provide
-  Workshop's persistent session or remote host control.
+- `master run` and interactive terminal work entirely locally; no Workshop
+  binary or daemon is invoked.
+- Detached sessions and the TUI multi-agent execution controls are removed.
+  Native master dispatch is synchronous per ready batch; it has no persistent
+  remote session or remote host control.
 - The PTY is Unix-only; Windows runtime execution remains unverified.
 
 ## Alternatives

@@ -22,7 +22,7 @@ pub struct RunContext {
     pub session_id: Option<String>,
     /// Durable goal this run is serving, when the caller knows it.
     pub goal_id: Option<String>,
-    /// Master/Workshop work item this run is serving, when known.
+    /// Master work item this run is serving, when known.
     pub work_item_id: Option<String>,
     /// Tool allowlist of this run; `None` means unrestricted. A child inherits
     /// and can only narrow it.

@@ -550,7 +550,7 @@ pub const COMMANDS: &[TuiCommandSpec] = &[
     command(
         TuiCommandId::Timeline,
         "/timeline",
-        "查看 Master 和 Workshop 时间线",
+        "查看 Master 时间线",
         TuiCommandScope::Master,
         CommandStage::Running,
         false,
@@ -623,7 +623,7 @@ pub fn resolve_input<'a>(
         return TuiInputResolution::UnknownCommand(name);
     };
 
-    if spec.scope == TuiCommandScope::Master && !host.is_workshop_master() {
+    if spec.scope == TuiCommandScope::Master && !host.is_master() {
         return TuiInputResolution::UnavailableMaster(spec);
     }
     if spec.scope == TuiCommandScope::Master
@@ -646,7 +646,7 @@ pub fn commands_for_surface(
     COMMANDS
         .iter()
         .copied()
-        .filter(|spec| spec.scope == TuiCommandScope::Core || host.is_workshop_master())
+        .filter(|spec| spec.scope == TuiCommandScope::Core || host.is_master())
         .filter(|spec| {
             spec.scope == TuiCommandScope::Core
                 || spec.stage == CommandStage::Any
@@ -820,7 +820,7 @@ fn command_score(spec: &TuiCommandSpec, query: &str) -> Option<u8> {
 }
 
 /// Drawer rows including disabled stage/running commands. Master commands stay
-/// hidden outside a Workshop master context.
+/// hidden outside a Master context.
 pub fn command_entries(
     prefix: &str,
     host: &HostBinding,
@@ -833,7 +833,7 @@ pub fn command_entries(
     let mut entries = COMMANDS
         .iter()
         .copied()
-        .filter(|spec| spec.scope == TuiCommandScope::Core || host.is_workshop_master())
+        .filter(|spec| spec.scope == TuiCommandScope::Core || host.is_master())
         .filter_map(|spec| {
             let score = command_score(&spec, prefix)?;
             let unavailable = if spec.scope == TuiCommandScope::Master
@@ -1306,13 +1306,13 @@ mod tests {
     fn host(kind: HostKind) -> HostBinding {
         match kind {
             HostKind::Standalone => HostBinding::standalone(),
-            HostKind::WorkshopMaster => HostBinding::workshop_context(
+            HostKind::Master => HostBinding::host_context(
                 "master",
                 "main-coordinator",
                 "1agent",
                 "term-1790000000000-1234-1",
             ),
-            HostKind::WorkshopWorker => HostBinding::workshop_context(
+            HostKind::Worker => HostBinding::host_context(
                 "worker",
                 "release-verifier",
                 "codex",
@@ -1334,11 +1334,7 @@ mod tests {
 
     #[test]
     fn master_surface_is_stage_aware() {
-        let commands = commands_for_surface(
-            &host(HostKind::WorkshopMaster),
-            CommandStage::Framing,
-            false,
-        );
+        let commands = commands_for_surface(&host(HostKind::Master), CommandStage::Framing, false);
         assert!(
             commands
                 .iter()
@@ -1353,11 +1349,7 @@ mod tests {
 
     #[test]
     fn worker_surface_never_contains_master_commands() {
-        let commands = commands_for_surface(
-            &host(HostKind::WorkshopWorker),
-            CommandStage::Approval,
-            false,
-        );
+        let commands = commands_for_surface(&host(HostKind::Worker), CommandStage::Approval, false);
         assert!(
             commands
                 .iter()
@@ -1406,7 +1398,7 @@ mod tests {
         assert!(matches!(
             resolve_input(
                 "/dispatch",
-                &host(HostKind::WorkshopWorker),
+                &host(HostKind::Worker),
                 CommandStage::Any,
                 false
             ),
@@ -1424,11 +1416,7 @@ mod tests {
             TuiCommandId::Control,
             TuiCommandId::Timeline,
         ];
-        let master = commands_for_surface(
-            &host(HostKind::WorkshopMaster),
-            CommandStage::Running,
-            false,
-        );
+        let master = commands_for_surface(&host(HostKind::Master), CommandStage::Running, false);
         for id in ids {
             let command = master
                 .iter()
@@ -1438,7 +1426,7 @@ mod tests {
             assert!(matches!(
                 resolve_input(
                     command.name,
-                    &host(HostKind::WorkshopMaster),
+                    &host(HostKind::Master),
                     CommandStage::Running,
                     true,
                 ),
@@ -1458,11 +1446,7 @@ mod tests {
 
     #[test]
     fn phase_five_verification_commands_are_master_only_and_implemented() {
-        let master = commands_for_surface(
-            &host(HostKind::WorkshopMaster),
-            CommandStage::Running,
-            false,
-        );
+        let master = commands_for_surface(&host(HostKind::Master), CommandStage::Running, false);
         for id in [TuiCommandId::Artifacts, TuiCommandId::Verify] {
             let command = master
                 .iter()
@@ -1525,7 +1509,7 @@ mod tests {
         let standalone =
             commands_for_surface(&host(HostKind::Standalone), CommandStage::NoMission, false);
         assert_eq!(standalone.len(), 32);
-        let master = host(HostKind::WorkshopMaster);
+        let master = host(HostKind::Master);
         assert_eq!(
             commands_for_surface(&master, CommandStage::NoMission, false).len(),
             34
@@ -1546,12 +1530,8 @@ mod tests {
 
     #[test]
     fn master_drawer_contains_stage_command_and_standalone_does_not() {
-        let commands = visible_commands(
-            "/",
-            &host(HostKind::WorkshopMaster),
-            CommandStage::NoMission,
-            false,
-        );
+        let commands =
+            visible_commands("/", &host(HostKind::Master), CommandStage::NoMission, false);
         assert_eq!(
             commands
                 .iter()
@@ -1669,13 +1649,13 @@ mod next_action_tests {
     fn host(kind: HostKind) -> HostBinding {
         match kind {
             HostKind::Standalone => HostBinding::standalone(),
-            HostKind::WorkshopMaster => HostBinding::workshop_context(
+            HostKind::Master => HostBinding::host_context(
                 "master",
                 "main-coordinator",
                 "1agent",
                 "term-1790000000000-1234-1",
             ),
-            HostKind::WorkshopWorker => HostBinding::workshop_context(
+            HostKind::Worker => HostBinding::host_context(
                 "worker",
                 "release-verifier",
                 "codex",
@@ -1701,7 +1681,7 @@ mod next_action_tests {
         assert!(actions.is_empty());
 
         let actions = next_actions(
-            &host(HostKind::WorkshopMaster),
+            &host(HostKind::Master),
             CommandStage::Running,
             &[TuiCommandId::Board],
             None,
@@ -1714,7 +1694,7 @@ mod next_action_tests {
     fn stage_filter_applies() {
         // /board only exists while work is running.
         let actions = next_actions(
-            &host(HostKind::WorkshopMaster),
+            &host(HostKind::Master),
             CommandStage::Framing,
             &[TuiCommandId::Board],
             None,
@@ -1807,7 +1787,7 @@ mod next_action_stage_tests {
     fn host(kind: HostKind) -> HostBinding {
         match kind {
             HostKind::Standalone => HostBinding::standalone(),
-            _ => HostBinding::workshop_context(
+            _ => HostBinding::host_context(
                 "master",
                 "main-coordinator",
                 "1agent",
@@ -1842,7 +1822,7 @@ mod next_action_stage_tests {
 
     #[test]
     fn a_master_session_gets_a_menu_at_every_stage() {
-        let master = host(HostKind::WorkshopMaster);
+        let master = host(HostKind::Master);
         for stage in STAGES {
             let actions = next_actions(&master, stage, stage_next_actions(stage), None);
             assert!(!actions.is_empty(), "{stage:?} produced no menu");

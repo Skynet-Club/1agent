@@ -1,7 +1,7 @@
 #!/bin/sh
-# Workshop runtime adapter for local Ollama multi-agent tests.
-# `skynet-workshop-agent-run` appends the task text as the last argument and
-# runs us with cwd set to the Work Item workspace.
+# Master runtime adapter for local Ollama multi-agent tests.
+# `LocalMasterAdapter` appends the task text as the last argument and runs us
+# with cwd set to the Work Item workspace.
 set -eu
 
 task="${1:?task text required}"

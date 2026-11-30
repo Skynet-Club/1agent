@@ -43,18 +43,18 @@ SKYTERM_AGENT_RUNTIME=1agent
 SKYTERM_SESSION_ID=term-...
 ```
 
-The versioned host contract adds:
+A local master role is selected with:
 
 ```text
-SKYTERM_HOST_CONTEXT=skynet-workshop
-SKYTERM_AGENT_ROLE=master
-SKYTERM_HOST_CONTEXT_VERSION=1
+ONEAGENT_HOST_ROLE=master
+ONEAGENT_AGENT_ID=main-coordinator
+ONEAGENT_SESSION_ID=term-...
 ```
 
-Conflicting or incomplete host signals fail closed to standalone mode. The command drawer
-uses the detected host and lifecycle stage to decide which commands are visible. Typing a
-Master command in standalone or Worker mode is rejected even though the command may be
-registered internally.
+A local worker role uses `ONEAGENT_HOST_ROLE=worker`. Missing or incomplete signals
+fall back to standalone mode. The command drawer uses the detected role and lifecycle
+stage to decide which commands are visible. TUI multi-agent execution is not supported;
+use the CLI `1agent master run`.
 
 Master commands that are registered but not implemented yet are shown with `（开发中）` only
 inside the Workshop Master console. Standalone mode never shows them.

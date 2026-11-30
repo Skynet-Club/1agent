@@ -211,7 +211,7 @@ Provider 告警历史：
 | `Ctrl+C` | 复制选中文本 |
 | `Ctrl+V` / `Shift+Insert` | 粘贴剪贴板；右键不再自动粘贴 |
 
-> 本地 CLI/TUI 默认满血：文件写入、终端执行和网络开启；`--read-only` 关闭写入，`--no-network` 关闭网络。最终是否执行仍由 Authority/Policy 和 Workshop 决定。TUI 内 `/permissions network off|on` 只影响下一次运行，无需重启。
+> 本地 CLI/TUI 默认满血：文件写入、终端执行和网络开启；`--read-only` 关闭写入，`--no-network` 关闭网络。最终是否执行仍由 Authority/Policy 决定。TUI 内 `/permissions network off|on` 只影响下一次运行，无需重启。
 >
 > 启用 `--authority` 时，用 `--mandate-strength read-only|write|execute|network` 声明本次授权强度（默认 `read-only`）。网络工具需要 `network`，终端/进程工具需要 `execute`。
 
@@ -353,7 +353,7 @@ Master-Agent 的阶段会保留在输入围栏的顶部标题中，显示 `任�
 
 恢复分两档：`/setting reset session` 回到启动参数、不写配置；`/setting reset global` 先显示警告，再次输入 `/setting reset global confirm` 才会备份 `config.json` 并恢复权限 full-local、网络/写入开启和军旅绿主题，provider、密钥、工作区与读取目录保留。真正的出厂重置仍需在终端运行 `1agent uninstall --purge --yes`。
 
-> Master/Workshop 命令只在 Workshop Master 绑定下出现；standalone 模式不会显示。
+> TUI 多 Agent 执行命令已移除；请使用 `1agent master run`。`/mission`、`/plan`、`/approve` 与只读看板仍保留。
 
 ## 5. Headless 运行
 
@@ -431,7 +431,7 @@ Master-Agent 的阶段会保留在输入围栏的顶部标题中，显示 `任�
 | `terminal_exec` | 非交互执行命令，返回退出码与有界输出 |
 | `terminal_destroy` | 销毁会话，释放 PTY |
 
-依赖 `skynet-term-sessiond` 和 PATH 上的 `skynet-workshop-session`。需要人工查看或输入时，在另一个终端运行 `skynet-workshop-session attach <session_id>`。终端工具风险为 high；命令以当前用户权限执行，输出会写入 run journal，不要把密钥打印到终端。文件工具风险为 medium：路径必须在允许根内，拒绝符号链接，覆盖需显式 `overwrite=true`，写入采用同目录临时文件原子替换。
+终端工具使用本地 PTY，不依赖外部 daemon。交互式会话用 `terminal_write`/`terminal_output` 驱动；`terminal_destroy` 或进程退出时释放 PTY。终端工具风险为 high；命令以当前用户权限执行，输出会写入 run journal，不要把密钥打印到终端。文件工具风险为 medium：路径必须在允许根内，拒绝符号链接，覆盖需显式 `overwrite=true`，写入采用同目录临时文件原子替换。
 
 `fetch_url` 只允许公网 `https://` 地址，拒绝私网/loopback/link-local、带凭据的 URL、非文本内容、超过 2 MiB 的响应；重定向最多 5 次，每一跳都会重新校验并固定到公网地址。
 
@@ -439,8 +439,8 @@ Master-Agent 的阶段会保留在输入围栏的顶部标题中，显示 `任�
 
 | 平台 | 终端工具 |
 |---|---|
-| Linux x86_64 | 已验证，需要 `skynet-term-sessiond` 与 `skynet-workshop-session` |
-| macOS | 未验证；1Agent 核心可运行，终端工具等待 Workshop daemon/GUI 支持 |
+| Linux x86_64 | 已验证，本地 PTY |
+| macOS | 未验证；1Agent 核心可运行，PTY 路径未测试 |
 | Windows | 不发布、不支持；等待 ConPTY 与服务层实现 |
 
 ### 浏览器 / computer-use（实验）
@@ -610,7 +610,7 @@ TUI 的 `/workspace` 可以：
 
 - 没有浏览器、`web_fetch`、MCP、通用子 Agent；
 - 没有完整 daemon/Routine/Trigger；
-- Workshop 执行仍是研发/联调能力；
+- Workshop 集成已移除；
 - Windows 未测试且不发布；macOS/Android/iOS 后续发布；
 - 不是生产稳定版，接口和数据格式仍可能变化。
 

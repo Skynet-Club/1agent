@@ -1,9 +1,7 @@
 //! Native master execution: run a configured agent command locally.
 //!
-//! This is the default backend for `1agent master run` when no Workshop prefix
-//! is requested. The agent contract is the same as the Workshop adapter: the
-//! profile's `runtime_command` is invoked with the task appended as the final
-//! argument, in the work item's workspace.
+//! `master run` invokes the profile's `runtime_command` with the task appended
+//! as the final argument, in the work item's workspace.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -14,9 +12,7 @@ use sha2::{Digest, Sha256};
 
 use crate::master::{AgentProfile, ExecutionStatus, WorkItem};
 use crate::master_coordination::{ExecutionReceipt, ExecutionTarget};
-use crate::master_workshop::{MasterExecutionPort, WorkshopAdapterError, agent_task};
-
-pub const LOCAL_MASTER_BACKEND: &str = "local";
+use crate::master_port::{MasterExecutionError, MasterExecutionPort, agent_task};
 
 const MAX_CAPTURE_BYTES: usize = 1024 * 1024;
 const MAX_ERROR_CHARS: usize = 4_000;
@@ -35,7 +31,7 @@ impl LocalMasterAdapter {
     pub fn merge_profiles(
         &self,
         configured: &[AgentProfile],
-    ) -> Result<Vec<AgentProfile>, WorkshopAdapterError> {
+    ) -> Result<Vec<AgentProfile>, MasterExecutionError> {
         if configured.is_empty() {
             Ok(self.profiles.clone())
         } else {
@@ -45,7 +41,7 @@ impl LocalMasterAdapter {
 }
 
 impl MasterExecutionPort for LocalMasterAdapter {
-    fn discover_agents(&self) -> Result<Vec<AgentProfile>, WorkshopAdapterError> {
+    fn discover_agents(&self) -> Result<Vec<AgentProfile>, MasterExecutionError> {
         Ok(self.profiles.clone())
     }
 
@@ -56,14 +52,14 @@ impl MasterExecutionPort for LocalMasterAdapter {
         lease_generation: u64,
         idempotency_key: &str,
         now_unix_ms: u128,
-    ) -> Result<ExecutionReceipt, WorkshopAdapterError> {
+    ) -> Result<ExecutionReceipt, MasterExecutionError> {
         if profile.runtime_command.is_empty() {
-            return Err(WorkshopAdapterError::MissingRuntimeCommand(
+            return Err(MasterExecutionError::MissingRuntimeCommand(
                 profile.agent_id.clone(),
             ));
         }
         if !item.workspace.is_dir() {
-            return Err(WorkshopAdapterError::Spawn {
+            return Err(MasterExecutionError::Spawn {
                 command: profile.runtime_command[0].clone(),
                 message: format!("workspace is not a directory: {}", item.workspace.display()),
             });
@@ -74,12 +70,12 @@ impl MasterExecutionPort for LocalMasterAdapter {
         let stdout_path = temp.join(format!("1agent-master-{suffix}.out"));
         let stderr_path = temp.join(format!("1agent-master-{suffix}.err"));
         let stdout =
-            std::fs::File::create(&stdout_path).map_err(|error| WorkshopAdapterError::Spawn {
+            std::fs::File::create(&stdout_path).map_err(|error| MasterExecutionError::Spawn {
                 command: profile.runtime_command[0].clone(),
                 message: format!("cannot create stdout capture: {error}"),
             })?;
         let stderr =
-            std::fs::File::create(&stderr_path).map_err(|error| WorkshopAdapterError::Spawn {
+            std::fs::File::create(&stderr_path).map_err(|error| MasterExecutionError::Spawn {
                 command: profile.runtime_command[0].clone(),
                 message: format!("cannot create stderr capture: {error}"),
             })?;
@@ -94,7 +90,7 @@ impl MasterExecutionPort for LocalMasterAdapter {
         let mut child = command.spawn().map_err(|error| {
             let _ = std::fs::remove_file(&stdout_path);
             let _ = std::fs::remove_file(&stderr_path);
-            WorkshopAdapterError::Spawn {
+            MasterExecutionError::Spawn {
                 command: profile.runtime_command[0].clone(),
                 message: error.to_string(),
             }
@@ -120,7 +116,7 @@ impl MasterExecutionPort for LocalMasterAdapter {
                     let _ = child.wait();
                     let _ = std::fs::remove_file(&stdout_path);
                     let _ = std::fs::remove_file(&stderr_path);
-                    return Err(WorkshopAdapterError::Command {
+                    return Err(MasterExecutionError::Command {
                         command: profile.runtime_command[0].clone(),
                         exit: -1,
                         message: format!("cannot wait for agent: {error}"),
@@ -317,7 +313,7 @@ mod tests {
             .unwrap_err();
         assert!(matches!(
             error,
-            WorkshopAdapterError::MissingRuntimeCommand(_)
+            MasterExecutionError::MissingRuntimeCommand(_)
         ));
     }
 }

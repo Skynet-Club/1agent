@@ -240,7 +240,7 @@ The prompt drawer supports `/config set language zh|en`. Chinese mode shows the 
 
 Reset has two levels: `/setting reset session` returns to startup values without touching the config file; `/setting reset global` prints a warning and requires `/setting reset global confirm`, then backs up `config.json` and restores the full-local gate, network/write on and the military theme while preserving providers, keys, workspace and read roots. A factory reset still requires `1agent uninstall --purge --yes` in a terminal.
 
-> Master/Workshop commands only appear in a Workshop Master binding; standalone mode hides them.
+> TUI multi-agent execution commands are removed; use `1agent master run`. `/mission`, `/plan`, `/approve` and the read-only board remain.
 
 ## 5. Headless runs
 
@@ -357,7 +357,7 @@ See repository `docs/io-contracts.md` for protocol details.
 - `fetch_url`, `web_search`, stdio MCP and bounded subagents are MVP features;
 - daemon/Routine supports intervals, file triggers, restart catch-up, skill binding and `schedule health`; failed/timed-out runs can write and webhook alerts, but escalation and cross-restart deduplication are not implemented;
 - voice/image understanding is not implemented; `read_pdf` extracts PDF text only;
-- Workshop execution is R&D/integration;
+- Workshop integration is removed;
 - Windows is untested and not published; macOS/Android/iOS are planned;
 - not production-stable; interfaces and data formats may change.
 

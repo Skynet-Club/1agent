@@ -5517,7 +5517,7 @@ impl TuiState {
     fn command_drawer_title(&self) -> &'static str {
         if self.prompt_picker_open() {
             " 提示词补齐 "
-        } else if self.host_binding.is_workshop_master() {
+        } else if self.host_binding.is_master() {
             " 总控命令 "
         } else {
             " 命令 "
@@ -7951,7 +7951,7 @@ mod tests {
     #[test]
     fn disabled_stage_commands_are_shown_with_a_reason() {
         let mut state = TuiState::new("mock", 6, 120);
-        state.set_host_binding(HostBinding::workshop_context(
+        state.set_host_binding(HostBinding::host_context(
             "master",
             "main-coordinator",
             "1agent",
@@ -8266,9 +8266,9 @@ mod tests {
     }
 
     #[test]
-    fn workshop_master_drawer_is_scoped_and_labelled() {
+    fn master_drawer_is_scoped_and_labelled() {
         let mut state = TuiState::new("mock", 6, 120);
-        state.set_host_binding(HostBinding::workshop_context(
+        state.set_host_binding(HostBinding::host_context(
             "master",
             "main-coordinator",
             "1agent",

@@ -102,11 +102,7 @@ fn capabilities_for(platform: Platform) -> Vec<Capability> {
                 CapabilityStatus::Verified,
                 "0600/0700 and flock; ACLs not used",
             ),
-            (
-                "pty",
-                CapabilityStatus::Degraded,
-                "terminal tools require a running Workshop session; no native PTY backend",
-            ),
+            ("pty", CapabilityStatus::Verified, "local interactive PTY"),
             (
                 "browser_read",
                 CapabilityStatus::Degraded,
@@ -215,7 +211,7 @@ mod tests {
         };
         assert_eq!(by_name("runtime_home"), CapabilityStatus::Verified);
         assert_eq!(by_name("secure_file"), CapabilityStatus::Verified);
-        assert_eq!(by_name("pty"), CapabilityStatus::Degraded);
+        assert_eq!(by_name("pty"), CapabilityStatus::Verified);
         assert_eq!(by_name("computer_use"), CapabilityStatus::Unsupported);
         assert_eq!(by_name("package"), CapabilityStatus::Degraded);
     }

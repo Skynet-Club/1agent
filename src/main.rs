@@ -18,11 +18,10 @@ use first_principles_agent::{
     ApprovalKeyStatus, ArtifactKind, AuthenticityStatus, CalibrationPrediction,
     CapabilityProbeManifest, CognitiveMode, CommandMenuItem, CommandStage, ConversationQueue,
     DeterministicProvider, DoctorStatus, EvalReportSummary, EvalReportTrustRequirements,
-    ExecutionObservation, ExecutionReceipt, ExecutionStatus, ExecutionSubmission, ExecutionTarget,
-    ExperienceCandidateSpec, ExperienceStore, ExperienceVerificationInput, GoldSetManifest,
-    HostBinding, HostCommand, HostError, HostRegistry, HostRequestState, HostResponse, Journal,
-    JournalCursor, JournalEventKind, LOCAL_MASTER_BACKEND, LocalMasterAdapter,
-    MasterCoordinationError, MasterExecutionPort, MasterJournalEventKind, MasterPlannerError,
+    ExecutionReceipt, ExecutionStatus, ExperienceCandidateSpec, ExperienceStore,
+    ExperienceVerificationInput, GoldSetManifest, HostBinding, HostCommand, HostError,
+    HostRegistry, HostRequestState, HostResponse, Journal, JournalCursor, JournalEventKind,
+    LocalMasterAdapter, MasterExecutionPort, MasterJournalEventKind, MasterPlannerError,
     MasterState, MasterStore, ModelPlanGenerator, ModelProductionPlanGenerator, ModelProvider,
     ModelRequestChain, OpenAiCompatibleProvider, PermissionPreset, PlanGenerator, PlanProposal,
     PlanningContext, PolicyValueSource, ProductionPlan, ProductionPlanningContext, ProviderAdapter,
@@ -34,7 +33,7 @@ use first_principles_agent::{
     TaskRequest, TerminalSession, ToolObservation, ToolRegistry, ToolStatus, TriageSignals,
     TrustAnchorManifest, TuiActivity, TuiActivityKind, TuiCommandId, TuiInput, TuiInputResolution,
     TuiPreset, TuiSession, TuiState, TuiStatus, TuiTone, VerificationInput, WorkItemStatus,
-    WorkshopAdapterError, WorkshopCliAdapter, add_git_worktree,
+    add_git_worktree,
     answer_render::{
         answer_impact_label, answer_status_label, claim_status_label, render_answer,
         render_answer_default,
@@ -52,11 +51,10 @@ use first_principles_agent::{
     list_presets, list_provider_models, load_agent_profiles, load_eval_report, load_preset,
     load_suite, local_manifest, master_audit_summary, master_evidence_summary, master_report,
     next_actions, parse_model_output, print_session_banner, probe_provider, probe_provider_tools,
-    prompt_sha256, read_clipboard, read_events, read_events_incremental,
-    read_master_journal_events, rebuild_and_compare, remote_manifest, render_capability_report,
-    render_receipt, render_usage_ledger, replay_events, replay_master_journal, resolve_input,
-    restore, risk_for_mode, run_capability_suite, run_report, save_preset, scan_history,
-    schedule_ready, spawn_input_reader, stage_next_actions,
+    prompt_sha256, read_clipboard, read_events, read_events_incremental, rebuild_and_compare,
+    remote_manifest, render_capability_report, render_receipt, render_usage_ledger, replay_events,
+    replay_master_journal, resolve_input, restore, risk_for_mode, run_capability_suite, run_report,
+    save_preset, scan_history, schedule_ready, spawn_input_reader, stage_next_actions,
     subagent_registry::{SubagentRecord, load_recent_current},
     summarize_route_trace, terminal_dimensions, trash_preset, triage_goal, uninstall, upgrade,
     verify_goldset_manifest, verify_provenance, verify_release_approval, verify_release_manifest,
@@ -293,8 +291,6 @@ enum Command {
         max_provider_attempts: Option<usize>,
         #[arg(long)]
         master_agents: Option<PathBuf>,
-        #[arg(long, default_value = "skynet-workshop")]
-        workshop_prefix: String,
         /// Interactive run timeout in seconds; 0 means unlimited.
         #[arg(long, default_value_t = 0)]
         timeout_seconds: u64,
@@ -1905,8 +1901,6 @@ enum MasterCommand {
         #[arg(long)]
         agents: Option<PathBuf>,
         #[arg(long)]
-        workshop_prefix: Option<String>,
-        #[arg(long)]
         output: Option<PathBuf>,
         #[arg(long, default_value_os_t = home_or_legacy("master-plans", ".master-plans"))]
         planner_journal_dir: PathBuf,
@@ -1919,8 +1913,6 @@ enum MasterCommand {
         plan: PathBuf,
         #[arg(long)]
         agents: PathBuf,
-        #[arg(long)]
-        workshop_prefix: Option<String>,
         #[arg(long)]
         trace_id: Option<String>,
         #[arg(long, default_value_os_t = home_or_legacy("master", ".master"))]
@@ -1986,27 +1978,8 @@ enum MasterCommand {
         state_root: PathBuf,
         #[arg(long)]
         runtime_profiles: PathBuf,
-        /// Execution backend: "local" (default) runs the configured
-        /// runtime_command; any other value is a Skynet Workshop CLI prefix.
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
-        #[arg(long)]
-        no_gui: bool,
-        #[arg(long)]
-        detach: bool,
         #[arg(long)]
         dry_run: bool,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "轮询任务状态 · Poll task status")]
-    Poll {
-        #[arg(long)]
-        trace_id: String,
-        #[arg(long, default_value_os_t = home_or_legacy("master", ".master"))]
-        state_root: PathBuf,
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
         #[arg(long)]
         json: bool,
     },
@@ -2042,8 +2015,6 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
         #[arg(long)]
         json: bool,
     },
@@ -2059,8 +2030,6 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
         #[arg(long)]
         json: bool,
     },
@@ -2158,11 +2127,6 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
-        /// Assert the old execution is already gone; skip the cancel call.
-        #[arg(long)]
-        force: bool,
         #[arg(long)]
         json: bool,
     },
@@ -2178,8 +2142,6 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "local")]
-        workshop_prefix: String,
         #[arg(long)]
         json: bool,
     },
@@ -2189,31 +2151,6 @@ enum MasterCommand {
         trace_id: String,
         #[arg(long, default_value_os_t = home_or_legacy("master", ".master"))]
         state_root: PathBuf,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "列出 Agent · List agents")]
-    Agents {
-        #[arg(long, default_value = "skynet-workshop")]
-        prefix: String,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "列出任务 · List jobs")]
-    Jobs {
-        #[arg(long, default_value = "skynet-workshop")]
-        prefix: String,
-        #[arg(long)]
-        json: bool,
-    },
-    #[command(about = "查看事件流 · Inspect the event stream")]
-    Events {
-        #[arg(long, default_value = "skynet-workshop")]
-        prefix: String,
-        #[arg(long)]
-        since_ms: Option<u128>,
-        #[arg(long, default_value_t = 50)]
-        limit: usize,
         #[arg(long)]
         json: bool,
     },
@@ -7225,7 +7162,6 @@ async fn main() -> Result<()> {
             max_tool_calls,
             max_provider_attempts,
             master_agents,
-            workshop_prefix,
             timeout_seconds,
             max_context_tokens,
             route_objective,
@@ -7250,7 +7186,6 @@ async fn main() -> Result<()> {
                 max_tool_calls,
                 max_provider_attempts,
                 master_agents,
-                workshop_prefix,
                 timeout_seconds,
                 max_context_tokens,
                 route_objective,
@@ -10596,7 +10531,6 @@ async fn main() -> Result<()> {
                 external_action,
                 requested_items,
                 agents,
-                workshop_prefix,
                 output,
                 planner_journal_dir,
                 json,
@@ -10617,7 +10551,6 @@ async fn main() -> Result<()> {
                     external_action,
                     requested_items,
                     agents,
-                    workshop_prefix,
                     output,
                     planner_journal_dir,
                     json,
@@ -10627,16 +10560,11 @@ async fn main() -> Result<()> {
             MasterCommand::Init {
                 plan,
                 agents,
-                workshop_prefix,
                 trace_id,
                 state_root,
                 json,
             } => {
-                let mut profile = load_agent_profiles(&agents)?;
-                if let Some(prefix) = workshop_prefix {
-                    profile = WorkshopCliAdapter::new(prefix, Duration::from_secs(30), true)?
-                        .merge_profiles(&profile)?;
-                }
+                let profile = load_agent_profiles(&agents)?;
                 let proposal: PlanProposal = read_json_file(&plan, "master plan")?;
                 let assignment = proposal.assign(&profile)?;
                 let trace_id = trace_id.unwrap_or_else(|| proposal.plan_id.clone());
@@ -10722,41 +10650,10 @@ async fn main() -> Result<()> {
                 trace_id,
                 state_root,
                 runtime_profiles,
-                workshop_prefix,
-                no_gui,
-                detach,
                 dry_run,
                 json,
             } => {
-                if detach {
-                    run_master_start(
-                        trace_id,
-                        state_root,
-                        runtime_profiles,
-                        workshop_prefix,
-                        no_gui,
-                        dry_run,
-                        json,
-                    )?;
-                } else {
-                    run_master_ready(
-                        trace_id,
-                        state_root,
-                        runtime_profiles,
-                        workshop_prefix,
-                        no_gui,
-                        dry_run,
-                        json,
-                    )?;
-                }
-            }
-            MasterCommand::Poll {
-                trace_id,
-                state_root,
-                workshop_prefix,
-                json,
-            } => {
-                run_master_poll(trace_id, state_root, workshop_prefix, json)?;
+                run_master_ready(trace_id, state_root, runtime_profiles, dry_run, json)?;
             }
             MasterCommand::Verify {
                 trace_id,
@@ -10807,12 +10704,10 @@ async fn main() -> Result<()> {
                 task,
                 actor,
                 reason,
-                workshop_prefix,
                 json,
             } => {
                 let store = MasterStore::new(&state_root, &trace_id)?;
                 let mut state = store.load()?;
-                cancel_active_session_if_any(&state, &task, &workshop_prefix)?;
                 state.request_retry(&task, actor, reason.clone(), now_unix_ms())?;
                 let state = store.append(
                     state,
@@ -10830,12 +10725,10 @@ async fn main() -> Result<()> {
                 task,
                 actor,
                 reason,
-                workshop_prefix,
                 json,
             } => {
                 let store = MasterStore::new(&state_root, &trace_id)?;
                 let mut state = store.load()?;
-                cancel_active_session_if_any(&state, &task, &workshop_prefix)?;
                 let request = state.request_replan(&task, actor, reason.clone(), now_unix_ms())?;
                 let state = store.append(
                     state,
@@ -10989,15 +10882,10 @@ async fn main() -> Result<()> {
                 task,
                 actor,
                 reason,
-                workshop_prefix,
-                force,
                 json,
             } => {
                 let store = MasterStore::new(&state_root, &trace_id)?;
                 let mut state = store.load()?;
-                if !force {
-                    terminate_expired_session_if_any(&state, &task, &workshop_prefix)?;
-                }
                 state.reclaim_expired_lease(&task, actor, reason.clone(), true, now_unix_ms())?;
                 let state = store.append(
                     state,
@@ -11015,20 +10903,10 @@ async fn main() -> Result<()> {
                 task,
                 actor,
                 reason,
-                workshop_prefix,
                 json,
             } => {
                 let store = MasterStore::new(&state_root, &trace_id)?;
                 let mut state = store.load()?;
-                let session_id = state
-                    .tasks
-                    .get(&task)
-                    .and_then(|task| task.execution_target.as_ref())
-                    .and_then(|target| target.session_id.clone());
-                if let Some(session_id) = session_id {
-                    WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), true)?
-                        .cancel_session(&session_id)?;
-                }
                 state.cancel_task(&task, actor, reason.clone(), now_unix_ms())?;
                 let state = store.append(
                     state,
@@ -11068,55 +10946,6 @@ async fn main() -> Result<()> {
                 }
                 if !audit.ok {
                     bail!("master journal audit failed");
-                }
-            }
-            MasterCommand::Agents { prefix, json } => {
-                let agents = WorkshopCliAdapter::new(prefix, Duration::from_secs(30), true)?
-                    .list_agents()?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&agents)?);
-                } else {
-                    for agent in agents {
-                        println!(
-                            "{} · {} · {} · {}{}",
-                            agent.agent_id,
-                            agent.provider,
-                            agent.status,
-                            if agent.stale { "stale" } else { "live" },
-                            agent
-                                .sessions
-                                .first()
-                                .map(|session| format!(" · {session}"))
-                                .unwrap_or_default()
-                        );
-                    }
-                }
-            }
-            MasterCommand::Jobs { prefix, json } => {
-                let jobs =
-                    WorkshopCliAdapter::new(prefix, Duration::from_secs(30), true)?.list_jobs()?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&jobs)?);
-                } else {
-                    for job in jobs {
-                        println!("{} · {} · {} tasks", job.job_id, job.status, job.task_count);
-                    }
-                }
-            }
-            MasterCommand::Events {
-                prefix,
-                since_ms,
-                limit,
-                json,
-            } => {
-                let events = WorkshopCliAdapter::new(prefix, Duration::from_secs(30), true)?
-                    .bounded_events(since_ms, limit)?;
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&events)?);
-                } else {
-                    for event in events {
-                        println!("{}", serde_json::to_string(&event)?);
-                    }
                 }
             }
         },
@@ -15856,7 +15685,6 @@ async fn run_master_plan(
     external_action: bool,
     requested_items: Option<usize>,
     agents: Option<PathBuf>,
-    workshop_prefix: Option<String>,
     output: Option<PathBuf>,
     planner_journal_dir: PathBuf,
     json: bool,
@@ -15878,15 +15706,11 @@ async fn run_master_plan(
     }
     let workspace = workspace.unwrap_or(std::env::current_dir()?);
     let workspace = canonical_or_original(&workspace);
-    let mut profiles = if let Some(agents) = agents {
+    let profiles = if let Some(agents) = agents {
         load_agent_profiles(&agents)?
     } else {
         Vec::new()
     };
-    if let Some(prefix) = workshop_prefix {
-        profiles = WorkshopCliAdapter::new(prefix, Duration::from_secs(30), true)?
-            .merge_profiles(&profiles)?;
-    }
     let mut context = PlanningContext::new(task, workspace, &triage)?;
     context.add_sources(&sources)?;
     context.add_clarifications(&clarifications)?;
@@ -15975,56 +15799,10 @@ async fn run_master_plan(
     Ok(())
 }
 
-#[derive(Clone)]
-enum MasterDispatch {
-    Local(LocalMasterAdapter),
-    Workshop(WorkshopCliAdapter),
-}
-
-impl MasterDispatch {
-    fn merge_profiles(
-        &self,
-        configured: &[AgentProfile],
-    ) -> Result<Vec<AgentProfile>, WorkshopAdapterError> {
-        match self {
-            Self::Local(adapter) => adapter.merge_profiles(configured),
-            Self::Workshop(adapter) => adapter.merge_profiles(configured),
-        }
-    }
-
-    fn dispatch(
-        &self,
-        item: &first_principles_agent::WorkItem,
-        profile: &AgentProfile,
-        lease_generation: u64,
-        idempotency_key: &str,
-        now_unix_ms: u128,
-    ) -> Result<ExecutionReceipt, WorkshopAdapterError> {
-        match self {
-            Self::Local(adapter) => adapter.dispatch(
-                item,
-                profile,
-                lease_generation,
-                idempotency_key,
-                now_unix_ms,
-            ),
-            Self::Workshop(adapter) => adapter.dispatch(
-                item,
-                profile,
-                lease_generation,
-                idempotency_key,
-                now_unix_ms,
-            ),
-        }
-    }
-}
-
 fn run_master_ready(
     trace_id: String,
     state_root: PathBuf,
     runtime_profiles: PathBuf,
-    workshop_prefix: String,
-    no_gui: bool,
     dry_run: bool,
     json: bool,
 ) -> Result<()> {
@@ -16038,20 +15816,12 @@ fn run_master_ready(
     }
     let mut reaped = Vec::new();
     if !dry_run {
-        let (next, messages) =
-            reap_expired_master_leases(state, &store, &workshop_prefix, now_unix_ms())?;
+        let (next, messages) = reap_expired_master_leases(state, &store, now_unix_ms())?;
         state = next;
         reaped = messages;
     }
     let profiles = load_agent_profiles(&runtime_profiles)?;
-    let adapter = if workshop_prefix == LOCAL_MASTER_BACKEND {
-        MasterDispatch::Local(LocalMasterAdapter::new(profiles.clone()))
-    } else {
-        MasterDispatch::Workshop(
-            WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), !no_gui)?
-                .with_goal_context(state.trace_id.clone(), state.plan.goal_id.clone()),
-        )
-    };
+    let adapter = LocalMasterAdapter::new(profiles.clone());
     let profiles = if dry_run {
         profiles
     } else {
@@ -16135,7 +15905,7 @@ fn run_master_ready(
         let lease = state.lease_task(
             &item.id,
             &profile,
-            format!("workshop:{}", assignment.agent_id),
+            format!("local:{}", assignment.agent_id),
             item.budget.timeout_ms.saturating_add(30_000),
             now_unix_ms(),
         )?;
@@ -16187,7 +15957,7 @@ fn run_master_ready(
             .map(|handle| {
                 handle
                     .join()
-                    .map_err(|_| anyhow::anyhow!("a Workshop dispatch worker panicked"))
+                    .map_err(|_| anyhow::anyhow!("a master dispatch worker panicked"))
             })
             .collect::<Result<Vec<_>>>()
     })?;
@@ -16216,10 +15986,10 @@ fn run_master_ready(
             state,
             MasterJournalEventKind::ReceiptRecorded,
             Some(item.id.clone()),
-            "workshop",
+            "local",
             format!(
-                "execution {:?}, session {:?}",
-                receipt.status, receipt.execution_target.session_id
+                "execution {:?}, job {:?}",
+                receipt.status, receipt.execution_target.job_id
             ),
             now_unix_ms(),
         )?;
@@ -16259,431 +16029,13 @@ fn run_master_ready(
     Ok(())
 }
 
-fn run_master_start(
-    trace_id: String,
-    state_root: PathBuf,
-    runtime_profiles: PathBuf,
-    workshop_prefix: String,
-    no_gui: bool,
-    dry_run: bool,
-    json: bool,
-) -> Result<()> {
-    if workshop_prefix == LOCAL_MASTER_BACKEND {
-        bail!(
-            "detached master execution requires --workshop-prefix skynet-workshop; \
-             omit --detach for native execution"
-        );
-    }
-    let store = MasterStore::new(&state_root, &trace_id)?;
-    let mut state = store.load()?;
-    if !state.plan.approved {
-        bail!("master plan is not approved; run `master approve` first");
-    }
-    if state.paused {
-        bail!("master run is paused");
-    }
-    let mut reaped = Vec::new();
-    if !dry_run {
-        let (next, messages) =
-            reap_expired_master_leases(state, &store, &workshop_prefix, now_unix_ms())?;
-        state = next;
-        reaped = messages;
-    }
-    let profiles = load_agent_profiles(&runtime_profiles)?;
-    let adapter = WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), !no_gui)?
-        .with_artifact_dir(store.trace_dir().join("executions"))
-        .with_goal_context(state.trace_id.clone(), state.plan.goal_id.clone());
-    let profiles = adapter.merge_profiles(&profiles)?;
-    state.advance_ready(now_unix_ms());
-    let ready = state
-        .plan
-        .work_items
-        .iter()
-        .filter(|item| {
-            state.tasks.get(&item.id).is_some_and(|task| {
-                matches!(
-                    task.status,
-                    WorkItemStatus::Ready | WorkItemStatus::Retrying
-                ) && !task.human_takeover
-            })
-        })
-        .take(state.plan.max_parallel.max(1))
-        .cloned()
-        .collect::<Vec<_>>();
-    if ready.is_empty() {
-        if json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "submitted": [],
-                    "reaped": &reaped,
-                    "state": state,
-                }))?
-            );
-        } else {
-            for message in &reaped {
-                println!("{message}");
-            }
-            println!("没有可启动的 Ready 任务。");
-        }
-        return Ok(());
-    }
-    if dry_run {
-        if json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "dry_run": true,
-                    "ready": ready,
-                    "state": state,
-                }))?
-            );
-        } else {
-            for item in ready {
-                println!("{} · {}", item.id, item.title);
-            }
-        }
-        return Ok(());
-    }
-
-    let mut submitted = Vec::new();
-    for item in ready {
-        let assignment = state
-            .assignment
-            .assignments
-            .iter()
-            .find(|assignment| assignment.task_id == item.id)
-            .context("ready task has no assignment")?
-            .clone();
-        let profile = profiles
-            .iter()
-            .find(|profile| profile.agent_id == assignment.agent_id)
-            .with_context(|| format!("missing runtime profile for {}", assignment.agent_id))?
-            .clone();
-        let lease = state.lease_task(
-            &item.id,
-            &profile,
-            format!("workshop-session:{}", assignment.agent_id),
-            item.budget.timeout_ms.saturating_add(30_000),
-            now_unix_ms(),
-        )?;
-        state = store.append(
-            state,
-            MasterJournalEventKind::Leased,
-            Some(item.id.clone()),
-            "master",
-            format!("lease generation {}", lease.generation),
-            now_unix_ms(),
-        )?;
-        state.begin_starting(&item.id, lease.generation, now_unix_ms())?;
-        state = store.append(
-            state,
-            MasterJournalEventKind::Starting,
-            Some(item.id.clone()),
-            "master",
-            "starting Workshop session",
-            now_unix_ms(),
-        )?;
-        match adapter.start(
-            &item,
-            &profile,
-            lease.generation,
-            &lease.idempotency_key,
-            now_unix_ms(),
-        ) {
-            Ok(submission) => {
-                state.record_submission(submission.clone(), now_unix_ms())?;
-                state = store.append(
-                    state,
-                    MasterJournalEventKind::Submitted,
-                    Some(item.id.clone()),
-                    &profile.agent_id,
-                    format!(
-                        "submitted to session {}",
-                        submission
-                            .execution_target
-                            .session_id
-                            .as_deref()
-                            .unwrap_or("-")
-                    ),
-                    now_unix_ms(),
-                )?;
-                submitted.push(submission);
-            }
-            Err(error) => {
-                let receipt = failed_receipt(&item, &profile, &lease, error.to_string());
-                state.record_receipt(receipt.clone(), now_unix_ms())?;
-                state = store.append(
-                    state,
-                    MasterJournalEventKind::ReceiptRecorded,
-                    Some(item.id),
-                    "workshop",
-                    receipt.error.unwrap_or_else(|| "start failed".into()),
-                    now_unix_ms(),
-                )?;
-            }
-        }
-    }
-    if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({
-                "submitted": submitted,
-                "reaped": &reaped,
-                "state": state,
-            }))?
-        );
-    } else {
-        for message in &reaped {
-            println!("{message}");
-        }
-        for submission in submitted {
-            println!(
-                "{} · submitted · agent={} · session={}",
-                submission.task_id,
-                submission.agent_id,
-                submission
-                    .execution_target
-                    .session_id
-                    .as_deref()
-                    .unwrap_or("-")
-            );
-        }
-        println!("下一步：运行 `master poll` 推进督战状态。");
-    }
-    Ok(())
-}
-
-fn run_master_poll(
-    trace_id: String,
-    state_root: PathBuf,
-    workshop_prefix: String,
-    json: bool,
-) -> Result<()> {
-    if workshop_prefix == LOCAL_MASTER_BACKEND {
-        bail!(
-            "poll is only for detached Workshop sessions; native master execution \
-             is synchronous and already records receipts"
-        );
-    }
-    let store = MasterStore::new(&state_root, &trace_id)?;
-    let mut state = store.load()?;
-    let adapter = WorkshopCliAdapter::new(workshop_prefix.clone(), Duration::from_secs(30), false)?
-        .with_artifact_dir(store.trace_dir().join("executions"))
-        .with_goal_context(state.trace_id.clone(), state.plan.goal_id.clone());
-    let submissions = state
-        .plan
-        .work_items
-        .iter()
-        .filter_map(|item| {
-            let task = state.tasks.get(&item.id)?;
-            if task.human_takeover
-                || !matches!(
-                    task.status,
-                    WorkItemStatus::Running
-                        | WorkItemStatus::AwaitingInput
-                        | WorkItemStatus::Blocked
-                )
-            {
-                return None;
-            }
-            let lease = task.active_lease.as_ref()?;
-            let target = task.execution_target.clone()?;
-            Some(ExecutionSubmission {
-                task_id: item.id.clone(),
-                agent_id: lease.agent_id.clone(),
-                lease_generation: lease.generation,
-                idempotency_key: lease.idempotency_key.clone(),
-                execution_target: target,
-                submitted_unix_ms: task.submitted_unix_ms.unwrap_or_default(),
-                deadline_unix_ms: task
-                    .submitted_unix_ms
-                    .unwrap_or_default()
-                    .saturating_add(u128::from(item.budget.timeout_ms)),
-            })
-        })
-        .collect::<Vec<_>>();
-    let mut observed = Vec::new();
-    for submission in submissions {
-        let now = now_unix_ms();
-        let previous_status = state.tasks.get(&submission.task_id).map(|task| task.status);
-        let (observation, live) = match adapter.observe_submission(&submission, now) {
-            Ok(observation) => {
-                let live = matches!(
-                    observation,
-                    ExecutionObservation::Running
-                        | ExecutionObservation::AwaitingInput { .. }
-                        | ExecutionObservation::Blocked { .. }
-                );
-                (observation, live)
-            }
-            Err(error) => (
-                ExecutionObservation::Blocked {
-                    reason: error.to_string(),
-                },
-                false,
-            ),
-        };
-        let terminal = matches!(observation, ExecutionObservation::Finished { .. });
-        if live {
-            // A live observation is the supervisor's lease heartbeat. An
-            // observation error is not liveness; if the lease expired the
-            // reaper owns recovery.
-            let _ = state.heartbeat(&submission.task_id, submission.lease_generation, now);
-        }
-        let summary = format!("{observation:?}");
-        if let Err(error) = state.record_observation(&submission.task_id, observation.clone(), now)
-        {
-            if matches!(error, MasterCoordinationError::StaleReceipt) {
-                observed.push(serde_json::json!({
-                    "task_id": submission.task_id,
-                    "session_id": submission.execution_target.session_id,
-                    "observation": observation,
-                    "error": "stale lease; reaper will recover",
-                }));
-                continue;
-            }
-            return Err(error.into());
-        }
-        let next_status = state.tasks.get(&submission.task_id).map(|task| task.status);
-        if terminal || previous_status != next_status {
-            state = store.append(
-                state,
-                if terminal {
-                    MasterJournalEventKind::ReceiptRecorded
-                } else {
-                    MasterJournalEventKind::Observed
-                },
-                Some(submission.task_id.clone()),
-                "workshop",
-                summary.clone(),
-                now,
-            )?;
-        }
-        observed.push(serde_json::json!({
-            "task_id": submission.task_id,
-            "session_id": submission.execution_target.session_id,
-            "observation": observation,
-        }));
-    }
-    let (next, reaped) =
-        reap_expired_master_leases(state, &store, &workshop_prefix, now_unix_ms())?;
-    state = next;
-    if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({
-                "observed": observed,
-                "reaped": &reaped,
-                "state": state,
-            }))?
-        );
-    } else if observed.is_empty() && reaped.is_empty() {
-        println!("没有需要观察的运行中任务。");
-    } else {
-        for message in &reaped {
-            println!("{message}");
-        }
-        for item in observed {
-            println!(
-                "{} · {}",
-                item["task_id"].as_str().unwrap_or("-"),
-                item["observation"]["kind"].as_str().unwrap_or("unknown")
-            );
-        }
-    }
-    Ok(())
-}
-
-fn failed_receipt(
-    item: &first_principles_agent::WorkItem,
-    agent: &AgentProfile,
-    lease: &first_principles_agent::TaskLease,
-    error: String,
-) -> ExecutionReceipt {
-    ExecutionReceipt {
-        task_id: item.id.clone(),
-        agent_id: agent.agent_id.clone(),
-        lease_generation: lease.generation,
-        idempotency_key: lease.idempotency_key.clone(),
-        execution_target: ExecutionTarget::default(),
-        status: ExecutionStatus::Failed,
-        exit_code: None,
-        artifacts: Vec::new(),
-        result_digest: None,
-        error: Some(error),
-        started_unix_ms: now_unix_ms(),
-        finished_unix_ms: now_unix_ms(),
-    }
-}
-
-fn cancel_active_session_if_any(
-    state: &MasterState,
-    task_id: &str,
-    workshop_prefix: &str,
-) -> Result<()> {
-    if workshop_prefix == LOCAL_MASTER_BACKEND {
-        return Ok(());
-    }
-    let target = state.tasks.get(task_id).and_then(|task| {
-        task.active_lease
-            .as_ref()
-            .and(task.execution_target.as_ref())
-    });
-    if let Some(session_id) = target.and_then(|target| target.session_id.as_deref()) {
-        WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), false)?
-            .cancel_session(session_id)?;
-    }
-    Ok(())
-}
-
-fn terminate_expired_session_if_any(
-    state: &MasterState,
-    task_id: &str,
-    workshop_prefix: &str,
-) -> Result<()> {
-    if workshop_prefix == LOCAL_MASTER_BACKEND {
-        return Ok(());
-    }
-    let session_id = state
-        .tasks
-        .get(task_id)
-        .and_then(|task| task.execution_target.as_ref())
-        .and_then(|target| target.session_id.clone());
-    let Some(session_id) = session_id else {
-        return Ok(());
-    };
-    match WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), false)?
-        .cancel_session(&session_id)
-    {
-        Ok(()) => Ok(()),
-        Err(error)
-            if error.to_string().contains("session_not_found")
-                || error.to_string().contains("session_exited") =>
-        {
-            Ok(())
-        }
-        Err(error) => Err(error.into()),
-    }
-}
-
 fn reap_expired_master_leases(
     mut state: MasterState,
     store: &MasterStore,
-    workshop_prefix: &str,
     now_unix_ms: u128,
 ) -> Result<(MasterState, Vec<String>)> {
     let mut messages = Vec::new();
     for expired in state.expired_leases(now_unix_ms) {
-        if let Err(error) =
-            terminate_expired_session_if_any(&state, &expired.task_id, workshop_prefix)
-        {
-            messages.push(format!(
-                "{} · lease generation {} expired; termination failed: {error}",
-                expired.task_id, expired.lease.generation
-            ));
-            continue;
-        }
         match state.reap_expired_lease(
             &expired.task_id,
             expired.lease.generation,
@@ -17378,7 +16730,6 @@ struct TuiRunSettings {
     max_tool_calls: usize,
     max_provider_attempts: usize,
     master_agents: Option<PathBuf>,
-    workshop_prefix: String,
     timeout_seconds: u64,
     max_context_tokens: usize,
     auto_compact_tokens: usize,
@@ -17460,7 +16811,6 @@ async fn run_tui(
     max_tool_calls: usize,
     max_provider_attempts: Option<usize>,
     master_agents: Option<PathBuf>,
-    workshop_prefix: String,
     timeout_seconds: u64,
     max_context_tokens: usize,
     route_objective: Option<String>,
@@ -17675,7 +17025,6 @@ async fn run_tui(
         max_tool_calls,
         max_provider_attempts: tui_provider_attempt_budget(max_provider_attempts, max_steps),
         master_agents,
-        workshop_prefix,
         timeout_seconds,
         max_context_tokens,
         auto_compact_tokens,
@@ -18000,16 +17349,8 @@ async fn run_tui_line_mode(
                 }
             }
             TuiInputResolution::UnavailableMaster(spec) => {
-                record_rejected_command(
-                    state,
-                    session,
-                    spec.name,
-                    "requires Workshop Master context",
-                );
-                state.info(format!(
-                    "{} 仅在 Skynet Workshop Master-Agent 上下文可用。",
-                    spec.name
-                ));
+                record_rejected_command(state, session, spec.name, "requires Master context");
+                state.info(format!("{} 仅在 Master 上下文可用。", spec.name));
                 continue;
             }
             TuiInputResolution::UnavailableInStage(spec) => {
@@ -19961,25 +19302,9 @@ fn refresh_tui_agents(
         },
         None => Vec::new(),
     };
-    let profiles = match WorkshopCliAdapter::new(
-        settings.workshop_prefix.clone(),
-        Duration::from_secs(30),
-        false,
-    )
-    .and_then(|adapter| adapter.merge_profiles(&configured))
-    {
-        Ok(profiles) => profiles,
-        Err(error) if !configured.is_empty() => {
-            state.info(format!("Workshop 不可用，使用配置 Agent：{error}"));
-            configured
-        }
-        Err(error) => {
-            state.info(format!("无法发现 Agent：{error}"));
-            return None;
-        }
-    };
+    let profiles = configured;
     if profiles.is_empty() || profiles.len() > 256 {
-        state.info("Agent 数量必须为 1..=256。");
+        state.info("未配置 Agent；用 --master-agents 指定 1..=256 个 runtime profiles。");
         return None;
     }
     let bytes = match serde_json::to_vec_pretty(&profiles) {
@@ -20179,363 +19504,6 @@ fn format_assignment(assignment: &first_principles_agent::AssignmentProposal) ->
     format!("Assignment · plan={}\n{rows}", assignment.plan_id)
 }
 
-fn prepare_master_dispatch(
-    state: &mut TuiState,
-    session: &mut TuiSession,
-) -> std::result::Result<(String, PathBuf, PathBuf, MasterState), String> {
-    let Some(mission) = session.mission().cloned() else {
-        return Err("当前没有 active mission。".into());
-    };
-    let Some(binding) = mission.plan.clone() else {
-        return Err("当前 mission 还没有计划。".into());
-    };
-    let Some(assignment) = binding.assignment.clone() else {
-        return Err("请先运行 /assign apply。".into());
-    };
-    let Some(actor) = binding.approved_by.clone() else {
-        return Err("计划尚未批准。".into());
-    };
-    let plan = read_master_plan(&binding.path)?;
-    if let Some(production) = read_production_plan(&binding.path)? {
-        let task_list_path = binding
-            .task_list_path
-            .as_ref()
-            .ok_or("生产计划缺少已绑定任务清单；请再次执行 /approve。")?;
-        let expected_task_list_sha = binding
-            .task_list_sha256
-            .as_deref()
-            .ok_or("生产计划缺少任务清单摘要；请再次执行 /approve。")?;
-        let expected_plan_sha = binding
-            .production_plan_sha256
-            .as_deref()
-            .ok_or("生产计划缺少计划摘要；请再次执行 /approve。")?;
-        let actual_plan_sha = production
-            .plan_sha256()
-            .map_err(|error| error.to_string())?;
-        if actual_plan_sha != expected_plan_sha {
-            return Err("生产计划摘要已变化，拒绝派工。".into());
-        }
-        let task_list = std::fs::read(task_list_path).map_err(|error| error.to_string())?;
-        if task_list.len() > 4 * 1024 * 1024 {
-            return Err("任务清单超过 4 MiB，拒绝派工。".into());
-        }
-        if hex::encode(Sha256::digest(&task_list)) != expected_task_list_sha {
-            return Err("任务清单已变化，拒绝派工。".into());
-        }
-    }
-    let profiles_path = tui_agents_path(session);
-    if !profiles_path.is_file() {
-        return Err("缺少 Agent profile 缓存；请运行 /agents refresh。".into());
-    }
-    let trace_id = format!("trace-{}", safe_command_component(&plan.plan_id));
-    let state_root = session.root().join("master-state");
-    let store = MasterStore::new(&state_root, &trace_id).map_err(|error| error.to_string())?;
-    let mut state_value = match store.load() {
-        Ok(existing) => {
-            if existing.plan.plan_id != plan.plan_id {
-                return Err("已有 MasterState 属于另一份计划。".into());
-            }
-            existing
-        }
-        Err(_) => {
-            let initialized =
-                MasterState::initialize(trace_id.clone(), plan, assignment, now_unix_ms())
-                    .map_err(|error| error.to_string())?;
-            store
-                .initialize(initialized, now_unix_ms())
-                .map_err(|error| error.to_string())?;
-            store.load().map_err(|error| error.to_string())?
-        }
-    };
-    if !state_value.plan.approved {
-        state_value
-            .approve(actor.clone(), now_unix_ms())
-            .map_err(|error| error.to_string())?;
-        store
-            .append(
-                state_value.clone(),
-                MasterJournalEventKind::Approved,
-                None,
-                &actor,
-                "session-bound plan approval materialized for dispatch",
-                now_unix_ms(),
-            )
-            .map_err(|error| error.to_string())?;
-    }
-    session
-        .bind_dispatch(trace_id.clone(), state_root.clone())
-        .map_err(|error| error.to_string())?;
-    sync_tui_stage(state, session);
-    state.info(format!(
-        "Dispatch state ready · trace={trace_id} · tasks={}",
-        state_value.tasks.len()
-    ));
-    Ok((trace_id, state_root, profiles_path, state_value))
-}
-
-fn run_tui_dispatch(
-    state: &mut TuiState,
-    session: &mut TuiSession,
-    settings: &TuiRunSettings,
-    args: &str,
-) {
-    let action = if args.trim().is_empty() {
-        "dry-run"
-    } else {
-        args.trim()
-    };
-    if !matches!(action, "dry-run" | "run" | "detach") {
-        state.info("用法：/dispatch [dry-run|run|detach]");
-        return;
-    }
-    let (trace_id, state_root, profiles_path, mut master) =
-        match prepare_master_dispatch(state, session) {
-            Ok(value) => value,
-            Err(error) => {
-                state.info(format!("无法准备派发：{error}"));
-                return;
-            }
-        };
-    master.advance_ready(now_unix_ms());
-    let ready = master
-        .plan
-        .work_items
-        .iter()
-        .filter(|item| {
-            master.tasks.get(&item.id).is_some_and(|task| {
-                matches!(
-                    task.status,
-                    WorkItemStatus::Ready | WorkItemStatus::Retrying
-                ) && !task.human_takeover
-            })
-        })
-        .take(master.plan.max_parallel.max(1))
-        .cloned()
-        .collect::<Vec<_>>();
-    if action == "dry-run" {
-        state.info(format!(
-            "Dispatch dry-run · trace={trace_id}\n{}",
-            ready
-                .iter()
-                .map(|item| format!("- {} · {}", item.id, item.title))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ));
-        state.set_master_activity(
-            TuiActivity::bilingual(
-                TuiActivityKind::MasterAssignment,
-                format!("dry-run · {} 个就绪任务", ready.len()),
-                0,
-            )
-            .with_footer(format!("trace={trace_id} · 输入 /dispatch run 启动 Worker")),
-        );
-        state.push_work(
-            TuiActivityKind::MasterAssignment,
-            format!("dry-run · {} 个就绪任务", ready.len()),
-        );
-        return;
-    }
-    let store = match MasterStore::new(&state_root, &trace_id) {
-        Ok(store) => store,
-        Err(error) => {
-            state.info(format!("无法打开 MasterState：{error}"));
-            return;
-        }
-    };
-    let adapter = match WorkshopCliAdapter::new(
-        settings.workshop_prefix.clone(),
-        Duration::from_secs(30),
-        action == "run",
-    ) {
-        Ok(adapter) => adapter
-            .with_artifact_dir(store.trace_dir().join("executions"))
-            .with_goal_context(master.trace_id.clone(), master.plan.goal_id.clone()),
-        Err(error) => {
-            state.info(format!("无法创建 Workshop adapter：{error}"));
-            return;
-        }
-    };
-    let profiles = match load_agent_profiles(&profiles_path) {
-        Ok(profiles) => profiles,
-        Err(error) => {
-            state.info(format!("无法读取 Agent profiles：{error}"));
-            return;
-        }
-    };
-    let mut submitted_count = 0usize;
-    for item in ready {
-        let assignment = match master
-            .assignment
-            .assignments
-            .iter()
-            .find(|assignment| assignment.task_id == item.id)
-        {
-            Some(assignment) => assignment,
-            None => {
-                state.info(format!("任务 {} 没有 assignment。", item.id));
-                continue;
-            }
-        };
-        let Some(profile) = profiles
-            .iter()
-            .find(|profile| profile.agent_id == assignment.agent_id)
-        else {
-            state.info(format!("缺少 Agent profile：{}", assignment.agent_id));
-            continue;
-        };
-        state.set_master_activity(
-            TuiActivity::bilingual(
-                TuiActivityKind::MasterAssignment,
-                format!(
-                    "{} · agent={} · {}",
-                    item.id,
-                    profile.agent_id,
-                    bounded_tui_text(&item.title, 60)
-                ),
-                0,
-            )
-            .with_footer(format!("trace={trace_id} · 准备租约与 Workshop Session")),
-        );
-        state.push_work(
-            TuiActivityKind::MasterAssignment,
-            format!(
-                "{} · agent={} · {}",
-                item.id,
-                profile.agent_id,
-                bounded_tui_text(&item.title, 60)
-            ),
-        );
-        let lease = match master.lease_task(
-            &item.id,
-            profile,
-            format!("workshop-session:{}", assignment.agent_id),
-            item.budget.timeout_ms.saturating_add(30_000),
-            now_unix_ms(),
-        ) {
-            Ok(lease) => lease,
-            Err(error) => {
-                state.info(format!("任务 {} 无法租约：{error}", item.id));
-                continue;
-            }
-        };
-        master = match store.append(
-            master,
-            MasterJournalEventKind::Leased,
-            Some(item.id.clone()),
-            "master",
-            format!("lease generation {}", lease.generation),
-            now_unix_ms(),
-        ) {
-            Ok(master) => master,
-            Err(error) => {
-                state.info(format!("无法记录租约：{error}"));
-                return;
-            }
-        };
-        state.set_master_activity(
-            TuiActivity::bilingual(
-                TuiActivityKind::MasterStarting,
-                format!(
-                    "{} · agent={} · generation={}",
-                    item.id, profile.agent_id, lease.generation
-                ),
-                0,
-            )
-            .with_footer(format!("trace={trace_id} · 创建/提交 Workshop Session")),
-        );
-        state.push_work(
-            TuiActivityKind::MasterStarting,
-            format!(
-                "{} · agent={} · generation={}",
-                item.id, profile.agent_id, lease.generation
-            ),
-        );
-        if let Err(error) = master.begin_starting(&item.id, lease.generation, now_unix_ms()) {
-            state.info(format!("任务 {} 无法启动：{error}", item.id));
-            continue;
-        }
-        master = match store.append(
-            master,
-            MasterJournalEventKind::Starting,
-            Some(item.id.clone()),
-            "master",
-            "starting Workshop session",
-            now_unix_ms(),
-        ) {
-            Ok(master) => master,
-            Err(error) => {
-                state.info(format!("无法记录启动：{error}"));
-                return;
-            }
-        };
-        match adapter.start(
-            &item,
-            profile,
-            lease.generation,
-            &lease.idempotency_key,
-            now_unix_ms(),
-        ) {
-            Ok(submission) => {
-                if let Err(error) = master.record_submission(submission.clone(), now_unix_ms()) {
-                    state.info(format!("无法记录提交：{error}"));
-                    continue;
-                }
-                master = match store.append(
-                    master,
-                    MasterJournalEventKind::Submitted,
-                    Some(item.id.clone()),
-                    &profile.agent_id,
-                    format!(
-                        "submitted to session {}",
-                        submission
-                            .execution_target
-                            .session_id
-                            .as_deref()
-                            .unwrap_or("-")
-                    ),
-                    now_unix_ms(),
-                ) {
-                    Ok(master) => master,
-                    Err(error) => {
-                        state.info(format!("无法记录提交：{error}"));
-                        return;
-                    }
-                };
-                submitted_count += 1;
-                state.info(format!(
-                    "已提交 {} · agent={} · session={}",
-                    item.id,
-                    profile.agent_id,
-                    submission
-                        .execution_target
-                        .session_id
-                        .as_deref()
-                        .unwrap_or("-")
-                ));
-            }
-            Err(error) => {
-                let receipt = failed_receipt(&item, profile, &lease, error.to_string());
-                let _ = master.record_receipt(receipt, now_unix_ms());
-                state.info(format!("任务 {} 启动失败：{error}", item.id));
-            }
-        }
-    }
-    state.set_master_activity(
-        TuiActivity::bilingual(
-            TuiActivityKind::WorkerRunning,
-            format!("已提交 {submitted_count} 个任务"),
-            0,
-        )
-        .with_footer(format!(
-            "trace={trace_id} · /watch 查看进度 · /board 查看任务"
-        )),
-    );
-    state.push_work(
-        TuiActivityKind::WorkerRunning,
-        format!("已提交 {submitted_count} 个任务"),
-    );
-}
-
 fn tui_master_store(
     session: &TuiSession,
 ) -> std::result::Result<(String, PathBuf, MasterStore), String> {
@@ -20692,558 +19660,35 @@ fn display_attention(state: &mut TuiState, session: &TuiSession) {
     ));
 }
 
-fn watch_tui_master(state: &mut TuiState, session: &TuiSession, settings: &TuiRunSettings) {
-    let (trace_id, _, store) = match tui_master_store(session) {
-        Ok(value) => value,
-        Err(error) => {
-            state.info(error);
-            return;
-        }
-    };
-    let mut master = match store.load() {
-        Ok(master) => master,
-        Err(error) => {
-            state.info(format!("无法读取 MasterState：{error}"));
-            return;
-        }
-    };
-    let adapter = match WorkshopCliAdapter::new(
-        settings.workshop_prefix.clone(),
-        Duration::from_secs(30),
-        false,
-    ) {
-        Ok(adapter) => adapter
-            .with_artifact_dir(store.trace_dir().join("executions"))
-            .with_goal_context(master.trace_id.clone(), master.plan.goal_id.clone()),
-        Err(error) => {
-            state.info(format!("无法创建 Workshop adapter：{error}"));
-            return;
-        }
-    };
-    let submissions = master
-        .plan
-        .work_items
-        .iter()
-        .filter_map(|item| {
-            let task = master.tasks.get(&item.id)?;
-            if task.human_takeover
-                || !matches!(
-                    task.status,
-                    WorkItemStatus::Running
-                        | WorkItemStatus::AwaitingInput
-                        | WorkItemStatus::Blocked
-                )
-            {
-                return None;
-            }
-            let lease = task.active_lease.as_ref()?;
-            Some(ExecutionSubmission {
-                task_id: item.id.clone(),
-                agent_id: lease.agent_id.clone(),
-                lease_generation: lease.generation,
-                idempotency_key: lease.idempotency_key.clone(),
-                execution_target: task.execution_target.clone()?,
-                submitted_unix_ms: task.submitted_unix_ms.unwrap_or_default(),
-                deadline_unix_ms: task
-                    .submitted_unix_ms
-                    .unwrap_or_default()
-                    .saturating_add(u128::from(item.budget.timeout_ms)),
-            })
-        })
-        .collect::<Vec<_>>();
-    if submissions.is_empty() {
-        state.set_master_activity(
-            TuiActivity::bilingual(TuiActivityKind::WorkerRunning, "没有运行中的任务", 0)
-                .with_footer(format!("trace={trace_id} · /board 查看任务状态")),
-        );
-        state.push_work(TuiActivityKind::WorkerRunning, "没有运行中的任务");
-        state.info(format!("Watch · trace={trace_id} · 没有运行中的任务"));
-        return;
-    }
-    let running_count = submissions.len();
-    state.set_master_activity(
-        TuiActivity::bilingual(
-            TuiActivityKind::MasterCollecting,
-            format!("{running_count} 个运行中的任务"),
-            0,
-        )
-        .with_footer(format!("trace={trace_id} · 同步 Workshop Session 状态")),
-    );
-    state.push_work(
-        TuiActivityKind::MasterCollecting,
-        format!("{running_count} 个运行中的任务"),
-    );
-    let mut outputs = Vec::new();
-    for submission in submissions {
-        let now = now_unix_ms();
-        let previous = master
-            .tasks
-            .get(&submission.task_id)
-            .map(|task| task.status);
-        let (observation, live) = match adapter.observe_submission(&submission, now) {
-            Ok(observation) => {
-                let live = matches!(
-                    observation,
-                    ExecutionObservation::Running
-                        | ExecutionObservation::AwaitingInput { .. }
-                        | ExecutionObservation::Blocked { .. }
-                );
-                (observation, live)
-            }
-            Err(error) => (
-                ExecutionObservation::Blocked {
-                    reason: error.to_string(),
-                },
-                false,
-            ),
-        };
-        let terminal = matches!(observation, ExecutionObservation::Finished { .. });
-        if live {
-            let _ = master.heartbeat(&submission.task_id, submission.lease_generation, now);
-        }
-        if let Err(error) = master.record_observation(&submission.task_id, observation.clone(), now)
-        {
-            outputs.push(format!("{} · 状态更新失败：{error}", submission.task_id));
-            continue;
-        }
-        let next = master
-            .tasks
-            .get(&submission.task_id)
-            .map(|task| task.status);
-        if terminal || previous != next {
-            master = match store.append(
-                master.clone(),
-                if terminal {
-                    MasterJournalEventKind::ReceiptRecorded
-                } else {
-                    MasterJournalEventKind::Observed
-                },
-                Some(submission.task_id.clone()),
-                "workshop",
-                format!("{observation:?}"),
-                now_unix_ms(),
-            ) {
-                Ok(master) => master,
-                Err(error) => {
-                    outputs.push(format!(
-                        "{} · 无法写入 journal：{error}",
-                        submission.task_id
-                    ));
-                    continue;
-                }
-            };
-        }
-        outputs.push(format!("{} · {:?}", submission.task_id, observation));
-    }
-    match reap_expired_master_leases(master, &store, &settings.workshop_prefix, now_unix_ms()) {
-        Ok((_, messages)) => outputs.extend(messages),
-        Err(error) => outputs.push(format!("租约回收失败：{error}")),
-    }
-    state.set_master_activity(
-        TuiActivity::bilingual(
-            TuiActivityKind::MasterCollecting,
-            format!("已同步 {} 个任务", outputs.len()),
-            0,
-        )
-        .with_footer(format!(
-            "trace={trace_id} · /attention 查看异常 · /board 查看任务"
-        )),
-    );
-    state.push_work(
-        TuiActivityKind::MasterCollecting,
-        format!("已同步 {} 个任务", outputs.len()),
-    );
-    state.info(bound_tui_command_output(format!(
-        "Watch · trace={trace_id}\n{}",
-        outputs.join("\n")
-    )));
+fn watch_tui_master(state: &mut TuiState, _session: &TuiSession, _settings: &TuiRunSettings) {
+    state.info("TUI 多 Agent 轮询已移除；native master 在 `master run` 内同步执行。");
 }
 
 fn respond_tui_task(
     state: &mut TuiState,
-    session: &TuiSession,
-    settings: &TuiRunSettings,
-    args: &str,
+    _session: &TuiSession,
+    _settings: &TuiRunSettings,
+    _args: &str,
 ) {
-    let Some((task_id, message)) = args.trim().split_once(char::is_whitespace) else {
-        state.info("用法：/respond <task-id> <message>");
-        return;
-    };
-    let message = message.trim();
-    if message.is_empty() {
-        state.info("回复内容不能为空。");
-        return;
-    }
-    let (_, _, store) = match tui_master_store(session) {
-        Ok(value) => value,
-        Err(error) => {
-            state.info(error);
-            return;
-        }
-    };
-    let mut master = match store.load() {
-        Ok(master) => master,
-        Err(error) => {
-            state.info(format!("无法读取 MasterState：{error}"));
-            return;
-        }
-    };
-    let session_id = match master.tasks.get(task_id) {
-        Some(task)
-            if matches!(
-                task.status,
-                WorkItemStatus::AwaitingInput | WorkItemStatus::Blocked
-            ) =>
-        {
-            task.execution_target
-                .as_ref()
-                .and_then(|target| target.session_id.clone())
-        }
-        Some(_) => {
-            state.info(format!("任务 {task_id} 当前不需要人工回复。"));
-            return;
-        }
-        None => {
-            state.info(format!("未知任务：{task_id}"));
-            return;
-        }
-    };
-    let Some(session_id) = session_id else {
-        state.info(format!("任务 {task_id} 没有可写入的 Session。"));
-        return;
-    };
-    let adapter = match WorkshopCliAdapter::new(
-        settings.workshop_prefix.clone(),
-        Duration::from_secs(30),
-        false,
-    ) {
-        Ok(adapter) => adapter,
-        Err(error) => {
-            state.info(format!("无法创建 Workshop adapter：{error}"));
-            return;
-        }
-    };
-    if let Err(error) = adapter.write_session(&session_id, message) {
-        state.info(format!("无法发送回复：{error}"));
-        return;
-    }
-    if let Err(error) =
-        master.record_observation(task_id, ExecutionObservation::Running, now_unix_ms())
-    {
-        state.info(format!("回复已发送，但状态更新失败：{error}"));
-        return;
-    }
-    match store.append(
-        master,
-        MasterJournalEventKind::Observed,
-        Some(task_id.into()),
-        "user",
-        "human response routed to task Session",
-        now_unix_ms(),
-    ) {
-        Ok(_) => state.info(format!("已回复 {task_id} · session={session_id}")),
-        Err(error) => state.info(format!("回复已发送，但 journal 写入失败：{error}")),
-    }
+    state.info("TUI 任务回复已移除；native master 不保留远程 Session。");
 }
 
 fn control_tui_master(
     state: &mut TuiState,
-    session: &TuiSession,
-    settings: &TuiRunSettings,
-    args: &str,
+    _session: &TuiSession,
+    _settings: &TuiRunSettings,
+    _args: &str,
 ) {
-    let result = (|| -> std::result::Result<String, String> {
-        let trimmed = args.trim();
-        let (command, rest) = trimmed
-            .split_once(char::is_whitespace)
-            .unwrap_or((trimmed, ""));
-        let (_, _, store) = tui_master_store(session)?;
-        let mut master = match store.load() {
-            Ok(master) => master,
-            Err(error) => return Err(format!("无法读取 MasterState：{error}")),
-        };
-        let actor = std::env::var("USER")
-            .or_else(|_| std::env::var("LOGNAME"))
-            .unwrap_or_else(|_| "user".into());
-        match command {
-            "pause" | "resume" => {
-                let paused = command == "pause";
-                master
-                    .set_paused(paused, actor.clone(), now_unix_ms())
-                    .map_err(|error| error.to_string())?;
-                store
-                    .append(
-                        master,
-                        if paused {
-                            MasterJournalEventKind::Paused
-                        } else {
-                            MasterJournalEventKind::Resumed
-                        },
-                        None,
-                        &actor,
-                        if paused { "run paused" } else { "run resumed" },
-                        now_unix_ms(),
-                    )
-                    .map(|_| format!("Master run {}", if paused { "paused" } else { "resumed" }))
-                    .map_err(|error| error.to_string())
-            }
-            "cancel" | "takeover" | "return" | "retry" | "replan" | "reclaim" => {
-                let (task_id, reason) = rest
-                    .split_once(char::is_whitespace)
-                    .unwrap_or((rest, "user requested"));
-                let reason = if reason.trim().is_empty() {
-                    "user requested"
-                } else {
-                    reason.trim()
-                };
-                match command {
-                    "cancel" => {
-                        let status = master
-                            .tasks
-                            .get(task_id)
-                            .ok_or_else(|| format!("未知任务：{task_id}"))?
-                            .status;
-                        if !status.can_transition_to(WorkItemStatus::Cancelled) {
-                            return Err(format!("任务 {task_id} 当前不能取消：{status:?}"));
-                        }
-                        if let Err(error) = cancel_active_session_if_any(
-                            &master,
-                            task_id,
-                            &settings.workshop_prefix,
-                        ) {
-                            return Err(format!("取消 Session 失败：{error}"));
-                        }
-                        master
-                            .cancel_task(task_id, actor.clone(), reason, now_unix_ms())
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::Cancelled,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 已取消"))
-                            .map_err(|error| error.to_string())
-                    }
-                    "takeover" => {
-                        master
-                            .take_over(task_id, actor.clone(), reason, now_unix_ms())
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::TakenOver,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 已由人工接管"))
-                            .map_err(|error| error.to_string())
-                    }
-                    "return" => {
-                        master
-                            .end_takeover(task_id, actor.clone(), reason, now_unix_ms())
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::TakeoverEnded,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 已交还 Master"))
-                            .map_err(|error| error.to_string())
-                    }
-                    "reclaim" => {
-                        if let Err(error) = terminate_expired_session_if_any(
-                            &master,
-                            task_id,
-                            &settings.workshop_prefix,
-                        ) {
-                            return Err(format!("终止旧 Session 失败：{error}"));
-                        }
-                        master
-                            .reclaim_expired_lease(
-                                task_id,
-                                actor.clone(),
-                                reason,
-                                true,
-                                now_unix_ms(),
-                            )
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::LeaseReclaimed,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 的过期租约已回收"))
-                            .map_err(|error| error.to_string())
-                    }
-                    "retry" => {
-                        let task = master
-                            .tasks
-                            .get(task_id)
-                            .ok_or_else(|| format!("未知任务：{task_id}"))?;
-                        if !matches!(
-                            task.status,
-                            WorkItemStatus::Rejected | WorkItemStatus::Blocked
-                        ) {
-                            return Err(format!("任务 {task_id} 当前不能重试：{:?}", task.status));
-                        }
-                        if task.retries >= first_principles_agent::MAX_AUTOMATIC_RETRIES {
-                            return Err(format!("任务 {task_id} 已达到自动重试上限"));
-                        }
-                        if let Err(error) = cancel_active_session_if_any(
-                            &master,
-                            task_id,
-                            &settings.workshop_prefix,
-                        ) {
-                            return Err(format!("取消旧 Session 失败：{error}"));
-                        }
-                        master
-                            .request_retry(task_id, actor.clone(), reason, now_unix_ms())
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::RetryRequested,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 已进入有界重试"))
-                            .map_err(|error| error.to_string())
-                    }
-                    _ => {
-                        let task = master
-                            .tasks
-                            .get(task_id)
-                            .ok_or_else(|| format!("未知任务：{task_id}"))?;
-                        if !matches!(
-                            task.status,
-                            WorkItemStatus::Rejected | WorkItemStatus::Blocked
-                        ) {
-                            return Err(format!(
-                                "任务 {task_id} 当前不能重规划：{:?}",
-                                task.status
-                            ));
-                        }
-                        if master.replan_count >= first_principles_agent::MAX_AUTOMATIC_REPLANS {
-                            return Err("已达到自动重规划上限".into());
-                        }
-                        if let Err(error) = cancel_active_session_if_any(
-                            &master,
-                            task_id,
-                            &settings.workshop_prefix,
-                        ) {
-                            return Err(format!("取消旧 Session 失败：{error}"));
-                        }
-                        master
-                            .request_replan(task_id, actor.clone(), reason, now_unix_ms())
-                            .map_err(|error| error.to_string())?;
-                        store
-                            .append(
-                                master,
-                                MasterJournalEventKind::ReplanRequested,
-                                Some(task_id.into()),
-                                &actor,
-                                reason,
-                                now_unix_ms(),
-                            )
-                            .map(|_| format!("任务 {task_id} 已请求局部重规划"))
-                            .map_err(|error| error.to_string())
-                    }
-                }
-            }
-            _ => Err(
-                "用法：/control pause|resume|cancel|takeover|return|retry|replan|reclaim ..."
-                    .into(),
-            ),
-        }
-    })();
-    match result {
-        Ok(message) => state.info(message),
-        Err(error) => state.info(format!("控制失败：{error}")),
-    }
+    state.info("TUI 任务控制已移除；请使用 `1agent master <command>`。");
 }
 
-fn display_master_timeline(state: &mut TuiState, session: &TuiSession, settings: &TuiRunSettings) {
-    let (trace_id, _, store) = match tui_master_store(session) {
-        Ok(value) => value,
-        Err(error) => {
-            state.info(error);
-            return;
-        }
-    };
-    let events = match read_master_journal_events(&store.trace_dir().join("events.jsonl")) {
-        Ok(events) => events,
-        Err(error) => {
-            state.info(format!("无法读取 Master journal：{error}"));
-            return;
-        }
-    };
-    let session_ids = store
-        .load()
-        .map(|master| {
-            master
-                .tasks
-                .values()
-                .filter_map(|task| {
-                    task.execution_target
-                        .as_ref()
-                        .and_then(|target| target.session_id.clone())
-                })
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let mut rows = events
-        .iter()
-        .rev()
-        .take(20)
-        .rev()
-        .map(|event| {
-            format!(
-                "- {} · {} · {:?} · {} · {}",
-                event.seq,
-                event.timestamp_unix_ms,
-                event.kind,
-                event.task_id.as_deref().unwrap_or("-"),
-                bounded_tui_text(&event.reason, 240)
-            )
-        })
-        .collect::<Vec<_>>();
-    if let Ok(workshop) = WorkshopCliAdapter::new(
-        settings.workshop_prefix.clone(),
-        Duration::from_secs(30),
-        false,
-    )
-    .and_then(|adapter| adapter.bounded_events(None, 20))
-    {
-        rows.extend(workshop.into_iter().map(|event| {
-            let text = bounded_tui_text(&event.to_string(), 400);
-            let session = session_ids
-                .iter()
-                .find(|session_id| text.contains(session_id.as_str()))
-                .map(String::as_str)
-                .unwrap_or("unassociated");
-            format!("- workshop · session={session} · {text}")
-        }));
-    }
-    state.info(bound_tui_command_output(format!(
-        "Timeline · trace={trace_id}\n{}",
-        rows.join("\n")
-    )));
+fn run_tui_dispatch(
+    state: &mut TuiState,
+    _session: &TuiSession,
+    _settings: &TuiRunSettings,
+    _args: &str,
+) {
+    state.info("TUI 多 Agent 派发已移除；请使用 `1agent master run`。");
 }
 
 fn bounded_tui_text(text: &str, max_chars: usize) -> String {
@@ -21256,7 +19701,7 @@ fn bounded_tui_text(text: &str, max_chars: usize) -> String {
 }
 
 fn sync_tui_stage(state: &mut TuiState, session: &TuiSession) {
-    if !state.host_binding().is_workshop_master() {
+    if !state.host_binding().is_master() {
         state.set_command_stage(CommandStage::NoMission);
         return;
     }
@@ -21333,20 +19778,6 @@ fn handle_mission_command(
     }
 }
 
-fn start_mission(
-    session: &mut TuiSession,
-    settings: &TuiRunSettings,
-    goal: &str,
-) -> std::result::Result<(), String> {
-    if goal.trim().is_empty() {
-        return Err("请提供 mission 目标。".into());
-    }
-    session
-        .start_mission(goal.trim(), settings.cwd.clone())
-        .map(|_| ())
-        .map_err(|error| error.to_string())
-}
-
 fn format_mission(mission: Option<&first_principles_agent::SessionMission>) -> String {
     let Some(mission) = mission else {
         return "当前没有 active mission。使用 /mission new <目标> 创建。".into();
@@ -21406,13 +19837,27 @@ fn display_triage(state: &mut TuiState, session: &TuiSession, args: &str) {
     ));
 }
 
+fn start_mission(
+    session: &mut TuiSession,
+    settings: &TuiRunSettings,
+    goal: &str,
+) -> std::result::Result<(), String> {
+    if goal.trim().is_empty() {
+        return Err("请提供 mission 目标。".into());
+    }
+    session
+        .start_mission(goal.trim(), settings.cwd.clone())
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
 async fn handle_master_task_intake(
     state: &mut TuiState,
     session: &mut TuiSession,
     settings: &TuiRunSettings,
     instruction: &str,
 ) -> bool {
-    if !state.host_binding().is_workshop_master() {
+    if !state.host_binding().is_master() {
         return false;
     }
     let instruction = instruction.trim();
@@ -21495,6 +19940,14 @@ fn is_execute_confirmation(value: &str) -> bool {
         value.trim().to_ascii_lowercase().as_str(),
         "确认执行" | "确认执行并派工" | "开始执行" | "执行" | "是" | "yes" | "y"
     )
+}
+
+fn display_master_timeline(
+    state: &mut TuiState,
+    _session: &TuiSession,
+    _settings: &TuiRunSettings,
+) {
+    state.info("TUI 多 Agent 时间线已移除；请查看 `master audit`。");
 }
 
 fn handle_master_supervision_input(
@@ -21983,7 +20436,7 @@ fn load_tui_clarify_questions(
 }
 
 fn display_evidence(state: &mut TuiState, session: &TuiSession, args: &str) {
-    if state.host_binding().is_workshop_master()
+    if state.host_binding().is_master()
         && session
             .mission()
             .and_then(|mission| mission.plan.as_ref())
@@ -22013,7 +20466,7 @@ fn display_evidence(state: &mut TuiState, session: &TuiSession, args: &str) {
 }
 
 fn display_report(state: &mut TuiState, session: &TuiSession, args: &str) {
-    if state.host_binding().is_workshop_master()
+    if state.host_binding().is_master()
         && session
             .mission()
             .and_then(|mission| mission.plan.as_ref())
@@ -22042,7 +20495,7 @@ fn display_report(state: &mut TuiState, session: &TuiSession, args: &str) {
 
 fn display_audit(state: &mut TuiState, session: &TuiSession, args: &str) {
     let action = args.trim();
-    if state.host_binding().is_workshop_master()
+    if state.host_binding().is_master()
         && session
             .mission()
             .and_then(|mission| mission.plan.as_ref())
@@ -23837,7 +22290,7 @@ fn export_tui_data(
                 .join("\n")
         ),
         "report" => {
-            if state.host_binding().is_workshop_master()
+            if state.host_binding().is_master()
                 && let Ok((_, _, store)) = tui_master_store(session)
                 && let Ok(master) = store.load()
             {
@@ -23848,7 +22301,7 @@ fn export_tui_data(
             }
         }
         "evidence" => {
-            if state.host_binding().is_workshop_master()
+            if state.host_binding().is_master()
                 && let Ok((_, _, store)) = tui_master_store(session)
                 && let Ok(master) = store.load()
             {
@@ -24735,7 +23188,7 @@ async fn run_tui_interactive(
                                 assign_tui_plan(&mut state, &mut session, &settings, args);
                             }
                             TuiCommandId::Dispatch => {
-                                run_tui_dispatch(&mut state, &mut session, &settings, args);
+                                run_tui_dispatch(&mut state, &session, &settings, args);
                             }
                             TuiCommandId::Board => {
                                 display_master_board(&mut state, &session, args);
@@ -24857,12 +23310,9 @@ async fn run_tui_interactive(
                             &mut state,
                             &mut session,
                             spec.name,
-                            "requires Workshop Master context",
+                            "requires Master context",
                         );
-                        state.info(format!(
-                            "{} 仅在 Skynet Workshop Master-Agent 上下文可用。",
-                            spec.name
-                        ));
+                        state.info(format!("{} 仅在 Master 上下文可用。", spec.name));
                     }
                     TuiInputResolution::UnavailableInStage(spec) => {
                         record_rejected_command(
@@ -27209,7 +25659,6 @@ mod tui_rendering_tests {
             max_tool_calls: 8,
             max_provider_attempts: 6,
             master_agents: None,
-            workshop_prefix: "skynet-workshop".into(),
             timeout_seconds: 120,
             max_context_tokens: 1_000_000,
             auto_compact_tokens: 786_432,
@@ -27440,7 +25889,7 @@ mod tui_rendering_tests {
         assert!(rendered.contains("/status"));
         assert!(!rendered.contains("/dispatch"));
 
-        state.set_host_binding(HostBinding::workshop_context(
+        state.set_host_binding(HostBinding::host_context(
             "master",
             "main-coordinator",
             "1agent",
@@ -27477,7 +25926,6 @@ mod tui_rendering_tests {
             max_tool_calls: 8,
             max_provider_attempts: 6,
             master_agents: None,
-            workshop_prefix: "skynet-workshop".into(),
             timeout_seconds: 120,
             max_context_tokens: 1_000_000,
             auto_compact_tokens: 786_432,
@@ -27598,1095 +26046,6 @@ mod tui_rendering_tests {
         }
     }
 
-    #[tokio::test]
-    async fn tui_master_mission_plan_and_approval_are_digest_bound() {
-        let workspace = tempfile::tempdir().unwrap();
-        let journal_dir = workspace.path().join("journal");
-        let mut session = TuiSession::open(&journal_dir, None).unwrap();
-        session
-            .start_mission(
-                "Create and verify a production result",
-                workspace.path().to_path_buf(),
-            )
-            .unwrap();
-        let host = HostBinding::workshop_context(
-            "master",
-            "main-coordinator",
-            "1agent",
-            "term-1790000000000-1234-1",
-        );
-        let mut state = TuiState::new("plan-provider/plan-model", 6, 120);
-        state.set_host_binding(host);
-        let mut settings = TuiRunSettings {
-            cwd: workspace.path().to_path_buf(),
-            startup_roots: vec![workspace.path().to_path_buf()],
-            roots: vec![workspace.path().to_path_buf()],
-            startup_allow_network: false,
-            allow_network: false,
-            startup_allow_write: false,
-            allow_write: false,
-            config_path: None,
-            experience_scope: None,
-            max_steps: 6,
-            max_tool_calls: 8,
-            max_provider_attempts: 6,
-            master_agents: None,
-            workshop_prefix: "skynet-workshop".into(),
-            timeout_seconds: 120,
-            max_context_tokens: 1_000_000,
-            auto_compact_tokens: 786_432,
-            prompt_language: PromptLanguage::Zh,
-            default_preferences: SessionPreferences {
-                max_steps: 6,
-                max_tool_calls: 8,
-                max_provider_attempts: 6,
-                max_context_tokens: 1_000_000,
-                auto_compact_tokens: 786_432,
-                timeout_seconds: 120,
-                prompt_language: PromptLanguage::Zh,
-                fast_policy: first_principles_agent::runtime::FastModePolicy::Auto,
-            },
-            mentions: Vec::new(),
-            planning_provider: Arc::new(PlanProvider),
-            provider_sources: Vec::new(),
-            provider_timeout: Duration::from_secs(120),
-        };
-
-        run_tui_master_plan(&mut state, &mut session, &settings, "generate").await;
-        let plan_binding = session
-            .mission()
-            .and_then(|mission| mission.plan.as_ref())
-            .cloned()
-            .expect("plan should be bound");
-        let plan = read_master_plan(&plan_binding.path).unwrap();
-        assert!(!plan.approved);
-        assert_eq!(state.command_stage(), CommandStage::Approval);
-        let (_, challenge_mode, challenge_request) =
-            epistemic_request(TuiCommandId::Challenge, "", &state, &settings, &session).unwrap();
-        assert_eq!(challenge_mode, CognitiveMode::Diagnosis);
-        assert!(challenge_request.objective.contains("Test production plan"));
-
-        approve_tui_plan(&mut state, &mut session, &plan.plan_id);
-        let reopened = TuiSession::open(&journal_dir, Some(session.id())).unwrap();
-        let approved = reopened
-            .mission()
-            .and_then(|mission| mission.plan.as_ref())
-            .and_then(|plan| plan.approved_by.as_deref());
-        assert!(approved.is_some());
-        let task_list = reopened
-            .mission()
-            .and_then(|mission| mission.plan.as_ref())
-            .and_then(|plan| plan.task_list_path.as_ref())
-            .cloned()
-            .expect("approved production plan should have a task list");
-        let task_list_text = std::fs::read_to_string(&task_list).unwrap();
-        assert!(task_list_text.contains("status: prepared"));
-        assert!(task_list_text.contains("### verified-output"));
-        let persisted = read_master_plan(&plan_binding.path).unwrap();
-        assert!(!persisted.approved);
-        drop(reopened);
-
-        let profile = first_principles_agent::AgentProfile {
-            agent_id: "test-worker".into(),
-            runtime: "mock".into(),
-            display_name: Some("Test Worker".into()),
-            capabilities: vec!["general".into()],
-            tools: vec!["read_file".into()],
-            runtime_command: vec!["true".into()],
-            permissions: first_principles_agent::PermissionSet {
-                read_roots: vec![workspace.path().to_path_buf()],
-                allow_network: false,
-                allow_write: false,
-            },
-            availability: first_principles_agent::AgentAvailability::Idle,
-            current_load: 0,
-            observed_success_permille: None,
-            observed_runs: 0,
-            cost_micros: None,
-            max_risk: RiskLevel::Low,
-        };
-        let profiles = serde_json::to_vec_pretty(&vec![profile]).unwrap();
-        write_private_command_file(session.root(), &tui_agents_path(&session), &profiles).unwrap();
-        assign_tui_plan(&mut state, &mut session, &settings, "apply");
-        let assigned = session
-            .mission()
-            .and_then(|mission| mission.plan.as_ref())
-            .and_then(|plan| plan.assignment.as_ref())
-            .cloned()
-            .expect("assignment should be bound");
-        assert_eq!(assigned.assignments[0].agent_id, "test-worker");
-
-        std::fs::write(&task_list, "tampered").unwrap();
-        assert!(
-            prepare_master_dispatch(&mut state, &mut session)
-                .unwrap_err()
-                .contains("任务清单已变化")
-        );
-        std::fs::write(&task_list, task_list_text).unwrap();
-        let (trace_id, state_root, _, master) =
-            prepare_master_dispatch(&mut state, &mut session).unwrap();
-        assert!(trace_id.starts_with("trace-plan-"));
-        assert!(state_root.starts_with(session.root()));
-        assert!(master.plan.approved);
-        assert_eq!(master.assignment, assigned);
-        run_tui_dispatch(&mut state, &mut session, &settings, "dry-run");
-        assert!(state.render_screen(120, 40).contains("Dispatch dry-run"));
-
-        let fake_prefix = workspace.path().join("skynet-workshop");
-        let fake_script = |name: &str, body: &str| {
-            let path = workspace.path().join(format!("skynet-workshop-{name}"));
-            std::fs::write(&path, body).unwrap();
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
-            }
-        };
-        fake_script(
-            "session",
-            "#!/bin/sh\ncase \"$1\" in create) printf '%s\\n' '{\"session_id\":\"term-test\"}';; esac\n",
-        );
-        fake_script(
-            "lease",
-            "#!/bin/sh\nif [ \"$1\" = request ]; then printf '%s\\n' '{\"ok\":true,\"lease\":{\"lease_id\":\"lease-test\"}}'; else printf '%s\\n' '{\"ok\":true}'; fi\n",
-        );
-        fake_script("agents", "#!/bin/sh\nexit 0\n");
-        settings.workshop_prefix = fake_prefix.display().to_string();
-        run_tui_dispatch(&mut state, &mut session, &settings, "detach");
-        let dispatched = MasterStore::new(&state_root, &trace_id)
-            .unwrap()
-            .load()
-            .unwrap();
-        let task = dispatched.tasks.values().next().unwrap();
-        assert_eq!(task.status, WorkItemStatus::Running);
-        assert!(task.active_lease.is_some());
-        assert_eq!(
-            task.execution_target
-                .as_ref()
-                .and_then(|target| target.session_id.as_deref()),
-            Some("term-test")
-        );
-
-        std::fs::write(workspace.path().join("result.json"), b"verified output").unwrap();
-        let executions = state_root.join(&trace_id).join("executions");
-        std::fs::create_dir_all(&executions).unwrap();
-        std::fs::write(executions.join("produce-1.output"), "verified output\n").unwrap();
-        std::fs::write(executions.join("produce-1.exit"), "0\n").unwrap();
-        watch_tui_master(&mut state, &session, &settings);
-        assert_eq!(
-            MasterStore::new(&state_root, &trace_id)
-                .unwrap()
-                .load()
-                .unwrap()
-                .tasks["produce"]
-                .status,
-            WorkItemStatus::ArtifactReady
-        );
-        let verification_path = workspace.path().join("verification.json");
-        std::fs::write(
-            &verification_path,
-            serde_json::to_vec_pretty(&serde_json::json!({
-                "task_id": "produce",
-                "criteria_results": [{
-                    "criterion": "artifact exists",
-                    "passed": true,
-                    "evidence": ["independent verifier inspected result.json"]
-                }],
-                "test_results": [],
-                "evidence": ["full TUI workflow verification"],
-                "verified_by": "workflow-verifier"
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-        verify_tui_task(
-            &mut state,
-            &session,
-            &format!("produce {}", verification_path.display()),
-        );
-        let verified = MasterStore::new(&state_root, &trace_id)
-            .unwrap()
-            .load()
-            .unwrap();
-        assert_eq!(verified.tasks["produce"].status, WorkItemStatus::Verified);
-        display_evidence(&mut state, &session, "master");
-        display_report(&mut state, &session, "master");
-        display_master_audit(&mut state, &session, false);
-        let workflow = state.render_screen(140, 90);
-        assert!(workflow.contains("Master 证据板"));
-        assert!(workflow.contains("生产线报告"));
-        assert!(workflow.contains("Master Journal 审计 · 通过"));
-    }
-
-    #[tokio::test]
-    async fn natural_language_master_intake_uses_two_stage_confirmation() {
-        let workspace = tempfile::tempdir().unwrap();
-        let project = workspace.path().join("project");
-        std::fs::create_dir(&project).unwrap();
-        let mut session = TuiSession::open(workspace.path(), None).unwrap();
-        let mut state = TuiState::new("plan-provider/plan-model", 6, 120);
-        state.set_host_binding(HostBinding::workshop_context(
-            "master",
-            "main-coordinator",
-            "1agent",
-            "term-1790000000000-1234-1",
-        ));
-        let mut settings = TuiRunSettings {
-            cwd: project.clone(),
-            startup_roots: vec![project.clone()],
-            roots: vec![project.clone()],
-            startup_allow_network: false,
-            allow_network: false,
-            startup_allow_write: false,
-            allow_write: false,
-            config_path: None,
-            experience_scope: None,
-            max_steps: 6,
-            max_tool_calls: 8,
-            max_provider_attempts: 6,
-            master_agents: None,
-            workshop_prefix: "skynet-workshop".into(),
-            timeout_seconds: 120,
-            max_context_tokens: 1_000_000,
-            auto_compact_tokens: 786_432,
-            prompt_language: PromptLanguage::Zh,
-            default_preferences: SessionPreferences {
-                max_steps: 6,
-                max_tool_calls: 8,
-                max_provider_attempts: 6,
-                max_context_tokens: 1_000_000,
-                auto_compact_tokens: 786_432,
-                timeout_seconds: 120,
-                prompt_language: PromptLanguage::Zh,
-                fast_policy: first_principles_agent::runtime::FastModePolicy::Auto,
-            },
-            mentions: Vec::new(),
-            planning_provider: Arc::new(PlanProvider),
-            provider_sources: Vec::new(),
-            provider_timeout: Duration::from_secs(120),
-        };
-
-        assert!(
-            !handle_master_task_intake(&mut state, &mut session, &settings, "如何优化这个项目？")
-                .await
-        );
-        assert!(session.mission().is_none());
-        assert!(
-            handle_master_task_intake(&mut state, &mut session, &settings, "请开发一个功能并测试")
-                .await
-        );
-        let mission = session.mission().unwrap();
-        assert_eq!(mission.goal, "请开发一个功能并测试");
-        let plan = mission.plan.as_ref().unwrap();
-        assert!(plan.approved_by.is_none());
-        assert!(plan.task_list_path.is_none());
-        assert_eq!(state.command_stage(), CommandStage::Approval);
-
-        assert!(handle_master_task_intake(&mut state, &mut session, &settings, "确认计划").await);
-        let mission = session.mission().unwrap();
-        let plan = mission.plan.as_ref().unwrap();
-        assert!(plan.approved_by.is_some());
-        let task_list = plan.task_list_path.as_ref().unwrap();
-        assert!(
-            std::fs::read_to_string(task_list)
-                .unwrap()
-                .contains("status: prepared")
-        );
-        assert!(plan.assignment.is_none());
-
-        let profile = AgentProfile {
-            agent_id: "test-worker".into(),
-            runtime: "mock".into(),
-            display_name: Some("Test Worker".into()),
-            capabilities: vec!["general".into()],
-            tools: vec!["read_file".into()],
-            runtime_command: vec!["true".into()],
-            permissions: first_principles_agent::PermissionSet {
-                read_roots: vec![project.clone()],
-                allow_network: false,
-                allow_write: false,
-            },
-            availability: first_principles_agent::AgentAvailability::Idle,
-            current_load: 0,
-            observed_success_permille: None,
-            observed_runs: 0,
-            cost_micros: None,
-            max_risk: RiskLevel::Low,
-        };
-        let profiles = serde_json::to_vec_pretty(&vec![profile]).unwrap();
-        write_private_command_file(session.root(), &tui_agents_path(&session), &profiles).unwrap();
-        let fake_prefix = workspace.path().join("fake-skynet-workshop");
-        let fake_agent_run = workspace.path().join("fake-skynet-workshop-agent-run");
-        std::fs::write(
-            &fake_agent_run,
-            "#!/bin/sh\nprintf '%s\\n' '{\"schema\":\"skynet.term.agent-run/v1\",\"agent\":{\"agent_id\":\"test-worker\"},\"session_id\":\"term-test\",\"gui\":{\"started\":false},\"exec\":{\"status\":\"ok\",\"exit\":0,\"duration_ms\":1,\"artifact\":{\"path\":\"/tmp/out\",\"sha256\":\"abc\"}}}'\n",
-        )
-        .unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&fake_agent_run, std::fs::Permissions::from_mode(0o700))
-                .unwrap();
-        }
-        settings.workshop_prefix = fake_prefix.display().to_string();
-
-        assert!(handle_master_task_intake(&mut state, &mut session, &settings, "确认执行").await);
-        let mission = session.mission().unwrap();
-        let plan = mission.plan.as_ref().unwrap();
-        assert!(plan.assignment.is_some());
-        assert!(plan.master_trace_id.is_some());
-    }
-
-    struct SupervisorFixture {
-        _workspace: tempfile::TempDir,
-        session: TuiSession,
-        state: TuiState,
-        settings: TuiRunSettings,
-        store: MasterStore,
-        task_id: String,
-        workspace: PathBuf,
-        capture: PathBuf,
-    }
-
-    fn supervisor_fixture() -> SupervisorFixture {
-        supervisor_fixture_with_artifact("result.json")
-    }
-
-    fn supervisor_fixture_with_artifact(artifact_spec: &str) -> SupervisorFixture {
-        let workspace = tempfile::tempdir().unwrap();
-        let workdir = workspace.path().join("workspace");
-        std::fs::create_dir_all(&workdir).unwrap();
-        let journal_dir = workspace.path().join("journal");
-        let mut session = TuiSession::open(&journal_dir, None).unwrap();
-        session
-            .start_mission("Exercise production supervision", workdir.clone())
-            .unwrap();
-
-        let task_id = "task-1".to_string();
-        let plan = PlanProposal {
-            schema_version: first_principles_agent::MASTER_PLAN_SCHEMA_VERSION,
-            plan_id: "plan-supervision".into(),
-            goal_id: "goal-supervision".into(),
-            version: 1,
-            summary: "Supervision test plan".into(),
-            task_contract: None,
-            work_items: vec![first_principles_agent::WorkItem {
-                id: task_id.clone(),
-                title: "Produce supervised output".into(),
-                objective: "Produce a result that requires supervision".into(),
-                dependencies: Vec::new(),
-                required_capabilities: vec!["general".into()],
-                required_tools: vec!["read_file".into()],
-                permissions: first_principles_agent::PermissionSet {
-                    read_roots: vec![workdir.clone()],
-                    allow_network: false,
-                    allow_write: false,
-                },
-                acceptance_criteria: vec!["result exists".into()],
-                expected_artifacts: vec![artifact_spec.into()],
-                workspace: workdir.clone(),
-                budget: first_principles_agent::WorkBudget::default(),
-                deadline_unix_ms: None,
-                risk: RiskLevel::Low,
-                status: WorkItemStatus::Pending,
-            }],
-            max_parallel: 1,
-            approved: false,
-        };
-        plan.validate().unwrap();
-        let plan_path = session.root().join("plan.json");
-        let plan_bytes = serde_json::to_vec_pretty(&plan).unwrap();
-        std::fs::write(&plan_path, &plan_bytes).unwrap();
-        let digest = hex::encode(Sha256::digest(&plan_bytes));
-        session
-            .bind_plan(
-                plan_path,
-                plan.plan_id.clone(),
-                plan.goal_id.clone(),
-                &digest,
-            )
-            .unwrap();
-        session.approve_plan("tester", &digest, 10).unwrap();
-        let assignment = first_principles_agent::AssignmentProposal {
-            schema_version: first_principles_agent::MASTER_PLAN_SCHEMA_VERSION,
-            plan_id: plan.plan_id.clone(),
-            assignments: vec![first_principles_agent::AssignmentCandidate {
-                task_id: task_id.clone(),
-                agent_id: "test-worker".into(),
-                runtime: "mock".into(),
-                selection_reason: "test fixture".into(),
-            }],
-        };
-        session.bind_assignment(assignment).unwrap();
-
-        let fake_root = workspace.path().join("fake");
-        std::fs::create_dir_all(&fake_root).unwrap();
-        let prefix = fake_root.join("skynet-workshop");
-        let capture = workspace.path().join("workshop-capture.log");
-        let session_script = format!(
-            "#!/bin/sh\n\
-             case \"$1\" in\n\
-               write|kill) printf '%s\\n' \"$@\" >> '{}' ;;\n\
-               status) printf '%s\\n' '{{\"running\":true}}' ;;\n\
-             esac\n",
-            capture.display()
-        );
-        let script_path = PathBuf::from(format!("{}-session", prefix.display()));
-        std::fs::write(&script_path, session_script).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o700)).unwrap();
-        }
-        let events_path = PathBuf::from(format!("{}-events", prefix.display()));
-        std::fs::write(
-            &events_path,
-            "#!/bin/sh\nprintf '%s\\n' '{\"event\":\"fake-workshop-event\",\"session_id\":\"term-test\"}'\n",
-        )
-        .unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&events_path, std::fs::Permissions::from_mode(0o700)).unwrap();
-        }
-
-        let mut state = TuiState::new("deterministic/test", 6, 120);
-        state.set_host_binding(HostBinding::workshop_context(
-            "master",
-            "main-coordinator",
-            "1agent",
-            "term-supervision",
-        ));
-        let profile = AgentProfile {
-            agent_id: "test-worker".into(),
-            runtime: "mock".into(),
-            display_name: Some("Test Worker".into()),
-            capabilities: vec!["general".into()],
-            tools: vec!["read_file".into()],
-            runtime_command: vec!["true".into()],
-            permissions: first_principles_agent::PermissionSet::default(),
-            availability: first_principles_agent::AgentAvailability::Idle,
-            current_load: 0,
-            observed_success_permille: None,
-            observed_runs: 0,
-            cost_micros: None,
-            max_risk: RiskLevel::Low,
-        };
-        write_private_command_file(
-            session.root(),
-            &tui_agents_path(&session),
-            &serde_json::to_vec_pretty(&vec![profile.clone()]).unwrap(),
-        )
-        .unwrap();
-        let settings = TuiRunSettings {
-            cwd: workdir.clone(),
-            startup_roots: vec![workdir.clone()],
-            roots: vec![workdir.clone()],
-            startup_allow_network: false,
-            allow_network: false,
-            startup_allow_write: false,
-            allow_write: false,
-            config_path: None,
-            experience_scope: None,
-            max_steps: 6,
-            max_tool_calls: 8,
-            max_provider_attempts: 6,
-            master_agents: None,
-            workshop_prefix: prefix.display().to_string(),
-            timeout_seconds: 120,
-            max_context_tokens: 1_000_000,
-            auto_compact_tokens: 786_432,
-            prompt_language: PromptLanguage::Zh,
-            default_preferences: SessionPreferences {
-                max_steps: 6,
-                max_tool_calls: 8,
-                max_provider_attempts: 6,
-                max_context_tokens: 1_000_000,
-                auto_compact_tokens: 786_432,
-                timeout_seconds: 120,
-                prompt_language: PromptLanguage::Zh,
-                fast_policy: first_principles_agent::runtime::FastModePolicy::Auto,
-            },
-            mentions: Vec::new(),
-            planning_provider: Arc::new(DeterministicProvider::new()),
-            provider_sources: Vec::new(),
-            provider_timeout: Duration::from_secs(120),
-        };
-        let (trace_id, state_root, _, _) =
-            prepare_master_dispatch(&mut state, &mut session).unwrap();
-        let store = MasterStore::new(&state_root, &trace_id).unwrap();
-        std::fs::create_dir_all(store.trace_dir().join("executions")).unwrap();
-
-        let mut master = store.load().unwrap();
-        let lease = master
-            .lease_task(
-                &task_id,
-                &profile,
-                "workshop-session:test-worker".into(),
-                600_000,
-                now_unix_ms(),
-            )
-            .unwrap();
-        master = store
-            .append(
-                master,
-                MasterJournalEventKind::Leased,
-                Some(task_id.clone()),
-                "master",
-                "supervision fixture lease",
-                now_unix_ms(),
-            )
-            .unwrap();
-        master
-            .begin_starting(&task_id, lease.generation, now_unix_ms())
-            .unwrap();
-        master = store
-            .append(
-                master,
-                MasterJournalEventKind::Starting,
-                Some(task_id.clone()),
-                "master",
-                "supervision fixture start",
-                now_unix_ms(),
-            )
-            .unwrap();
-        let submitted = now_unix_ms();
-        master
-            .record_submission(
-                ExecutionSubmission {
-                    task_id: task_id.clone(),
-                    agent_id: lease.agent_id,
-                    lease_generation: lease.generation,
-                    idempotency_key: lease.idempotency_key,
-                    execution_target: ExecutionTarget {
-                        session_id: Some("term-test".into()),
-                        pane_id: None,
-                        job_id: None,
-                    },
-                    submitted_unix_ms: submitted,
-                    deadline_unix_ms: submitted.saturating_add(600_000),
-                },
-                now_unix_ms(),
-            )
-            .unwrap();
-        store
-            .append(
-                master,
-                MasterJournalEventKind::Submitted,
-                Some(task_id.clone()),
-                "test-worker",
-                "submitted to term-test",
-                now_unix_ms(),
-            )
-            .unwrap();
-
-        SupervisorFixture {
-            _workspace: workspace,
-            session,
-            state,
-            settings,
-            store,
-            task_id,
-            workspace: workdir,
-            capture,
-        }
-    }
-
-    fn block_fixture_task(fixture: &SupervisorFixture) {
-        let mut master = fixture.store.load().unwrap();
-        master
-            .record_observation(
-                &fixture.task_id,
-                ExecutionObservation::Blocked {
-                    reason: "missing operator approval".into(),
-                },
-                now_unix_ms(),
-            )
-            .unwrap();
-        fixture
-            .store
-            .append(
-                master,
-                MasterJournalEventKind::Observed,
-                Some(fixture.task_id.clone()),
-                "test-worker",
-                "blocked on operator approval",
-                now_unix_ms(),
-            )
-            .unwrap();
-    }
-
-    fn make_fixture_artifact_ready(fixture: &SupervisorFixture, contents: Option<&[u8]>) {
-        let artifact = fixture.workspace.join("result.json");
-        let digest = if let Some(contents) = contents {
-            std::fs::write(&artifact, contents).unwrap();
-            hex::encode(Sha256::digest(contents))
-        } else {
-            String::new()
-        };
-        let mut master = fixture.store.load().unwrap();
-        let task = master.tasks[&fixture.task_id].clone();
-        let lease = task.active_lease.unwrap();
-        let now = now_unix_ms();
-        master
-            .record_receipt(
-                ExecutionReceipt {
-                    task_id: fixture.task_id.clone(),
-                    agent_id: lease.agent_id,
-                    lease_generation: lease.generation,
-                    idempotency_key: lease.idempotency_key,
-                    execution_target: task.execution_target.unwrap(),
-                    status: ExecutionStatus::Completed,
-                    exit_code: Some(0),
-                    artifacts: (!digest.is_empty())
-                        .then(|| artifact.display().to_string())
-                        .into_iter()
-                        .collect(),
-                    result_digest: (!digest.is_empty()).then_some(digest),
-                    error: None,
-                    started_unix_ms: now,
-                    finished_unix_ms: now,
-                },
-                now,
-            )
-            .unwrap();
-        fixture
-            .store
-            .append(
-                master,
-                MasterJournalEventKind::ReceiptRecorded,
-                Some(fixture.task_id.clone()),
-                "test-worker",
-                "artifact ready for verification",
-                now,
-            )
-            .unwrap();
-    }
-
-    fn write_verification_input(
-        fixture: &SupervisorFixture,
-        criterion: Option<&str>,
-        verified_by: &str,
-    ) -> PathBuf {
-        let input = fixture.workspace.join("verification.json");
-        let criteria = criterion
-            .map(|criterion| {
-                vec![serde_json::json!({
-                    "criterion": criterion,
-                    "passed": true,
-                    "evidence": ["independent artifact and criterion check"]
-                })]
-            })
-            .unwrap_or_default();
-        std::fs::write(
-            &input,
-            serde_json::to_vec_pretty(&serde_json::json!({
-                "task_id": fixture.task_id,
-                "criteria_results": criteria,
-                "test_results": [],
-                "evidence": ["independent verifier inspected the delivered Artifact"],
-                "verified_by": verified_by
-            }))
-            .unwrap(),
-        )
-        .unwrap();
-        input
-    }
-
-    #[test]
-    fn master_supervision_routes_human_response_and_preserves_timeline_evidence() {
-        let mut fixture = supervisor_fixture();
-        display_master_board(&mut fixture.state, &fixture.session, "");
-        let board = fixture.state.render_screen(120, 40);
-        assert!(
-            board.contains("Board · trace=trace-plan-supervision"),
-            "{board}"
-        );
-        assert!(
-            board.contains("task-1 · Produce supervised output · Running"),
-            "{board}"
-        );
-        assert!(board.contains("lease_until="), "{board}");
-
-        let master = fixture.store.load().unwrap();
-        let generation = master.tasks[&fixture.task_id].generation;
-        std::fs::write(
-            fixture
-                .store
-                .trace_dir()
-                .join("executions")
-                .join(format!("task-1-{generation}.output")),
-            "[1A:AWAITING_INPUT] approve deployment\n",
-        )
-        .unwrap();
-        watch_tui_master(&mut fixture.state, &fixture.session, &fixture.settings);
-        let master = fixture.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&fixture.task_id].status,
-            WorkItemStatus::AwaitingInput
-        );
-
-        display_attention(&mut fixture.state, &fixture.session);
-        let attention = fixture.state.render_screen(120, 40);
-        assert!(attention.contains("Attention · trace=trace-plan-supervision"));
-        assert!(attention.contains("task-1 · AwaitingInput"), "{attention}");
-
-        respond_tui_task(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "task-1 approve deployment",
-        );
-        let master = fixture.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&fixture.task_id].status,
-            WorkItemStatus::Running
-        );
-        let capture = std::fs::read_to_string(&fixture.capture).unwrap();
-        assert!(capture.contains("write\nterm-test\n--require-idle\napprove deployment"));
-
-        std::fs::write(
-            fixture
-                .store
-                .trace_dir()
-                .join("executions")
-                .join(format!("task-1-{generation}.output")),
-            "[1A:BLOCKED] missing deployment token\n",
-        )
-        .unwrap();
-        watch_tui_master(&mut fixture.state, &fixture.session, &fixture.settings);
-        assert_eq!(
-            fixture.store.load().unwrap().tasks[&fixture.task_id].status,
-            WorkItemStatus::Blocked
-        );
-        respond_tui_task(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "task-1 token supplied by operator",
-        );
-        assert_eq!(
-            fixture.store.load().unwrap().tasks[&fixture.task_id].status,
-            WorkItemStatus::Running
-        );
-
-        display_master_timeline(&mut fixture.state, &fixture.session, &fixture.settings);
-        let timeline = fixture.state.render_screen(120, 50);
-        assert!(timeline.contains("Timeline · trace=trace-plan-supervision"));
-        assert!(timeline.contains("human response routed to task Session"));
-        assert!(timeline.contains("fake-workshop-event"));
-        assert!(timeline.contains("session=term-test"));
-    }
-
-    #[test]
-    fn master_control_pause_resume_takeover_and_cancel_are_journaled() {
-        let mut fixture = supervisor_fixture();
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "retry task-1 invalid while running",
-        );
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "replan task-1 invalid while running",
-        );
-        assert!(
-            !fixture.capture.exists(),
-            "invalid controls must not terminate a live Session"
-        );
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "pause",
-        );
-        assert!(fixture.store.load().unwrap().paused);
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "resume",
-        );
-        assert!(!fixture.store.load().unwrap().paused);
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "takeover task-1 inspect workspace",
-        );
-        assert!(fixture.store.load().unwrap().tasks[&fixture.task_id].human_takeover);
-        control_tui_master(
-            &mut fixture.state,
-            &fixture.session,
-            &fixture.settings,
-            "cancel task-1 operator stopped run",
-        );
-        let master = fixture.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&fixture.task_id].status,
-            WorkItemStatus::Cancelled
-        );
-        let events =
-            read_master_journal_events(&fixture.store.trace_dir().join("events.jsonl")).unwrap();
-        assert!(
-            events
-                .iter()
-                .any(|event| event.kind == MasterJournalEventKind::Paused)
-        );
-        assert!(
-            events
-                .iter()
-                .any(|event| event.kind == MasterJournalEventKind::Resumed)
-        );
-        assert!(
-            events
-                .iter()
-                .any(|event| event.kind == MasterJournalEventKind::TakenOver)
-        );
-        assert_eq!(
-            events.last().unwrap().kind,
-            MasterJournalEventKind::Cancelled
-        );
-        assert!(
-            first_principles_agent::audit_master_events(&events).ok,
-            "{:?}",
-            first_principles_agent::audit_master_events(&events).issues
-        );
-    }
-
-    #[test]
-    fn master_control_retry_and_replan_remain_bounded_and_explicit() {
-        let mut retry = supervisor_fixture();
-        block_fixture_task(&retry);
-        control_tui_master(
-            &mut retry.state,
-            &retry.session,
-            &retry.settings,
-            "retry task-1 transient worker failure",
-        );
-        let master = retry.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&retry.task_id].status,
-            WorkItemStatus::Retrying
-        );
-        assert_eq!(master.retry_count, 1);
-
-        let mut replan = supervisor_fixture();
-        block_fixture_task(&replan);
-        control_tui_master(
-            &mut replan.state,
-            &replan.session,
-            &replan.settings,
-            "replan task-1 objective is invalid",
-        );
-        let master = replan.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&replan.task_id].status,
-            WorkItemStatus::Replanning
-        );
-        assert_eq!(master.replan_count, 1);
-        assert_eq!(
-            master
-                .replan_scope
-                .as_ref()
-                .map(|scope| scope.source_task.as_str()),
-            Some(replan.task_id.as_str())
-        );
-    }
-
-    #[test]
-    fn master_attention_includes_artifact_ready_for_verification() {
-        let mut fixture = supervisor_fixture();
-        let mut master = fixture.store.load().unwrap();
-        let task = master.tasks[&fixture.task_id].clone();
-        let lease = task.active_lease.unwrap();
-        let now = now_unix_ms();
-        master
-            .record_receipt(
-                ExecutionReceipt {
-                    task_id: fixture.task_id.clone(),
-                    agent_id: lease.agent_id,
-                    lease_generation: lease.generation,
-                    idempotency_key: lease.idempotency_key,
-                    execution_target: task.execution_target.unwrap(),
-                    status: ExecutionStatus::Completed,
-                    exit_code: Some(0),
-                    artifacts: vec!["result.json".into()],
-                    result_digest: Some("a".repeat(64)),
-                    error: None,
-                    started_unix_ms: now,
-                    finished_unix_ms: now,
-                },
-                now,
-            )
-            .unwrap();
-        fixture
-            .store
-            .append(
-                master,
-                MasterJournalEventKind::ReceiptRecorded,
-                Some(fixture.task_id.clone()),
-                "test-worker",
-                "artifact ready for verification",
-                now,
-            )
-            .unwrap();
-
-        display_attention(&mut fixture.state, &fixture.session);
-        let attention = fixture.state.render_screen(120, 40);
-        assert!(attention.contains("task-1 · Produce supervised output · ArtifactReady"));
-    }
-
-    #[test]
-    fn master_artifacts_verify_evidence_report_and_audit_form_a_closed_loop() {
-        let mut fixture = supervisor_fixture();
-        make_fixture_artifact_ready(&fixture, Some(b"delivered result"));
-
-        display_master_artifacts(&mut fixture.state, &fixture.session, "");
-        let artifacts = fixture.state.render_screen(140, 50);
-        assert!(artifacts.contains("Artifacts · trace=trace-plan-supervision"));
-        assert!(artifacts.contains("actual=present"), "{artifacts}");
-        assert!(artifacts.contains("verdict=ok"), "{artifacts}");
-        assert!(artifacts.contains("exit=Some(0)"), "{artifacts}");
-
-        let input =
-            write_verification_input(&fixture, Some("result exists"), "independent-verifier");
-        verify_tui_task(
-            &mut fixture.state,
-            &fixture.session,
-            &format!("task-1 {}", input.display()),
-        );
-        let master = fixture.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&fixture.task_id].status,
-            WorkItemStatus::Verified
-        );
-
-        display_evidence(&mut fixture.state, &fixture.session, "master");
-        let evidence = fixture.state.render_screen(140, 60);
-        assert!(evidence.contains("Master 证据板"));
-        assert!(evidence.contains("claim [pass] result exists"));
-        assert!(evidence.contains("artifact [pass] result.json"));
-        assert!(evidence.contains("independent verifier inspected"));
-
-        display_report(&mut fixture.state, &fixture.session, "master");
-        let report = fixture.state.render_screen(140, 70);
-        assert!(report.contains("生产线报告 · trace=trace-plan-supervision"));
-        assert!(report.contains("verified: Verified"));
-        assert!(report.contains("independent-verifier"));
-
-        display_master_audit(&mut fixture.state, &fixture.session, false);
-        let audit = fixture.state.render_screen(140, 80);
-        assert!(audit.contains("Master Journal 审计 · 通过"), "{audit}");
-    }
-
-    #[test]
-    fn master_verify_rejects_false_success_missing_criteria_and_sha_drift() {
-        let mut missing_artifact = supervisor_fixture();
-        make_fixture_artifact_ready(&missing_artifact, None);
-        let input = write_verification_input(
-            &missing_artifact,
-            Some("result exists"),
-            "independent-verifier",
-        );
-        verify_tui_task(
-            &mut missing_artifact.state,
-            &missing_artifact.session,
-            &format!("task-1 {}", input.display()),
-        );
-        let master = missing_artifact.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&missing_artifact.task_id].status,
-            WorkItemStatus::Rejected
-        );
-        assert!(
-            master.tasks[&missing_artifact.task_id]
-                .last_error
-                .as_deref()
-                .is_some_and(|reason| reason.contains("artifact is missing"))
-        );
-
-        let mut missing_criterion = supervisor_fixture();
-        make_fixture_artifact_ready(&missing_criterion, Some(b"delivered result"));
-        let input = write_verification_input(&missing_criterion, None, "independent-verifier");
-        verify_tui_task(
-            &mut missing_criterion.state,
-            &missing_criterion.session,
-            &format!("task-1 {}", input.display()),
-        );
-        let master = missing_criterion.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&missing_criterion.task_id].status,
-            WorkItemStatus::Rejected
-        );
-        assert!(
-            master.tasks[&missing_criterion.task_id]
-                .last_error
-                .as_deref()
-                .is_some_and(|reason| reason.contains("exactly one result"))
-        );
-
-        let expected_digest = "b".repeat(64);
-        let mut sha_drift =
-            supervisor_fixture_with_artifact(&format!("result.json@sha256:{expected_digest}"));
-        make_fixture_artifact_ready(&sha_drift, Some(b"different bytes"));
-        let input =
-            write_verification_input(&sha_drift, Some("result exists"), "independent-verifier");
-        verify_tui_task(
-            &mut sha_drift.state,
-            &sha_drift.session,
-            &format!("task-1 {}", input.display()),
-        );
-        let master = sha_drift.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&sha_drift.task_id].status,
-            WorkItemStatus::Rejected
-        );
-        assert!(
-            master.tasks[&sha_drift.task_id]
-                .last_error
-                .as_deref()
-                .is_some_and(|reason| reason.contains("artifact SHA-256 mismatch"))
-        );
-    }
-
-    #[test]
-    fn master_verify_requires_an_independent_verifier_and_audit_detects_tampering() {
-        let mut fixture = supervisor_fixture();
-        make_fixture_artifact_ready(&fixture, Some(b"delivered result"));
-        let input = write_verification_input(&fixture, Some("result exists"), "test-worker");
-        verify_tui_task(
-            &mut fixture.state,
-            &fixture.session,
-            &format!("task-1 {}", input.display()),
-        );
-        let master = fixture.store.load().unwrap();
-        assert_eq!(
-            master.tasks[&fixture.task_id].status,
-            WorkItemStatus::ArtifactReady
-        );
-        let verification = fixture.state.render_screen(120, 50);
-        assert!(verification.contains("验收人不能与执行任务的 Agent 相同"));
-
-        let journal = fixture.store.trace_dir().join("events.jsonl");
-        let contents = std::fs::read_to_string(&journal).unwrap();
-        std::fs::write(
-            &journal,
-            contents.replace(
-                "artifact ready for verification",
-                "tampered verification evidence",
-            ),
-        )
-        .unwrap();
-        display_master_audit(&mut fixture.state, &fixture.session, false);
-        let audit = fixture.state.render_screen(140, 80);
-        assert!(audit.contains("Master Journal 审计 · 失败"));
-        assert!(audit.contains("content hash mismatch"), "{audit}");
-    }
-
     fn phase_six_settings(cwd: PathBuf) -> TuiRunSettings {
         TuiRunSettings {
             cwd: cwd.clone(),
@@ -28702,7 +26061,6 @@ mod tui_rendering_tests {
             max_tool_calls: 8,
             max_provider_attempts: 6,
             master_agents: None,
-            workshop_prefix: "skynet-workshop".into(),
             timeout_seconds: 120,
             max_context_tokens: 1_000_000,
             auto_compact_tokens: 786_432,
@@ -28767,11 +26125,6 @@ mod tui_rendering_tests {
         std::fs::write(&agents_path, serde_json::to_vec(&profiles).unwrap()).unwrap();
         let mut settings = phase_six_settings(directory.path().to_path_buf());
         settings.master_agents = Some(agents_path);
-        settings.workshop_prefix = directory
-            .path()
-            .join("missing-workshop")
-            .to_string_lossy()
-            .into_owned();
         let mut state = TuiState::new("test", settings.max_steps, settings.timeout_seconds);
         let refreshed = refresh_tui_agents(&mut state, &session, &settings).unwrap();
         assert_eq!(refreshed.len(), 70);
@@ -30203,38 +27556,7 @@ mod tui_rendering_tests {
         store.initialize(state, 5).unwrap();
         let state = store.load().unwrap();
 
-        // A stale worker whose session cannot be terminated must not be
-        // retried automatically; the lease stays for human reclaim.
-        let mut termination_blocked = state.clone();
-        termination_blocked
-            .tasks
-            .get_mut("task-1")
-            .unwrap()
-            .execution_target = Some(ExecutionTarget {
-            session_id: Some("term-missing".into()),
-            pane_id: None,
-            job_id: None,
-        });
-        let (termination_blocked, messages) = reap_expired_master_leases(
-            termination_blocked,
-            &store,
-            "/nonexistent/skynet-workshop",
-            200,
-        )
-        .unwrap();
-        assert!(termination_blocked.tasks["task-1"].active_lease.is_some());
-        assert_eq!(
-            termination_blocked.tasks["task-1"].status,
-            WorkItemStatus::Starting
-        );
-        assert!(
-            messages
-                .iter()
-                .any(|message| message.contains("termination failed"))
-        );
-
-        let (state, messages) =
-            reap_expired_master_leases(state, &store, "missing-workshop", 200).unwrap();
+        let (state, messages) = reap_expired_master_leases(state, &store, 200).unwrap();
         assert_eq!(state.tasks["task-1"].status, WorkItemStatus::Retrying);
         assert!(state.tasks["task-1"].active_lease.is_none());
         assert!(
@@ -30346,7 +27668,7 @@ mod next_action_panel_tests {
     #[test]
     fn the_next_action_panel_opens_for_a_master_with_a_default_entry() {
         let mut state = TuiState::new("mock", 6, 120);
-        state.set_host_binding(HostBinding::workshop_context(
+        state.set_host_binding(HostBinding::host_context(
             "master",
             "main-coordinator",
             "1agent",

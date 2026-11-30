@@ -1370,7 +1370,7 @@ mod tests {
         let mut session = TuiSession::open(workspace.path(), None).unwrap();
         session
             .record_event(SessionEvent::Opened {
-                host_kind: "workshop-master".into(),
+                host_kind: "master".into(),
                 agent_id: Some("main-coordinator".into()),
             })
             .unwrap();

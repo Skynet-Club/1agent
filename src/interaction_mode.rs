@@ -472,7 +472,6 @@ fn has_action_verb(lower: &str) -> bool {
 fn has_explicit_tool_use(lower: &str) -> bool {
     let named_tool = [
         "lark-cli",
-        "skynet-workshop",
         "terminal_exec",
         "read_document",
         "git ",
