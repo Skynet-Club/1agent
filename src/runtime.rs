@@ -2146,18 +2146,24 @@ impl AgentRuntime {
             }
         };
         let all_capabilities = self.tools.capabilities();
+        let available_names = all_capabilities
+            .iter()
+            .map(|capability| capability.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
         let mut granted = Vec::new();
         let mut denied = Vec::new();
-        for name in &args.tools {
+        for requested in &args.tools {
+            let name = crate::dynamic_tools::resolve_tool_alias(requested);
             if crate::dynamic_tools::is_virtual(name)
-                || tool_specs.iter().any(|spec| &spec.name == name)
+                || tool_specs.iter().any(|spec| spec.name.as_str() == name)
             {
-                granted.push(name.clone());
+                granted.push(name.to_string());
                 continue;
             }
             if masked_tools.contains(name) {
                 denied.push(ToolRequestDenial {
-                    name: name.clone(),
+                    name: name.to_string(),
                     code: "mode_tool_masked".into(),
                     message: "this run is answering a question; delivery tools are masked".into(),
                 });
@@ -2165,7 +2171,7 @@ impl AgentRuntime {
             }
             if builtin_action_tool_names().contains(name) && !selected_actions.contains(name) {
                 denied.push(ToolRequestDenial {
-                    name: name.clone(),
+                    name: name.to_string(),
                     code: "capability_not_selected".into(),
                     message: format!(
                         "action tool '{name}' is not selected by the task capability contract"
@@ -2175,41 +2181,39 @@ impl AgentRuntime {
             }
             let Some(capability) = all_capabilities
                 .iter()
-                .find(|capability| &capability.name == name)
+                .find(|capability| capability.name == name)
             else {
                 denied.push(ToolRequestDenial {
-                    name: name.clone(),
+                    name: name.to_string(),
                     code: "unknown_tool".into(),
-                    message: format!("unknown tool '{name}'"),
+                    message: format!("unknown tool '{name}'; available tools: {available_names}"),
                 });
                 continue;
             };
             if capability.requires_write && !permissions.allow_write {
                 denied.push(ToolRequestDenial {
-                    name: name.clone(),
+                    name: name.to_string(),
                     code: "write_not_allowed".into(),
                     message: "write permission is disabled".into(),
                 });
                 continue;
             }
-            if crate::dynamic_tools::NETWORK_TOOLS.contains(&name.as_str())
-                && !permissions.allow_network
-            {
+            if crate::dynamic_tools::NETWORK_TOOLS.contains(&name) && !permissions.allow_network {
                 denied.push(ToolRequestDenial {
-                    name: name.clone(),
+                    name: name.to_string(),
                     code: "network_not_allowed".into(),
                     message: "network permission is disabled; in the TUI run /permissions network on for the next run, or pass --allow-network for headless".into(),
                 });
                 continue;
             }
-            if !tool_specs.iter().any(|spec| &spec.name == name) {
+            if !tool_specs.iter().any(|spec| spec.name.as_str() == name) {
                 tool_specs.push(ToolSpec {
                     name: capability.name.clone(),
                     description: capability.description.clone(),
                     parameters: capability.parameters.clone(),
                 });
             }
-            granted.push(name.clone());
+            granted.push(name.to_string());
         }
         tool_specs.sort_by(|left, right| left.name.cmp(&right.name));
         let status = if granted.is_empty() && !denied.is_empty() {
@@ -13152,6 +13156,58 @@ mod tests {
         assert_eq!(requests.len(), 2);
         assert!(requests[0].tools.is_empty());
         assert!(!requests[1].tools.is_empty());
+    }
+
+    #[tokio::test]
+    async fn request_tools_resolves_shell_alias_to_terminal_exec() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![
+                ModelTurn::ToolCalls {
+                    calls: vec![ToolCall {
+                        id: "call-tools".into(),
+                        name: crate::dynamic_tools::REQUEST_TOOLS.into(),
+                        arguments: serde_json::json!({
+                            "tools": ["shell"],
+                            "reason": "need a shell to run lark-cli"
+                        }),
+                    }],
+                },
+                ModelTurn::Final {
+                    answer: completed_answer("ok"),
+                },
+            ],
+            requests.clone(),
+        ));
+        let runtime = scripted_runtime(workspace.path(), provider, default_registry())
+            .with_tool_query("read");
+        let mut request = TaskRequest::from_objective("查看文档", workspace.path().to_path_buf());
+        request.permissions.allow_write = true;
+        let result = runtime
+            .run(request, CancellationToken::new())
+            .await
+            .unwrap();
+
+        let requests = requests.lock().unwrap();
+        assert!(
+            requests[1]
+                .tools
+                .iter()
+                .any(|tool| tool.name == "terminal_exec"),
+            "alias should grant terminal_exec: {:?}",
+            requests[1]
+                .tools
+                .iter()
+                .map(|tool| &tool.name)
+                .collect::<Vec<_>>()
+        );
+        let events = read_events(&result.journal_path).unwrap();
+        assert!(events.iter().any(|event| matches!(
+            &event.event,
+            JournalEventKind::ToolsRequested { granted, .. }
+                if granted.iter().any(|name| name == "terminal_exec")
+        )));
     }
 
     #[tokio::test]
