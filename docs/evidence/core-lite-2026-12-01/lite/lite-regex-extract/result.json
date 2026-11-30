@@ -3,11 +3,11 @@
   "task": "regex-extract",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已用 grep 的正则从 text.txt 中提取邮箱并写入 emails.txt，每行一个，共两行：a@example.com 与 b@example.org。运行 cat emails.txt 确认输出恰好两个邮箱（wc -l 结果为 2），命令均以 exit 0 通过。无遗留阻塞。",
-  "tool_calls": 2,
+  "conclusion": "我用 `grep -oE` 的正则表达式从 text.txt 中提取了全部邮箱地址，并将结果写入 emails.txt，每行一个。运行 `cat emails.txt` 后，输出显示为 a@example.com 和 b@example.org；`wc -l` 确认共有 2 行，即两个邮箱。没有阻塞项。",
+  "tool_calls": 3,
   "model_calls": 3,
-  "time_ms": 2975,
+  "time_ms": 3651,
   "exit_code": 0,
-  "binary": "/home/skynet/.local/bin/1agent",
+  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
   "prompt": "从 text.txt 提取所有邮箱到 emails.txt，每行一个；运行 cat emails.txt 确认有两个邮箱。"
 }

@@ -1,4 +1,4 @@
-command=/home/skynet/.local/bin/1agent tui --lite --config /home/skynet/.1a/config.json --read-root /tmp/tui-lite-kpiouc53 --journal-dir /tmp/tui-lite-kpiouc53/journal
+command=/home/skynet/.local/bin/1agent tui --lite --config /home/skynet/.1a/config.json --read-root /tmp/tui-lite-5zdelpwr --journal-dir /tmp/tui-lite-5zdelpwr/journal
 contains_help=True
 contains_audit=False
 contains_tools=True

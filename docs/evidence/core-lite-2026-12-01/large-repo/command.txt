@@ -1,1 +1,1 @@
-1agent run --lite --read-only --task "找到 LITE_TOOL_NAMES 的定义和所有引用" --config /home/skynet/.1a/config.json --read-root /home/skynet/1-agent --journal-dir <tmp>/journal --max-steps 12 --max-tool-calls 30 --timeout-seconds 300 --json
+1agent run --lite --read-only --task "在 /home/skynet/1-agent 这个仓库里，找到 Lite profile 的四工具常量 LITE_TOOL_NAMES 的定义位置，以及所有引用它的文件和行号；不要修改任何文件。" --config /home/skynet/.1a/config.json --read-root /home/skynet/1-agent --journal-dir <tmp>/journal --max-steps 12 --max-tool-calls 30 --timeout-seconds 300 --json

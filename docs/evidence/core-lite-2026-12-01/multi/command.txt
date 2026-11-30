@@ -1,1 +1,1 @@
-cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "使用 spawn_agent ..." --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 10 --max-tool-calls 16 --timeout-seconds 240 --json
+cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "使用 spawn_agent 创建一个子代理：任务是把当前工作区的 child.txt 写成 child-ok，allow_write=true，workspace 用当前目录。然后你读取 child.txt 确认内容并输出 ok。只做这一件事。" --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 10 --max-tool-calls 16 --timeout-seconds 240 --json

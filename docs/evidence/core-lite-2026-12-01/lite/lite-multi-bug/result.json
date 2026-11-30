@@ -3,11 +3,11 @@
   "task": "multi-bug",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已将 a.py 的 add 从 a - b 改为 a + b，将 b.py 的 times 从 a + b 改为 a * b，并运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")'，输出 ok，退出码 0。没有遗留阻塞。",
+  "conclusion": "已修复：a.py 的 add 由减法改为加法 `a + b`，b.py 的 times 由加法改为乘法 `a * b`。运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 通过，输出 ok。无剩余阻塞。",
   "tool_calls": 3,
   "model_calls": 4,
-  "time_ms": 3679,
+  "time_ms": 4370,
   "exit_code": 0,
-  "binary": "/home/skynet/.local/bin/1agent",
+  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
   "prompt": "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。"
 }

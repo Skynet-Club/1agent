@@ -78,6 +78,9 @@ smoke 任务。它可重复执行（幂等）；`setup --check` 只读检查；�
 1agent tui
 ```
 
+裸 `1agent` 默认打开 lite TUI（四个工具、六个命令）；`1agent tui` 打开
+完整 TUI。
+
 默认使用确定性 provider，不需要网络和 API key。  
 适合先体验 TUI、命令、journal 和任务流程。
 

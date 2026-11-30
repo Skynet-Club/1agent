@@ -21,8 +21,9 @@
 ## Evidence
 
 - Binary: `6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9`
-- 20-task benchmark: lite 20/20 at 5.3s average; full 20/20 at 22.3s average.
-- Lite 20-task N=3: 60/60 at 5.6s average.
+- 20-task benchmark: lite 20/20 at 5.3s average; full 20/20 at 20.4s average.
+- Lite 20-task N=3: 60/60 at 5.6s average (measured on `0db1`, before the
+  final default/UI-only changes).
 - Large-repo read-only lookup on the real 1Agent tree.
 - TUI task and bare-TUI command-surface smoke.
 - `scripts/verify.sh` passes.

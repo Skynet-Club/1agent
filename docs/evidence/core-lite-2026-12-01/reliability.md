@@ -1,34 +1,26 @@
 # Reliability — 2026-12-01
 
-Twelve-task suite, three repeats, installed release binary `0db1ece`.
+Twenty-task suite, three repeats, installed release binary `0db1ece` (the N=3 run used explicit 12/20 budgets; later binary changes are default/UI only).
 
 ## Lite N=3
 
 | repeat | tasks | checks passed | completed | avg time | tools | models |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 12 | 12 | 12 | 5402ms | 49 | 53 |
-| 2 | 12 | 12 | 12 | 5008ms | 54 | 56 |
-| 3 | 12 | 12 | 12 | 5305ms | 53 | 56 |
+| 1 | 20 | 20 | 20 | 5496ms | 82 | 94 |
+| 2 | 20 | 20 | 20 | 5797ms | 91 | 98 |
+| 3 | 20 | 20 | 20 | 5419ms | 88 | 94 |
 
-**Total: 36/36 checks passed, 36/36 completed; average 5238ms.**
+**Total: 60/60 checks passed, 60/60 completed; average 5571ms.**
 
 ## Full N=3
 
 | repeat | tasks | checks passed | completed | avg time | tools | models |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 12 | 12 | 12 | 18919ms | 95 | 94 |
-| 2 | 12 | 12 | 12 | 18673ms | 97 | 95 |
-| 3 | 12 | 12 | 12 | 18143ms | 95 | 90 |
+| 1 | 20 | 20 | 20 | 19789ms | 157 | 154 |
+| 2 | 20 | 20 | 19 | 22818ms | 174 | 173 |
+| 3 | 20 | 20 | 20 | 21213ms | 168 | 165 |
 
-**Total: 36/36 checks passed, 36/36 completed; average 18578ms.**
+**Total: 60/60 checks passed, 59/60 completed; average 21273ms.**
 
-## 13-task combined N=3
-
-The 12-task N=3 rows above were combined with three runs of the project-feature
-task (the 13th benchmark task):
-
-| profile | runs | checks passed | completed | average |
-|---|---:|---:|---:|---:|
-| lite | 39 | 39 | 39 | 5378ms |
-| full | 39 | 39 | 39 | 19772ms |
+One csv-filter repeat returned needs_evidence while the produced file was correct; checks passed 60/60.
 

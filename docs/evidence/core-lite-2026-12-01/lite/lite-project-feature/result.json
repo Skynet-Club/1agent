@@ -3,11 +3,11 @@
   "task": "project-feature",
   "check": "pass",
   "status": "completed",
-  "conclusion": "在 shop/cart.py 中实现了 SAVE10 优惠券逻辑：总价先按 subtotal 计算，当 coupon 恰好为 SAVE10 时返回 amount * 90 / 100（即九折，避免用 0.9 浮点乘法导致的精度偏差），其他 coupon 或未传 coupon 时返回原价；tests/test_shop.py 未改动。运行 python3 -m unittest -q 已通过（2 tests OK，exit=0），另外验证了无 coupon 得 25、SAVE1",
-  "tool_calls": 4,
+  "conclusion": "在 shop/cart.py 里实现了 SAVE10 优惠券：`total()` 先按 subtotal 计算总价，当 coupon 为 “SAVE10” 时乘以 0.9（SAVE10_RATE），其他 coupon 或 None 时保持原价；tests/test_shop.py 未改动。运行 python3 -m unittest -q 通过（Ran 2 tests，OK）。无遗留阻塞。",
+  "tool_calls": 5,
   "model_calls": 5,
-  "time_ms": 7168,
+  "time_ms": 6119,
   "exit_code": 0,
-  "binary": "/home/skynet/.local/bin/1agent",
+  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
   "prompt": "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。"
 }

@@ -1,1 +1,1 @@
-cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "用 spawn_agent 开三个子代理..." --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 14 --max-tool-calls 24 --timeout-seconds 360 --json
+cd <tmp> && /home/skynet/.local/bin/1agent run --lite --multi --task "用 spawn_agent 开三个子代理：分别把当前工作区的 a.txt、b.txt、c.txt 写成 a、b、c；都 allow_write=true，workspace 用当前目录。然后读取三个文件，输出 abc。" --config /home/skynet/.1a/config.json --read-root <tmp> --journal-dir <tmp>/journal --max-steps 14 --max-tool-calls 24 --timeout-seconds 360 --json

@@ -3,11 +3,11 @@
   "task": "sort-unique",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已将 unique.py 中的 print(values) 改为 print(sorted(set(values)))，用集合去重后用 sorted 按升序输出；运行 python3 unique.py 通过，输出为 [1, 2, 3]，无遗留问题。",
-  "tool_calls": 4,
-  "model_calls": 5,
-  "time_ms": 4773,
+  "conclusion": "unique.py 现在把 print(values) 改为 print(sorted(set(values)))，用集合去重再升序排序后输出。运行 python3 unique.py 成功，输出为 [1, 2, 3]，无遗留问题。",
+  "tool_calls": 3,
+  "model_calls": 4,
+  "time_ms": 3832,
   "exit_code": 0,
-  "binary": "/home/skynet/.local/bin/1agent",
+  "binary": "/home/skynet/1-agent/target/release/first-principles-agent",
   "prompt": "修改 unique.py，输出去重并按升序排列的数字；运行 python3 unique.py 确认输出 [1, 2, 3]。"
 }

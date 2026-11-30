@@ -1,7 +1,7 @@
 # Core lite profile — 2026-12-01
 
 Status: first implementation slice. Binary under test:
-`0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a`
+`6b36c7eabc7f5d51c15cce42511215d73bcd2311c244852fe9f4f50e46cb9ca9`
 (installed release build).
 
 Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
@@ -19,9 +19,10 @@ Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
 - `scripts/benchmark-lite.sh`: creates fresh fixtures and records pass/fail,
   wall time, tool calls and model calls.
 
-The full profile keeps its existing loop and acceptance path; the new `bash`
-tool is registered there too. Lite keeps the normal loop and adds no new
-acceptance queue; it simply advertises four tools and a small prompt.
+The full profile is unchanged: `bash` is registered only in lite, so full keeps
+its existing tool set, loop and acceptance path. Lite keeps the normal loop and
+adds no new acceptance queue; it simply advertises four tools and a small
+prompt.
 
 ## Benchmark
 
@@ -35,13 +36,15 @@ checked by a shell assertion. Same model, same explicit 12-step /
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **20/20** | **20/20** | **5.3s** | 77 | 89 |
-| full (`--no-fast`) | **20/20** | **20/20** | 22.3s | 173 | 167 |
+| lite | **20/20** | **20/20** | **5.3s** | 80 | 90 |
+| full (`--no-fast`) | **20/20** | **20/20** | 20.4s | 152 | 153 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
-Lite repeated three times: **39/39 checks passed and 39/39 completed** (13 tasks
-×3), average 5.4s. Full: **39/39** at 19.8s. See `reliability.md`.
+Lite repeated three times: **60/60 checks passed and 60/60 completed** (20 tasks
+×3, measured on `0db1`), average 5.6s. Full: **60/60 checks passed and
+59/60 completed**, average 21.3s on `0db1`; one csv-filter run returned needs_evidence while the file was correct.
+See `reliability.md`.
 
 The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
 off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
@@ -65,8 +68,8 @@ commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,
-3408 and 3451, and returned completed without modifying files. It used 12 tool
-calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
+3408 and 3451, and returned completed without modifying files. It used 11 tool
+calls and 7 model calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
 allows the existing read-only command allowlist; write commands stay blocked.
 
 ## Tests

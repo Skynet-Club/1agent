@@ -1,4 +1,4 @@
-command=/home/skynet/1-agent/target/debug/first-principles-agent
+command=/home/skynet/.local/bin/1agent
 contains_help=True
 contains_six=True
 contains_audit=False

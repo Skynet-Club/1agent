@@ -3,7 +3,7 @@
     "action_receipts": [],
     "assumptions": [],
     "claims": [],
-    "conclusion": "查完了，没有修改任何文件。定义在 src/runtime.rs:75：`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`（带一条文档注释，说明 lite profile 只暴露这四个工具）。它只有三处引用，且都在同一文件、同一个函数 run_internal_inner（从 src/runtime.rs:3003 开始）里：3329 行在 `if self.lite { let names = if self.multi { LITE_MULTI_TOOL_NAMES } else { LITE_TOOL_NAMES }; ... }` 中用于对 available_capabilities 做 retain（能力白名单过滤），3408 行同样在 lite 分支里用于过滤 self.tools.specs_for(...) 得到的工具规格，3451 行再次在 lite 分支里对 tool_specs 做 retain 并排序。确认命令：`grep -rn --binary-files=without-match \"LITE_TOOL_NAMES\" src tests examples evals sdk scripts harness` 只输出以上四行（定义加三处引用），说明 tests、examples、sdk 等目录没有其它引用；仓库里除此之外仅在 docs/evidence/core-lite-2026-12-01/（out.json、journal.jsonl、command.txt、README.md:63）的历史运行记录里作为文本出现，其中 README 写的 \"three uses at lines 3326...\" 是旧行号的过期记录，非代码引用。没有阻塞项，因是只读排查未运行构建。",
+    "conclusion": "只读排查完成，未改动任何文件。`LITE_TOOL_NAMES` 定义在 src/runtime.rs:75（`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`，紧跟在 LITE_MULTI_TOOL_NAMES 之前的注释说明它是 lite profile 唯一对外暴露的工具集合）；Rust 源码中的引用全部在同一文件：src/runtime.rs:3329（lite 分支按非 multi 情况保留可用 capability 白名单）、src/runtime.rs:3408（lite 模式下过滤 tools.poll specs_for 返回的工具规格）、src/runtime.rs:3451（lite 模式下保留并排序 tool_specs）。其他命中只出现在 docs/evidence/core-lite-2026-12-01/ 的历史证据文件（README.md:69、HANDOFF.md:27、command.txt:1、large-repo/out.json:6 以及 journal.jsonl 中记录本次查询的日志行），属于对既有运行结果的记录而非代码引用；构建产物 target/dist 与 node_modules 等目录已排除。验证命令 `grep -rn \"LITE_TOOL_NAMES\" src tests evals harness sdk scripts examples fixtures` 通过并仅返回上述四处（75、3329、3408、3451）。无阻塞项。",
     "conflicts": [],
     "constraints": [],
     "evidence": [],
@@ -12,7 +12,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/lite-large-final.NJhKoW/journal/05ef6c5b-ea4c-4bc2-818c-50c43f92b59a.jsonl",
-  "run_id": "05ef6c5b-ea4c-4bc2-818c-50c43f92b59a",
+  "journal_path": "/tmp/large-repo-6b36.vHnStE/journal/e28a9185-5e67-4c0f-a8e3-8915a9e9c689.jsonl",
+  "run_id": "e28a9185-5e67-4c0f-a8e3-8915a9e9c689",
   "stop_reason": "completed"
 }

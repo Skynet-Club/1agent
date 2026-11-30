@@ -3,10 +3,10 @@
   "task": "fix-import",
   "check": "pass",
   "status": "completed",
-  "conclusion": "已在 `/tmp/core-bench-final2-full/runs/full-fix-import/main.py` 顶部补上 `import math`，其余代码未改；随后运行 `python3 main.py` 输出 `3.0`、退出码 0，验收 gate 判定 `accepted`。  - **改动**：只新增一行 `import math`（外加一个空行保持可读），文件从 20 字节变为 33 字节，SHA-256 从 `d5fecf9d…ac68` 变为 `4",
+  "conclusion": "main.py 顶部已加 import math，python3 main.py 输出 3.0、退出码 0；验收门返回 accepted（digest 60087284535c6c86f4409770fe1f861a57a64fd8a9930822ee29ba05c06b0d66）。",
   "tool_calls": 7,
-  "model_calls": 9,
-  "time_ms": 26011,
+  "model_calls": 7,
+  "time_ms": 12223,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "修复 main.py 缺少的导入，运行 python3 main.py 确认输出 3.0。"

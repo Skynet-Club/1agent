@@ -2,17 +2,81 @@
   "answer": {
     "action_receipts": [],
     "assumptions": [],
-    "claims": [],
-    "conclusion": "三个子代理（allow_write=true，workspace=/tmp/multi3.RcaWrf）各自写好了 a.txt、b.txt、c.txt，内容是单字节 a、b、c；我先用 spawn_agent 并行派发（第一次因 allowed_tools 里含 \"bash\" 被运行时判为未知工具而失败，换成 read_file/write_file/edit_file 后成功），随后读取三文件并用 `cat a.txt b.txt c.txt` 校验，输出 abc，无遗留问题。",
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "a.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 a.txt 已在本轮读取（sha256 87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7）"
+      },
+      {
+        "id": "delivery-c2",
+        "scope": null,
+        "sources": [
+          "b.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 b.txt 已在本轮读取（sha256 0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f）"
+      },
+      {
+        "id": "delivery-c3",
+        "scope": null,
+        "sources": [
+          "c.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 c.txt 已在本轮读取（sha256 a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478）"
+      }
+    ],
+    "conclusion": "三个子代理已在当前目录 (/tmp/multi3-6b36.N16f80) 下并行跑完，都带 allow_write=true 并以该目录为 workspace：子代理1 写入 a.txt、子代理2 写入 b.txt、子代理3 写入 c.txt，各自读回校验一致；需说明的是首次尝试把 bash 列入 allowed_tools 时被拒（子运行环境只认 read_file/write_file），改成这两个工具后重跑成功。随后我用 read_file 读回三个文件（内容分别为 a、b、c，各 2 字节），并用 bash 校验 `cat a.txt b.txt c.txt | tr -d '\\n'` 等于 abc，命令 exit 0 输出 abc，所以结果是 abc，无遗留阻塞。",
     "conflicts": [],
     "constraints": [],
-    "evidence": [],
-    "flip_conditions": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "a.txt",
+        "statement": "read_file recorded sha256 87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+      },
+      {
+        "claim_ids": [
+          "delivery-c2"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "b.txt",
+        "statement": "read_file recorded sha256 0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f"
+      },
+      {
+        "claim_ids": [
+          "delivery-c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "c.txt",
+        "statement": "read_file recorded sha256 a3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
     "schema_version": 2,
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/multi3.RcaWrf/journal/80a6dc7c-773f-4d79-9fb6-96a8e0a0b656.jsonl",
-  "run_id": "80a6dc7c-773f-4d79-9fb6-96a8e0a0b656",
+  "journal_path": "/tmp/multi3-6b36.N16f80/journal/42fda5a5-6103-48fc-8199-dccf0dfc8f70.jsonl",
+  "run_id": "42fda5a5-6103-48fc-8199-dccf0dfc8f70",
   "stop_reason": "completed"
 }

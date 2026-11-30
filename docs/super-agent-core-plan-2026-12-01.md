@@ -7,8 +7,8 @@ Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 846-token
 prompt+schema, six TUI commands; bare `1agent` opens lite, lite default budget
 24/40); `bash` tool added; lite resume flag added;
 `--multi` adds only `spawn_agent` (one-, two- and three-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 20-task benchmark on the installed release: lite 20/20 completed at
-5.3s average (13-task N=3: 39/39), full 20/20 completed at 22.3s average
-(13-task N=3: 39/39). `scripts/verify.sh` passes.
+5.3s average (20-task N=3: 60/60), full 20/20 completed at 20.4s average
+(20-task N=3 on 0db1: 60/60 checks, 59/60 completed). `scripts/verify.sh` passes.
 Evidence: `docs/evidence/core-lite-2026-12-01/`.
 
 One sentence: **给个目标，拿走结果。**
