@@ -38,6 +38,8 @@ created fresh, run once, and checked by a shell assertion. Same model, same
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
+Lite repeated three times: **36/36 checks passed and 36/36 completed**, average
+5.7s; see `reliability.md`.
 
 The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
 off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
