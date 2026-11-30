@@ -1,0 +1,1 @@
+把 config.json 格式化为 2 空格缩进并按 key 排序；运行 python3 -c 'import json; print(json.load(open(config.json))[b])' 确认输出 2。

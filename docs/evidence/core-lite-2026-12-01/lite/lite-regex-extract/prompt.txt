@@ -1,0 +1,1 @@
+从 text.txt 提取所有邮箱到 emails.txt，每行一个；运行 cat emails.txt 确认有两个邮箱。

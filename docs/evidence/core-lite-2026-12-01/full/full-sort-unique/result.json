@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "sort-unique",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "unique.py 的 print 行改为 print(sorted(set(values)))，set 去重、sorted 升序；实测 python3 unique.py 输出 [1, 2, 3]（退出码 0），验收回执 decision=accepted。",
+  "tool_calls": 8,
+  "model_calls": 9,
+  "time_ms": 22330,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "修改 unique.py，输出去重并按升序排列的数字；运行 python3 unique.py 确认输出 [1, 2, 3]。"
+}

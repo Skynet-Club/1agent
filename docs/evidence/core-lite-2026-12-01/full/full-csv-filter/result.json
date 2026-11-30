@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "csv-filter",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "passed.csv 已写入并通过验证：表头 name,score 加上 alice,80 和 carol,60 两行，不含 bob；`python3 -c 'print(open(\"passed.csv\").read())'` 的输出含 alice 与 carol、不含 bob，score>=60 全部成立，sha256 9fb0f29c…ced4c1，验收回执 38931aee…81039d 判定 accepted。",
+  "tool_calls": 9,
+  "model_calls": 10,
+  "time_ms": 27803,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "把 data.csv 中 score>=60 的行写到 passed.csv（保留表头）；运行 python3 -c 'print(open(passed.csv).read())' 确认有 alice 和 carol、没有 bob。"
+}

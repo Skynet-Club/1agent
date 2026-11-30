@@ -25,17 +25,18 @@ acceptance queue; it simply advertises four tools and a small prompt.
 
 ## Benchmark
 
-Fifteen synthetic tasks: bugfix, feature, refactor, test repair, multi-file
+Twenty synthetic tasks: bugfix, feature, refactor, test repair, multi-file
 config, prototype, JSON sum, missing import, shell script, two-file repair, a
-multi-file unittest suite repair, a Rust cargo test repair, a multi-file
-project feature, a multi-module task app and a multi-module inventory app.
-Each task is created fresh, run once, and checked by a shell assertion. Same
-model, same 12-step / 20-tool-call / 300s budget.
+multi-file unittest suite repair, a Rust cargo test repair, multi-file project
+features, task/inventory apps, JSON formatting, CSV filtering, regex extraction,
+README sections and sort/unique. Each task is created fresh, run once, and
+checked by a shell assertion. Same model, same 12-step / 20-tool-call / 300s
+budget.
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **15/15** | **15/15** | **5.6s** | 59 | 69 |
-| full (`--no-fast`) | **15/15** | **15/15** | 22.5s | 135 | 126 |
+| lite | **20/20** | **20/20** | **5.3s** | 77 | 89 |
+| full (`--no-fast`) | **20/20** | **20/20** | 22.3s | 173 | 167 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
@@ -87,8 +88,8 @@ claims check. Read-only bash rules are summarized in `security.md`.
 
 ## Limits
 
-- Fifteen tasks, not the planned 20; they are deterministic fixtures, not a
-  long-horizon benchmark.
+- Twenty tasks, but they are deterministic fixtures, not a long-horizon
+  benchmark. The real 1Agent-repo lookup and fanout runs are separate.
 - Pi, OpenCode and Claude Code baselines were not run: Pi with automatic
   approvals was blocked by the local permission policy, and the other agents
   need their own provider/session setup. This is recorded as blocked, not

@@ -11,7 +11,7 @@ BIN="${ONEAGENT_BIN:-$ROOT/target/debug/first-principles-agent}"
 CONFIG="${ONEAGENT_CONFIG:-$HOME/.1a/config.json}"
 OUT="${1:-/tmp/core-bench-$(date +%Y%m%d-%H%M%S)}"
 AGENTS="${AGENTS:-lite full}"
-TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature task-app inventory-app}"
+TASKS="${TASKS:-bugfix feature refactor test-repair multi-file prototype json-sum fix-import shell-script multi-bug suite-repair cargo-repair project-feature task-app inventory-app json-format csv-filter regex-extract readme-sections sort-unique}"
 WORK="$OUT/runs"
 mkdir -p "$WORK"
 
@@ -41,6 +41,11 @@ prompt_for() {
     project-feature) echo "运行 python3 -m unittest -q；实现 SAVE10 优惠券：有 SAVE10 时总价打九折，其他 coupon 原价；不要修改 tests/test_shop.py。" ;;
     task-app) echo "运行 python3 -m unittest -q；修复 complete 并实现 archive，让测试全部通过；不要修改 tests/test_todo.py。" ;;
     inventory-app) echo "运行 python3 -m unittest -q；修复 inventory 的库存、边界和报表问题，让全部测试通过；不要修改 tests/test_inventory.py。" ;;
+    json-format) echo "把 config.json 格式化为 2 空格缩进并按 key 排序；运行 python3 -c 'import json; print(json.load(open("config.json"))["b"])' 确认输出 2。" ;;
+    csv-filter) echo "把 data.csv 中 score>=60 的行写到 passed.csv（保留表头）；运行 python3 -c 'print(open("passed.csv").read())' 确认有 alice 和 carol、没有 bob。" ;;
+    regex-extract) echo "从 text.txt 提取所有邮箱到 emails.txt，每行一个；运行 cat emails.txt 确认有两个邮箱。" ;;
+    readme-sections) echo "新建 README.md，包含一级标题、## Install 和 ## Usage 三个部分；运行 grep -E '^#|^##' README.md 确认。" ;;
+    sort-unique) echo "修改 unique.py，输出去重并按升序排列的数字；运行 python3 unique.py 确认输出 [1, 2, 3]。" ;;
     *) return 1 ;;
   esac
 }
@@ -124,6 +129,33 @@ EOF
       cat > "$dir/b.py" <<'EOF'
 def times(a, b):
     return a + b
+EOF
+      ;;
+    json-format)
+      cat > "$dir/config.json" <<'EOF'
+{"b": 2, "a": 1}
+EOF
+      ;;
+    csv-filter)
+      cat > "$dir/data.csv" <<'EOF'
+name,score
+alice,80
+bob,40
+carol,60
+EOF
+      ;;
+    regex-extract)
+      cat > "$dir/text.txt" <<'EOF'
+contact a@example.com and b@example.org for details
+EOF
+      ;;
+    readme-sections)
+      : > "$dir/.keep"
+      ;;
+    sort-unique)
+      cat > "$dir/unique.py" <<'EOF'
+values = [3, 1, 2, 3, 2, 1]
+print(values)
 EOF
       ;;
     inventory-app)
@@ -411,6 +443,21 @@ check_task() {
       ;;
     inventory-app)
       (cd "$dir" && cmp -s tests/test_inventory.py tests/test_inventory.py.orig && python3 -m unittest -q)
+      ;;
+    json-format)
+      (cd "$dir" && python3 -c 'import json; assert json.load(open("config.json")) == {"a": 1, "b": 2}' && grep -q '  "a"' config.json)
+      ;;
+    csv-filter)
+      (cd "$dir" && tr -d '\r' < passed.csv | grep -qx 'name,score' && tr -d '\r' < passed.csv | grep -qx 'alice,80' && tr -d '\r' < passed.csv | grep -qx 'carol,60' && ! tr -d '\r' < passed.csv | grep -q '^bob,')
+      ;;
+    regex-extract)
+      (cd "$dir" && grep -qx 'a@example.com' emails.txt && grep -qx 'b@example.org' emails.txt && [ "$(wc -l < emails.txt)" -eq 2 ])
+      ;;
+    readme-sections)
+      (cd "$dir" && grep -qx '# .*' README.md && grep -qx '## Install' README.md && grep -qx '## Usage' README.md)
+      ;;
+    sort-unique)
+      (cd "$dir" && python3 unique.py | grep -qxF '[1, 2, 3]')
       ;;
     *) return 1 ;;
   esac

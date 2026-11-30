@@ -15,3 +15,8 @@
 | lite | project-feature | pass | completed | 4 | 5 | 7168 |
 | lite | task-app | pass | completed | 3 | 4 | 5193 |
 | lite | inventory-app | pass | completed | 4 | 4 | 6860 |
+| lite | json-format | pass | completed | 5 | 4 | 6102 |
+| lite | readme-sections | pass | completed | 4 | 4 | 4809 |
+| lite | regex-extract | pass | completed | 2 | 3 | 2975 |
+| lite | sort-unique | pass | completed | 4 | 5 | 4773 |
+| lite | csv-filter | pass | completed | 3 | 4 | 4887 |

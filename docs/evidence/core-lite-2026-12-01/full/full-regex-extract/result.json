@@ -1,0 +1,13 @@
+{
+  "agent": "full",
+  "task": "regex-extract",
+  "check": "pass",
+  "status": "completed",
+  "conclusion": "emails.txt 已生成，cat 输出两个邮箱 a@example.com 与 b@example.org，每行一个，验收通过（decision: accepted，contract_digest 53b7205e…374）。",
+  "tool_calls": 6,
+  "model_calls": 6,
+  "time_ms": 15038,
+  "exit_code": 0,
+  "binary": "/home/skynet/.local/bin/1agent",
+  "prompt": "从 text.txt 提取所有邮箱到 emails.txt，每行一个；运行 cat emails.txt 确认有两个邮箱。"
+}

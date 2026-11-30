@@ -1,0 +1,1 @@
+把 data.csv 中 score>=60 的行写到 passed.csv（保留表头）；运行 python3 -c 'print(open(passed.csv).read())' 确认有 alice 和 carol、没有 bob。
