@@ -69,7 +69,13 @@ Every change follows this order; no stage may be skipped:
   no longer gets the two-call answer cap.
 - Fixed 2026-11-30: `request_tools` resolves common aliases (`shell`,
   `run_command`, `bash`) and unknown-tool errors list registered names.
-- `lark-cli`/Feishu auth preflight is not yet a first-class step.
+- Fixed 2026-11-30: `read_source` is registered; Lark/Feishu URLs go through
+  `lark-cli docs +fetch`. `fetch_url` and `browser_read` list same-host detail
+  links with anchor text when a page is only navigation.
+- Feishu auth preflight is not yet a first-class step; the model must inspect
+  `lark-cli auth status` itself.
+- The model does not reliably follow navigation-shell detail links. A manual
+  cross-check can remain conditional even when the link list is present.
 - `terminal_exec` is native and non-interactive; interactive PTY write/output is
   not implemented yet. It does not require Skynet Workshop.
 - Multi-agent `master` execution still goes through `master_workshop`, which
