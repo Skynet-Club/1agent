@@ -48,6 +48,10 @@ Multi smoke: `1agent run --lite --multi` called `spawn_agent`, the child wrote
 Parent tools: `bash` → `spawn_agent` → `read_file`. Evidence is under
 `multi/` (parent and child journals).
 
+Fanout smoke: two `spawn_agent` calls wrote `a.txt` and `b.txt`; the parent read
+both and printed `ab`. Parent tools: `bash` → `spawn_agent` → `spawn_agent` →
+`read_file` → `read_file` → `bash`. Evidence: `multi-fanout/`.
+
 TUI smoke: `1agent tui --lite` answered `/help` with exactly six commands
 (`/help`, `/status`, `/clear`, `/quit`, `/model`, `/tools`) and the drawer did
 not contain `/audit`. Transcript: `tui/transcript.txt`.
@@ -82,8 +86,9 @@ claims check.
   approvals was blocked by the local permission policy, and the other agents
   need their own provider/session setup. This is recorded as blocked, not
   passed.
-- `--multi` has one real smoke run (one child); no larger fan-out benchmark yet.
-  No long-task resume run in this slice.
+- `--multi` has one-child and two-child smoke runs; no larger fan-out benchmark
+  yet. No live interrupted-run resume in this slice; the checkpoint resume is
+  covered by a deterministic test.
 - The installed release binary is the measured artifact; debug runs are not
   used for the table.
 
