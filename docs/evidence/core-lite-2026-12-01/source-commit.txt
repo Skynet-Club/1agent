@@ -1,5 +1,5 @@
 binary_sha256=0db1ece047da620651d072140c9e8c83639eaf4bb27433e3e09a066c457a257a
 release_source_commit=7fe1f91
-evidence_commit=7fe1f91
+evidence_commit=de7f688
 note=7fe1f91 is the release-code commit for binary 0db1ece. Later docs/evidence
 commits do not change the binary; rebuild and re-record the hash if they do.

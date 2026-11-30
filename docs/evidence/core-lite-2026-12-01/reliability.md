@@ -1,21 +1,24 @@
-# Lite reliability — 2026-12-01
+# Reliability — 2026-12-01
 
-Command: `ONEAGENT_BIN=/home/skynet/.local/bin/1agent AGENTS=lite ./scripts/benchmark-lite.sh /tmp/core-bench-lite-n3-<i>` for i=1..3.
+Twelve-task suite, three repeats, installed release binary `0db1ece`.
+
+## Lite N=3
 
 | repeat | tasks | checks passed | completed | avg time | tools | models |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 12 | 12 | 12 | 5792ms | 56 | 59 |
-| 2 | 12 | 12 | 12 | 5660ms | 57 | 58 |
-| 3 | 12 | 12 | 12 | 5590ms | 52 | 56 |
+| 1 | 12 | 12 | 12 | 5402ms | 49 | 53 |
+| 2 | 12 | 12 | 12 | 5008ms | 54 | 56 |
+| 3 | 12 | 12 | 12 | 5305ms | 53 | 56 |
 
-**Total: 36/36 checks passed, 36/36 completed; average 5680ms.**
+**Total: 36/36 checks passed, 36/36 completed; average 5238ms.**
 
 ## Full N=3
 
 | repeat | tasks | checks passed | completed | avg time | tools | models |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 12 | 12 | 12 | 17912ms | 67 | 80 |
-| 2 | 12 | 12 | 12 | 18653ms | 67 | 82 |
-| 3 | 12 | 12 | 12 | 18562ms | 74 | 85 |
+| 1 | 12 | 12 | 12 | 18919ms | 95 | 94 |
+| 2 | 12 | 12 | 12 | 18673ms | 97 | 95 |
+| 3 | 12 | 12 | 12 | 18143ms | 95 | 90 |
 
-**Total: 36/36 checks passed, 36/36 completed; average 18376ms.**
+**Total: 36/36 checks passed, 36/36 completed; average 18578ms.**
+

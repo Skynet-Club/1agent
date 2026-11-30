@@ -39,8 +39,8 @@ assertion. Same model, same 12-step / 20-tool-call / 300s budget.
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
 Lite repeated three times: **36/36 checks passed and 36/36 completed**, average
-5.7s. Full repeated three times: **36/36 checks passed and 36/36 completed**,
-average 18.4s. See `reliability.md`.
+5.2s. Full repeated three times: **36/36 checks passed and 36/36 completed**,
+average 18.6s. See `reliability.md`.
 
 The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
 off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
