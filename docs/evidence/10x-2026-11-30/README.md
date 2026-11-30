@@ -26,7 +26,7 @@ Work started 2026-11-29 23:20 CST on branch `10x/super-agent`.
   8/8, claims check).
 - Distribution: `1.1-dev` and checkpoint tags were pushed to GitHub through the
   Git Data API; remote commit `48752111`, remote tree matched the local tree.
-- Installed release binary: `ccc9dcf1bbe3a9e07be668a6d8099f3612edd7ba0cf222fefd85bf1cae04768f`.
+- Installed release binary: `21626ea851650b155a8ac46055cb0548598062288b6521c7065dd09c7adfad62`.
 
 ## Exact-task self-test
 
@@ -36,6 +36,31 @@ fixture (no login, no Workshop). Result: `interaction=act`,
 the fixture document and names four missing sections. The public WeCom page is a
 JS shell, so the answer correctly marks manual comparison as unverified.
 Artifacts: `e2e-lark2/run.json`, `e2e-lark2/journals/`.
+
+## Real-task self-test
+
+The same prompt was then run against the real `lark-cli` (v1.0.98, bot
+identity) and the real Feishu document.
+
+Accepted run (`e2e-real4`, final binary `21626ea8...`):
+
+- `profile=standard`, `interaction=act`.
+- `read_source` read the Feishu document through `lark-cli docs +fetch`:
+  12 chapters, revision 23, with the document comments.
+- The answer is `conditional` and gives a concrete P0/P1/P2 review of the real
+  document. Its one flip condition is the platform limits (monthly group
+  sends, customer-group size, live-code groups, daily adds) that could not be
+  checked against the WeCom manual.
+- The WeCom manual landing page is a JavaScript shell. `fetch_url` now returns
+  its same-host detail links with anchor text; the model did not reliably
+  follow them, so the manual remains unverified in this run.
+
+QA rejection: an intermediate run (`e2e-real5`) returned `completed` but
+described WeCom manual columns that were not present in the tool output. The
+claim was unsupported and the run was rejected. The system-prompt line added
+for that run was reverted because it did not change behavior and exceeded the
+prompt budget. The real-task journals contain the private document body and
+are intentionally not committed.
 
 ## Flagship live run
 

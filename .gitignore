@@ -11,3 +11,5 @@ __pycache__/
 *.pyc
 
 /.1a/
+# Real-task journals contain the private source document; keep them local.
+docs/evidence/10x-2026-11-30/e2e-real*/

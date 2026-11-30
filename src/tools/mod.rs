@@ -1328,6 +1328,7 @@ pub fn default_registry() -> ToolRegistry {
     registry.register(Arc::new(MemoryWhyTool::from_env()));
     registry.register(Arc::new(PdfReadTool::from_env()));
     registry.register(Arc::new(ReadDocumentTool::from_env()));
+    registry.register(Arc::new(ReadSourceTool::from_env()));
     registry.register(Arc::new(SkillSearchTool::from_env()));
     registry.register(Arc::new(SearchFilesTool));
     registry.register(Arc::new(FetchUrlTool));

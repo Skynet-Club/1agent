@@ -38,6 +38,7 @@ fn tools_command_uses_runtime_registry_and_redacts_paths() {
         "acceptance_gate",
         "read_pdf",
         "read_document",
+        "read_source",
         "skill_search",
         "search_files",
         "fetch_url",

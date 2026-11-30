@@ -269,6 +269,103 @@ fn strip_block(html: &str, tag: &str) -> String {
     output
 }
 
+const MAX_PAGE_LINKS: usize = 12;
+const SHORT_PAGE_CHARS: usize = 800;
+
+pub(crate) struct PageLink {
+    pub text: String,
+    pub url: String,
+}
+
+fn href_of(tag: &str) -> Option<&str> {
+    for quote in ['"', '\''] {
+        let needle = format!("href={quote}");
+        if let Some(start) = tag.find(&needle) {
+            let rest = &tag[start + needle.len()..];
+            return rest.find(quote).map(|end| rest[..end].trim());
+        }
+    }
+    None
+}
+
+/// Same-host links with their anchor text, for a page whose readable text is
+/// too short to be useful (typically a JavaScript shell).
+pub(crate) fn same_host_links(html: &str, base: &Url) -> Vec<PageLink> {
+    let lower = html.to_ascii_lowercase();
+    let mut links = Vec::new();
+    let mut cursor = 0;
+    while links.len() < MAX_PAGE_LINKS {
+        let Some(relative_start) = lower[cursor..].find("<a") else {
+            break;
+        };
+        let start = cursor + relative_start;
+        let Some(relative_end) = html[start..].find('>') else {
+            break;
+        };
+        let tag_end = start + relative_end + 1;
+        let tag = &html[start..tag_end];
+        let Some(close_relative) = lower[tag_end..].find("</a>") else {
+            cursor = tag_end;
+            continue;
+        };
+        let close = tag_end + close_relative;
+        cursor = close + "</a>".len();
+        let Some(raw) = href_of(tag) else {
+            continue;
+        };
+        if raw.is_empty() || raw.starts_with('#') {
+            continue;
+        }
+        let Ok(mut url) = base.join(raw) else {
+            continue;
+        };
+        if !matches!(url.scheme(), "http" | "https") || url.host_str() != base.host_str() {
+            continue;
+        }
+        url.set_fragment(None);
+        let url = url.to_string();
+        if links.iter().any(|link: &PageLink| link.url == url) {
+            continue;
+        }
+        let text = bounded(
+            &html_to_text(&html[tag_end..close])
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" "),
+            80,
+        )
+        .0;
+        links.push(PageLink { text, url });
+    }
+    links
+}
+
+pub(crate) fn link_inventory(html: &str, base: &Url, text_chars: usize) -> String {
+    if text_chars >= SHORT_PAGE_CHARS {
+        return String::new();
+    }
+    let links = same_host_links(html, base);
+    if links.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from(
+        "NOTE: this page's readable text is only navigation. Follow a relevant same-host link below before declaring the page unreadable:\n",
+    );
+    for link in links {
+        let label = if link.text.is_empty() {
+            &link.url
+        } else {
+            &link.text
+        };
+        out.push_str("- ");
+        out.push_str(label);
+        out.push_str(": ");
+        out.push_str(&link.url);
+        out.push('\n');
+    }
+    out
+}
+
 pub(crate) fn html_to_text(html: &str) -> String {
     let mut text = strip_block(html, "script");
     text = strip_block(&text, "style");
@@ -431,7 +528,11 @@ impl AgentTool for FetchUrlTool {
         } else {
             body_text.to_string()
         };
-        let (text, text_truncated) = bounded(&extracted, max_chars);
+        let (mut text, text_truncated) = bounded(&extracted, max_chars);
+        if is_html {
+            let inventory = link_inventory(&body_text, &page.final_url, text.chars().count());
+            text = format!("{inventory}{text}");
+        }
         let mut metadata = std::collections::BTreeMap::new();
         metadata.insert("final_url".into(), page.final_url.to_string());
         metadata.insert("status".into(), page.status.as_u16().to_string());
@@ -477,6 +578,17 @@ fn xml_value(block: &str, tag: &str) -> Option<String> {
     let start = block.find(&open)? + open.len();
     let end = block[start..].find(&close)? + start;
     Some(html_to_text(&block[start..end]).trim().to_string())
+}
+
+fn search_language(query: &str) -> &'static str {
+    if query
+        .chars()
+        .any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c))
+    {
+        "zh-Hans"
+    } else {
+        "en"
+    }
 }
 
 fn parse_bing_rss(xml: &str) -> Vec<SearchResult> {
@@ -590,7 +702,7 @@ impl AgentTool for WebSearchTool {
         url.query_pairs_mut()
             .append_pair("q", query)
             .append_pair("format", "rss")
-            .append_pair("setlang", "en");
+            .append_pair("setlang", search_language(query));
         let page = fetch_public(url).await?;
         if !is_text_content_type(&page.content_type) {
             return Err(ToolError::Failed(format!(
@@ -662,6 +774,37 @@ mod tests {
         assert!(validate_url(&Url::parse("https://example.com/a").unwrap()).is_ok());
         assert!(validate_url(&Url::parse("http://example.com/a").unwrap()).is_err());
         assert!(validate_url(&Url::parse("https://user:pass@example.com/a").unwrap()).is_err());
+    }
+
+    #[test]
+    fn search_language_follows_query_script() {
+        assert_eq!(search_language("企业微信 客户群"), "zh-Hans");
+        assert_eq!(search_language("WeCom customer group"), "en");
+    }
+
+    #[test]
+    fn short_pages_expose_same_host_links() {
+        let base = Url::parse("https://open.work.weixin.qq.com/wwopen/helpguide/index").unwrap();
+        let html = r##"<a href="detail?t=contact">通讯录</a>
+            <a href="https://evil.example/x">x</a>
+            <a href="#top">top</a>
+            <a href='detail?t=contact'>dup</a>"##;
+        let links = same_host_links(html, &base);
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].text, "通讯录");
+        assert_eq!(
+            links[0].url,
+            "https://open.work.weixin.qq.com/wwopen/helpguide/detail?t=contact"
+        );
+        let inventory = link_inventory(html, &base, 10);
+        assert!(inventory.starts_with("NOTE:"));
+        assert!(
+            inventory.contains(
+                "通讯录: https://open.work.weixin.qq.com/wwopen/helpguide/detail?t=contact"
+            )
+        );
+        assert!(!inventory.contains("evil.example"));
+        assert!(link_inventory(html, &base, SHORT_PAGE_CHARS).is_empty());
     }
 
     #[test]
