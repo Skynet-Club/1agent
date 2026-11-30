@@ -1656,6 +1656,21 @@ mod tests {
             .await
             .unwrap();
         assert!(outcome.content.contains("read-only-ok"));
+        for command in [
+            "date +%s",
+            "file .",
+            "find . -maxdepth 1 -print",
+            "head -c 1 /dev/null",
+        ] {
+            BashTool
+                .execute(
+                    json!({"command": command}),
+                    &permissions,
+                    &CancellationToken::new(),
+                )
+                .await
+                .unwrap_or_else(|error| panic!("{command} should be allowed: {error}"));
+        }
     }
 
     #[tokio::test]
