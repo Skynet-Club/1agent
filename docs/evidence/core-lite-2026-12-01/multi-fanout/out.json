@@ -22,7 +22,7 @@
         "text": "输入来源 b.txt 已在本轮读取（sha256 3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d）"
       }
     ],
-    "conclusion": "ab\n\n我用 spawn_agent 并行开了两个子代理（都设 allow_write=true，workspace 为当前目录 /tmp/acmultifan2.OMseD2）：第一个写入 a.txt 内容 a，第二个写入 b.txt 内容 b，两者都返回 completed 且自带 cat 校验；随后我用 read_file 读取两个文件，分别取到 1 字节的 a 和 b，拼接结果为 ab。验证命令为 read_file 读取 a.txt 和 b.txt（a.txt sha256 ca978112…，b.txt sha256 3e23e816…），无遗留阻塞。",
+    "conclusion": "已用 spawn_agent 并行启动两个子代理：allow_write 均为 true，workspace 均为当前目录 /tmp/e8multi2.WUpMRF。子代理分别写入 a.txt（内容 a）和 b.txt（内容 b），两者均报告 completed；随后我读取两文件确认各为 1 字节、无换行，并用 bash 校验 `printf '%s%s' \"$(cat a.txt)\" \"$(cat b.txt)\"` 输出 ab（exit 0）。无剩余阻塞。",
     "conflicts": [],
     "constraints": [],
     "evidence": [
@@ -58,7 +58,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/acmultifan2.OMseD2/journal/f92c0347-4c07-4f02-9f1e-4facae8853c6.jsonl",
-  "run_id": "f92c0347-4c07-4f02-9f1e-4facae8853c6",
+  "journal_path": "/tmp/e8multi2.WUpMRF/journal/9ae6273d-82b7-4e43-8c8b-9e971fc53029.jsonl",
+  "run_id": "9ae6273d-82b7-4e43-8c8b-9e971fc53029",
   "stop_reason": "completed"
 }

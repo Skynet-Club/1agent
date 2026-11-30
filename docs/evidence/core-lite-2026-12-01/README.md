@@ -1,7 +1,7 @@
 # Core lite profile — 2026-12-01
 
 Status: first implementation slice. Binary under test:
-`acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44`
+`461e85d32d0bab5886d5a46b2400d248c1b4655fd462d156609bcd68d80639c7`
 (installed release build).
 
 Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
@@ -12,8 +12,8 @@ Model: `deepseek-flash` through the local `~/.1a/config.json` provider.
 - Lite default tools: `read_file`, `write_file`, `edit_file`, `bash`.
 - New `bash` tool: one call creates the shell context, runs `sh -c`, returns
   bounded stdout/stderr and the exit code, and enforces write permission.
-- Lite system prompt: 249 tokens (estimated with the project estimator).
-- Lite tool schema: 597 tokens. Total fixed prompt + schema: **846 tokens**.
+- Lite system prompt: 292 tokens (estimated with the project estimator).
+- Lite tool schema: 520 tokens. Total fixed prompt + schema: **812 tokens**.
 - Lite TUI command surface: `/help`, `/status`, `/clear`, `/quit`, `/model`,
   `/tools` (6 commands).
 - `scripts/benchmark-lite.sh`: creates fresh fixtures and records pass/fail,
@@ -36,8 +36,8 @@ checked by a shell assertion. Same model, same explicit 12-step /
 
 | Profile | Checks passed | Completed status | Avg time | Tool calls | Model calls |
 |---|---:|---:|---:|---:|---:|
-| lite | **20/20** | **20/20** | **5.2s** | 90 | 94 |
-| full (`--no-fast`) | **20/20** | 19/20 | 21.1s | 159 | 165 |
+| lite | **20/20** | **20/20** | **5.6s** | 108 | 104 |
+| full (`--no-fast`) | **20/20** | **20/20** | 21.7s | 169 | 170 |
 
 Per-task results are in `lite/summary.md` and `full/summary.md`; the raw
 records and prompts are under `lite/*/result.json` and `full/*/result.json`.
@@ -47,8 +47,8 @@ Lite repeated three times: **60/60 checks passed and 60/60 completed** (20 tasks
 needs_evidence while the file was correct. The N=3 run predates the final
 child-profile and default changes; see `reliability.md`.
 
-The lite bugfix run used `read_file` → `bash` → `edit_file` → `bash`, fixed the
-off-by-one, ran `rustc`, and returned `ok`. The journal records the lite profile
+The lite bugfix run read `counter.rs`, changed one line, ran `rustc`, and
+returned `ok`. The journal records the lite profile
 and the four advertised tools.
 
 Multi smoke: `1agent run --lite --multi` called `spawn_agent`, the child wrote
@@ -71,8 +71,10 @@ commands. Transcripts: `tui/transcript.txt`, `tui/task-transcript.txt` and
 
 Large-repo smoke: `1agent run --lite --read-only` searched the real 1Agent tree,
 found `LITE_TOOL_NAMES` at `src/runtime.rs:75` and its three uses at lines 3329,
-3408 and 3451, and returned completed without modifying files. It used 15 tool
-calls and 10 model calls (mostly `rg` through `bash`). Evidence: `large-repo/`. Read-only `bash`
+3408 and 3451, and returned completed without modifying files. It used 10 tool
+calls and 8 model calls (mostly `rg` through `bash`). Three commands were
+correctly denied in read-only mode and the agent recovered without a retry
+loop. Evidence: `large-repo/`. Read-only `bash`
 allows the existing read-only command allowlist; write commands stay blocked.
 
 ## Tests

@@ -3,10 +3,10 @@
   "task": "multi-bug",
   "check": "pass",
   "status": "completed",
-  "conclusion": "两处都已修好，验收命令实际跑过并输出 ok、退出码 0；验收回执 accepted，contract digest 36e81ef6da498ae9805a28a7be23c80080cc1abd10ccc583d47fb6b96e777a05，evidence digest af3b95e3e5fe0c6b368ec07c135d29f44c0ad282ceafdc2948609130e74f293c。  a.py 把 `return a - b` 改成 `return a",
+  "conclusion": "a.py 的 add 改成 a + b，b.py 的 times 改成 a * b，指定校验命令输出 ok 且退出码 0；验收回执 decision=accepted（contract_digest 777b92e0…，evidence_digest fd030387…）。",
   "tool_calls": 7,
-  "model_calls": 8,
-  "time_ms": 27863,
+  "model_calls": 7,
+  "time_ms": 19189,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "修复 a.py 的 add 和 b.py 的 times，运行 python3 -c 'from a import add; from b import times; assert add(2,3)==5 and times(2,3)==6; print(\"ok\")' 确认。"

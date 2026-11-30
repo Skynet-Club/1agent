@@ -6,8 +6,8 @@
 - Bare `1agent` now opens the lite TUI; explicit `1agent tui` keeps the full
   surface.
 - Lite advertises four tools: `read_file`, `write_file`, `edit_file`, `bash`.
-- Lite prompt is 249 tokens; tool schema is 597 tokens; total fixed surface is
-  846 tokens.
+- Lite prompt is 292 tokens; tool schema is 520 tokens; total fixed surface is
+  812 tokens.
 - Lite CLI default budget is 24 steps and 40 tool calls; the full default stays
   6/8.
 - `bash` runs one `sh -c` command and returns bounded stdout/stderr plus the
@@ -22,9 +22,8 @@
 
 ## Evidence
 
-- Binary: `acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44`
-- 20-task benchmark: lite 20/20 at 5.2s average; full 20/20 checks at 21.1s
-  average (19/20 completed).
+- Binary: `461e85d32d0bab5886d5a46b2400d248c1b4655fd462d156609bcd68d80639c7`
+- 20-task benchmark: lite 20/20 at 5.6s average; full 20/20 at 21.7s average.
 - Lite 20-task N=3: 60/60 at 5.6s average (measured on `0db1`, before the
   final child-profile, allowlist-order and default/UI changes).
 - Large-repo read-only lookup on the real 1Agent tree.

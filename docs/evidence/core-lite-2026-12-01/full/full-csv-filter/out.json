@@ -1,141 +1,141 @@
 {
   "answer": {
     "action_receipts": [
-      "write_file /tmp/core-bench-ac-full/runs/full-csv-filter/passed.csv (29 bytes, sha256 9fb0f29c82874bea52b771a422aabeeea2f68344cb2c4b4cde5bb00aafced4c1)",
-      "terminal_exec python3 -c 'print(open(\"passed.csv\").read())' exit 0 in term-native-b8ba0ffa3d2d494e8c0b56d188fad1cb",
-      "acceptance_gate full-csv-filter decision=accepted"
+      "write_file /tmp/core-bench-e8-full/runs/full-csv-filter/passed.csv -> sha256 9fb0f29c82874bea52b771a422aabeeea2f68344cb2c4b4cde5bb00aafced4c1, 29 bytes",
+      "terminal_create term-native-bca902686fad46baacef79c6c0c292fe (cwd /tmp/core-bench-e8-full/runs/full-csv-filter)",
+      "terminal_exec python3 -c 'print(open(\"passed.csv\").read())' + csv.DictReader 校验 -> exit 0",
+      "acceptance_gate task_id=full-csv-filter -> decision=accepted, contract_digest 06c535f4c3aac9d0fd0fd4988c197243f425bea098707a52d58909595c5b55fa"
     ],
     "assumptions": [
       {
-        "description": "score>=60 按数值比较，且 60 本身算通过，所以 carol 保留。",
+        "description": "score>=60 按字面包含 60，carol 属于通过。",
+        "impact": "medium",
+        "verification_method": "若业务口径是严格大于 60，删掉 carol 行重跑读回即可"
+      },
+      {
+        "description": "输出只保留原表头 name,score，不需要额外列或注释。",
         "impact": "low",
-        "verification_method": "已由 data.csv 与 passed.csv 内容直接对照确认"
+        "verification_method": "对照任务原文与 data.csv 表头"
       }
     ],
     "claims": [
       {
         "id": "c1",
-        "scope": "读取时的 36 字节文件内容，sha256 fb274512…0edbb",
+        "scope": "本次读取时的文件内容，36 字节",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-csv-filter/data.csv"
+          "/tmp/core-bench-e8-full/runs/full-csv-filter/data.csv"
         ],
         "status": "verified",
-        "text": "data.csv 只有三行数据：alice 80、bob 40、carol 60，表头是 name,score。"
+        "text": "源文件 data.csv 只有三行数据：alice 80、bob 40、carol 60，表头为 name,score。"
       },
       {
         "id": "c2",
-        "scope": "write_file 回执与 verify_artifact 报告一致",
+        "scope": "写入回执 sha256 9fb0f29c82874bea52b771a422aabeeea2f68344cb2c4b4cde5bb00aafced4c1",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-csv-filter/passed.csv"
+          "/tmp/core-bench-e8-full/runs/full-csv-filter/passed.csv"
         ],
         "status": "verified",
-        "text": "passed.csv 已写入 29 字节，内容为 name,score / alice,80 / carol,60，sha256 9fb0f29c…ed4c1。"
+        "text": "passed.csv 内容为表头加 alice,80 与 carol,60 两行，共 29 字节。"
       },
       {
         "id": "c3",
-        "scope": "在 cwd /tmp/core-bench-ac-full/runs/full-csv-filter 下的一次执行",
+        "scope": "命令 exit 0 的 stdout",
         "sources": [
-          "term-native-b8ba0ffa3d2d494e8c0b56d188fad1cb"
+          "terminal_exec:term-native-bca902686fad46baacef79c6c0c292fe"
         ],
         "status": "verified",
-        "text": "运行指定 python3 命令输出包含 alice 与 carol，未出现 bob，退出码 0。"
+        "text": "按任务指定的 python3 -c 'print(open(passed.csv).read())' 读回，输出与该文件内容逐行一致，含 alice 和 carol、不含 bob。"
       },
       {
         "id": "c4",
-        "scope": "两次 verify_artifact 调用的 checks 字段",
+        "scope": "同一次命令的独立解析输出",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-csv-filter/passed.csv"
+          "terminal_exec:term-native-bca902686fad46baacef79c6c0c292fe"
         ],
         "status": "verified",
-        "text": "verify_artifact 的类型检查报 media_type mismatch（判为 application/octet-stream 而非 text/csv），因此该工具单独返回未通过。"
+        "text": "用 csv.DictReader 重新解析，得到的记录只有 {'name': 'alice', 'score': '80'} 与 {'name': 'carol', 'score': '60'}。"
       },
       {
         "id": "c5",
-        "scope": "task_id full-csv-filter，created_ms 1796069842590",
+        "scope": "本次运行的验收回执",
         "sources": [
-          "acceptance_gate:full-csv-filter"
+          "acceptance_gate:06c535f4c3aac9d0fd0fd4988c197243f425bea098707a52d58909595c5b55fa"
         ],
         "status": "verified",
-        "text": "验收门给出 accepted，公共与隐藏判据全部通过。"
-      }
-    ],
-    "conclusion": "passed.csv 已生成并验证：内容为表头加 alice,80 和 carol,60 两行，bob 未出现，验收结果为 accepted（contract_digest 8fb7db73…2236，evidence_digest 2e3057e9…228e）；score 恰好等于 60 的 carol 按 >= 规则保留。唯一的瑕疵是文件类型嗅探把 CSV 报成 application/octet-stream，字节内容和哈希已由 python 读取与写入回执核对一致，不影响结果。",
-    "conflicts": [
+        "text": "验收契约（4 项公开标准 + 2 项隐藏标准）返回 accepted，无失败项。"
+      },
       {
-        "claim_ids": [
-          "c2",
-          "c4"
+        "id": "c6",
+        "scope": "任务原文写的是 >=，按字面理解；若业务口径为 > 则结论不同",
+        "sources": [
+          "/tmp/core-bench-e8-full/runs/full-csv-filter/data.csv"
         ],
-        "id": "k1",
-        "resolution": "内容与哈希逐字节一致，类型不匹配是嗅探标签问题而非文件损坏；验收门据此判为通过。",
-        "resolution_claim_ids": [
-          "c5"
-        ],
-        "resolution_sources": [
-          "acceptance_gate:full-csv-filter"
-        ],
-        "status": "resolved"
+        "status": "assumed",
+        "text": "score>=60 的含义包含等于 60，所以 carol 保留。"
       }
     ],
+    "conclusion": "passed.csv 已写成并读回验证：表头 name,score 保留，剩 alice,80 与 carol,60，bob 已剔除；边界值 60 计入（score>=60）。验收 gate 返回 accepted（contract_digest 06c535f4c3aac9d0fd0fd4988c197243f425bea098707a52d58909595c5b55fa），文件 sha256 9fb0f29c82874bea52b771a422aabeeea2f68344cb2c4b4cde5bb00aafced4c1。如果实际规则是严格大于 60，carol 需删除，结果会变成只有 alice。",
+    "conflicts": [],
     "constraints": [
-      "只保留 data.csv 中 score>=60 的行，并保留表头行。",
-      "必须用指定命令 python3 -c 'print(open(passed.csv).read())' 确认结果。",
-      "读写只能发生在 /tmp/core-bench-ac-full/runs/full-csv-filter 内。"
+      "必须保留表头行。",
+      "必须通过 python3 -c 'print(open(passed.csv).read())' 读回作为确认证据。",
+      "不得编造未运行的结果。"
     ],
     "evidence": [
       {
         "claim_ids": [
-          "c1"
+          "c1",
+          "c6"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-csv-filter/data.csv",
-        "statement": "原始文件 36 字节，内容 name,score / alice,80 / bob,40 / carol,60。"
+        "source": "/tmp/core-bench-e8-full/runs/full-csv-filter/data.csv",
+        "statement": "读取源 CSV：name,score / alice,80 / bob,40 / carol,60，36 字节。"
       },
       {
         "claim_ids": [
-          "c2",
+          "c2"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-e8-full/runs/full-csv-filter/passed.csv",
+        "statement": "写入回执显示新增 3 行、29 字节，sha256 9fb0f29c82874bea52b771a422aabeeea2f68344cb2c4b4cde5bb00aafced4c1。"
+      },
+      {
+        "claim_ids": [
+          "c3",
           "c4"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-csv-filter/passed.csv",
-        "statement": "写入回执与核验报告给出相同 sha256 9fb0f29c…ed4c1、29 字节，diff 为表头加 alice、carol 两行。"
-      },
-      {
-        "claim_ids": [
-          "c3"
-        ],
-        "expires_unix_ms": null,
-        "observed_unix_ms": null,
-        "source": "term-native-b8ba0ffa3d2d494e8c0b56d188fad1cb",
-        "statement": "python3 -c 'print(open(\"passed.csv\").read())' 返回 name,score / alice,80 / carol,60，exit 0。"
+        "source": "terminal_exec:term-native-bca902686fad46baacef79c6c0c292fe",
+        "statement": "命令输出 name,score / alice,80 / carol,60，随后 DictReader 打印 alice 与 carol 两条记录，exit 0。"
       },
       {
         "claim_ids": [
           "c5"
         ],
         "expires_unix_ms": null,
-        "observed_unix_ms": 1796069842590,
-        "source": "acceptance_gate:full-csv-filter",
-        "statement": "decision=accepted，contract_digest 8fb7db739a6f5e8fe0a9c3075adad79b47645f819e29118f24ef0dd6212ae236，report.outcome=verified。"
+        "observed_unix_ms": null,
+        "source": "acceptance_gate:06c535f4c3aac9d0fd0fd4988c197243f425bea098707a52d58909595c5b55fa",
+        "statement": "decision=accepted，public_passed=true，hidden_passed=true，failures 为空。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "data.csv 里出现新的 score>=60 行，或阈值规则改为严格大于 60",
+        "if_observed": "规则确认为 score>60（严格大于）",
         "target_ids": [
-          "c2",
-          "c1"
+          "c6",
+          "c2"
         ],
-        "then": "c2 的输出内容失效，需要重新生成 passed.csv"
+        "then": "claim c6 被推翻，carol,60 需从 passed.csv 删除，仅剩 alice,80。"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
       "action": "high",
-      "ambiguity": "none",
+      "ambiguity": "low",
       "budget": "low",
       "freshness": "none",
       "locality": "high",
@@ -143,15 +143,15 @@
     },
     "unknowns": [
       {
-        "description": "本机嗅探器为何把纯文本 CSV 识别为 application/octet-stream。",
+        "description": "业务是否把 60 分算作通过（>= 与 > 的差别）。",
         "id": "u1",
-        "impact": "low",
-        "reduction_method": "查看系统 file 命令或 /etc/mime.types 的 CSV 映射",
-        "why_it_matters": "只影响工具的类型标签，不影响文件字节与下游读取。"
+        "impact": "medium",
+        "reduction_method": "确认规则口径，必要时改为 >60 并重跑。",
+        "why_it_matters": "决定 carol 是否留在 passed.csv。"
       }
     ]
   },
-  "journal_path": "/tmp/core-bench-ac-full/runs/full-csv-filter/journal/e80310c0-f2ae-4239-b7d5-5ea88322f97d.jsonl",
-  "run_id": "e80310c0-f2ae-4239-b7d5-5ea88322f97d",
+  "journal_path": "/tmp/core-bench-e8-full/runs/full-csv-filter/journal/9812d761-96dc-464f-93a9-4cca28e77409.jsonl",
+  "run_id": "9812d761-96dc-464f-93a9-4cca28e77409",
   "stop_reason": "completed"
 }

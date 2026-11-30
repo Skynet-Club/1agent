@@ -3,10 +3,10 @@
   "task": "inventory-app",
   "check": "pass",
   "status": "completed",
-  "conclusion": "修好了库存、边界和报表三处逻辑，`python3 -m unittest -q` 5 个测试全部通过（exit 0），`tests/test_inventory.py` 保持原样未改。",
-  "tool_calls": 8,
+  "conclusion": "5 个测试全部通过（Ran 5 tests ... OK，exit 0），tests/test_inventory.py 未改动（SHA-256 仍为 c88aa3b3…）。修了四处，全在 inventory/ 下：**库存方向反了**——restock 原来写的是 -=，改成 +=；**超卖不报错**——sell 在 qty > item.qty 时先抛 ValueError 再扣减，所以失败后库存保持原值，未知 id 仍走 KeyError；**边界漏判**——low_s",
+  "tool_calls": 11,
   "model_calls": 8,
-  "time_ms": 23230,
+  "time_ms": 22448,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "运行 python3 -m unittest -q；修复 inventory 的库存、边界和报表问题，让全部测试通过；不要修改 tests/test_inventory.py。"

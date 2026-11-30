@@ -2,17 +2,45 @@
   "answer": {
     "action_receipts": [],
     "assumptions": [],
-    "claims": [],
-    "conclusion": "我用 spawn_agent（allow_write=true，workspace=/tmp/acmulti1.9wjZAC）派出的子代理已在当前工作区创建 child.txt，内容为 child-ok；父进程随后运行 cat child.txt 校验并输出 MATCH，退出码为 0。任务完成，没有阻塞。",
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "child.txt"
+        ],
+        "status": "verified",
+        "text": "输入来源 child.txt 已在本轮读取（sha256 6fe0f1d9ba2244afee3f585b20d0881c11501080b4ed36a0cad7833242177ae4）"
+      }
+    ],
+    "conclusion": "ok\n\n子代理已在工作区 /tmp/e8multi1.G4xPd4 生成 child.txt（内容为单行 child-ok，9 字节），我用 read_file 读取确认内容即为 child-ok，无其他改动，也没有遗留阻塞问题。",
     "conflicts": [],
     "constraints": [],
-    "evidence": [],
-    "flip_conditions": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "child.txt",
+        "statement": "read_file recorded sha256 6fe0f1d9ba2244afee3f585b20d0881c11501080b4ed36a0cad7833242177ae4"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
     "schema_version": 2,
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/acmulti1.9wjZAC/journal/73fe5827-720d-4b24-8f82-8894e0e70999.jsonl",
-  "run_id": "73fe5827-720d-4b24-8f82-8894e0e70999",
+  "journal_path": "/tmp/e8multi1.G4xPd4/journal/04b13046-f19a-4bdf-acc0-88cc18a2b7d2.jsonl",
+  "run_id": "04b13046-f19a-4bdf-acc0-88cc18a2b7d2",
   "stop_reason": "completed"
 }

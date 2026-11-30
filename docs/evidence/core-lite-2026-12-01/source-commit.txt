@@ -1,4 +1,4 @@
-binary_sha256=acdbc0fad30cbadc6bf9a5c5022ef4e432b4a63f5ebdb7fe35431abf313b2a44
-release_source_commit=ea0b369
-evidence_commit=e48c7ee
-note=Final binary includes the child lite/multi profile propagation and the lite bash allowlist-order fix. Rebuild and re-record the hash if source changes.
+binary_sha256=461e85d32d0bab5886d5a46b2400d248c1b4655fd462d156609bcd68d80639c7
+release_source_commit=2d764d5
+evidence_commit=pending
+note=Final binary includes child lite/multi profile propagation, lite bash allowlist order, read-only command hardening and lite command guidance. Rebuild and re-record the hash if source changes.

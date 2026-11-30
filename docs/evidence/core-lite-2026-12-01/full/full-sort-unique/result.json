@@ -3,10 +3,10 @@
   "task": "sort-unique",
   "check": "pass",
   "status": "completed",
-  "conclusion": "将 unique.py 中的 print(values) 改为 print(sorted(set(values)))，运行 python3 unique.py 实际输出 [1, 2, 3]（exit 0），验收回执 decision=accepted（contract_digest 83add328…7b370，文件 SHA-256 7e848845…67526）。set 负责去重，sorted 返回升序列表，因此输出保留方括号格式；原始数据行 values = [3, 1,",
-  "tool_calls": 6,
+  "conclusion": "unique.py 已改为 `print(sorted(set(values)))`，`python3 unique.py` 实际输出 `[1, 2, 3]`（exit 0），去重与升序由代码自身完成而非硬编码。",
+  "tool_calls": 7,
   "model_calls": 7,
-  "time_ms": 14818,
+  "time_ms": 12534,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "修改 unique.py，输出去重并按升序排列的数字；运行 python3 unique.py 确认输出 [1, 2, 3]。"

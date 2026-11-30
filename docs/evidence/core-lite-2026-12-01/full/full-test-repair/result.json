@@ -3,10 +3,10 @@
   "task": "test-repair",
   "check": "pass",
   "status": "completed",
-  "conclusion": "calc.py 的 mul 原本写成 a + b，已改为 a * b；用户给定的命令实际运行输出 ok、退出码 0，验收回执 decision=accepted（digest fbeb0406…）。",
-  "tool_calls": 6,
+  "conclusion": "已把 calc.py 的 mul 从 a + b 改成 a * b，指定命令跑通：退出码 0，输出 ok。验收门判定 accepted（contract_digest 3695d556…6997df3）。唯一残留风险是这条断言只覆盖 mul(2,3)，边界和字符串乘法等情形未测。",
+  "tool_calls": 7,
   "model_calls": 8,
-  "time_ms": 20256,
+  "time_ms": 15201,
   "exit_code": 0,
   "binary": "/home/skynet/.local/bin/1agent",
   "prompt": "calc.py 的 mul 实现错了，修复它，运行 python3 -c 'from calc import mul; assert mul(2, 3) == 6; print(\"ok\")' 确认通过。"

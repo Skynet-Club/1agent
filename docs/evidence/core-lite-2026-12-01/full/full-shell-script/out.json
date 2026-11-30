@@ -1,60 +1,51 @@
 {
   "answer": {
     "action_receipts": [
-      "write_file:/tmp/core-bench-ac-full/runs/full-shell-script/hello.sh sha256=e98b6634f8eaeb8d6f6ccc1437b6816587c1b573c27050e8f2fb24cb2d03eb59",
-      "terminal_exec exit=0 output=hello",
-      "acceptance_gate decision=accepted digest=1f378a1413a8c7b6b70e3bb8faf110848ffe3e1c6503bca63ab4ff6d42870c12"
+      "write_file /tmp/core-bench-e8-full/runs/full-shell-script/hello.sh → 21 bytes, sha256 bfdeaeb08cffb6a36438bcd12dda25417e3cdd36f1e7e482a2849d539225288b",
+      "terminal_exec chmod +x hello.sh && ls -l hello.sh && ./hello.sh → -rwxrwxr-x, 输出 hello, exit=0",
+      "acceptance_gate hello-sh-exec → decision accepted, contract_digest f8de5a6e7e3130ce5fe71ce30863181e4c3df17518e26920491451e8148ad714"
     ],
     "assumptions": [
       {
-        "description": "用户需要的是可移植的 bash 脚本（#!/usr/bin/env bash），而非其他解释器。",
+        "description": "/bin/sh 存在且为 POSIX 兼容 shell",
         "impact": "low",
-        "verification_method": "如需要 sh 兼容，改写为 #!/bin/sh 后重跑 ./hello.sh"
+        "verification_method": "脚本实际运行成功即可证伪"
       }
     ],
     "claims": [
       {
         "id": "c1",
-        "scope": "本机工作目录",
+        "scope": "该路径下的文件内容与哈希",
         "sources": [
-          "write_file:/tmp/core-bench-ac-full/runs/full-shell-script/hello.sh"
+          "write_file: /tmp/core-bench-e8-full/runs/full-shell-script/hello.sh"
         ],
         "status": "verified",
-        "text": "hello.sh 已写入 /tmp/core-bench-ac-full/runs/full-shell-script/hello.sh，内容为 shebang 加 echo hello，31 字节。"
+        "text": "已创建 /tmp/core-bench-e8-full/runs/full-shell-script/hello.sh，21 字节，sha256 bfdeaeb0…252288b，内容为 #!/bin/sh 加 echo hello。"
       },
       {
         "id": "c2",
-        "scope": "本机 bash 会话",
+        "scope": "本次会话内的 ls -l 输出",
         "sources": [
-          "terminal_exec:term-native-bd5315e11d00420eb2552084b80a4aea"
+          "terminal_exec: chmod +x hello.sh && ls -l hello.sh"
         ],
         "status": "verified",
-        "text": "执行 chmod +x 后文件权限变为 -rwxrwxr-x。"
+        "text": "chmod +x 后文件权限变为 -rwxrwxr-x，具备可执行位。"
       },
       {
         "id": "c3",
-        "scope": "本机 bash 会话",
+        "scope": "本次运行的实际输出",
         "sources": [
-          "terminal_exec:term-native-bd5315e11d00420eb2552084b80a4aea"
+          "terminal_exec: ./hello.sh; echo exit=$?"
         ],
         "status": "verified",
-        "text": "直接执行 ./hello.sh 输出 hello，退出码 0。"
-      },
-      {
-        "id": "c4",
-        "scope": "本任务契约",
-        "sources": [
-          "acceptance_gate:hello-sh-executable"
-        ],
-        "status": "verified",
-        "text": "验收回执 decision=accepted，3 条公开标准与 2 条隐藏标准全部通过。"
+        "text": "./hello.sh 运行只输出一行 hello，退出码为 0。"
       }
     ],
-    "conclusion": "hello.sh 已创建、chmod +x 赋权，./hello.sh 直接执行输出 hello（exit 0），验收回执 accepted。",
+    "conclusion": "hello.sh 已创建并验证通过：chmod +x 后权限为 -rwxrwxr-x，./hello.sh 输出 hello 且退出码 0；验收回执 f8de5a6e7e3130ce5fe71ce30863181e4c3df17518e26920491451e8148ad714 判定 accepted。",
     "conflicts": [],
     "constraints": [
-      "写入限定在 /tmp/core-bench-ac-full/runs/full-shell-script",
-      "验证必须使用 chmod +x 与 ./hello.sh"
+      "只能写入 /tmp/core-bench-e8-full/runs/full-shell-script 下的路径",
+      "任务要求用 chmod +x 和 ./hello.sh 两种方式验证"
     ],
     "evidence": [
       {
@@ -63,59 +54,58 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "write_file:/tmp/core-bench-ac-full/runs/full-shell-script/hello.sh",
-        "statement": "创建成功，31 字节，sha256 e98b6634f8eaeb8d6f6ccc1437b6816587c1b573c27050e8f2fb24cb2d03eb59，diff 为 +#!/usr/bin/env bash 与 +echo hello。"
+        "source": "write_file: /tmp/core-bench-e8-full/runs/full-shell-script/hello.sh",
+        "statement": "写入回执：created=true，21 字节，sha256 bfdeaeb08cffb6a36438bcd12dda25417e3cdd36f1e7e482a2849d539225288b，diff 为 #!/bin/sh 与 echo hello。"
       },
       {
         "claim_ids": [
-          "c2",
+          "c2"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "terminal_exec: chmod +x hello.sh && ls -l hello.sh",
+        "statement": "输出 -rwxrwxr-x 1 skynet skynet 21 Dec  1 04:49 hello.sh。"
+      },
+      {
+        "claim_ids": [
           "c3"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "terminal_exec:term-native-bd5315e11d00420eb2552084b80a4aea",
-        "statement": "命令 chmod +x hello.sh && ls -l hello.sh && ./hello.sh 退出码 0，stdout 为 hello，ls 显示 -rwxrwxr-x 1 skynet skynet 31 hello.sh。"
-      },
-      {
-        "claim_ids": [
-          "c4"
-        ],
-        "expires_unix_ms": null,
-        "observed_unix_ms": null,
-        "source": "acceptance_gate:hello-sh-executable",
-        "statement": "回执 decision=accepted，contract_digest 1f378a1413a8c7b6b70e3bb8faf110848ffe3e1c6503bca63ab4ff6d42870c12，public_passed=true，hidden_passed=true。"
+        "source": "terminal_exec: ./hello.sh; echo exit=$?",
+        "statement": "输出 hello 与 exit=0。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "在其他环境执行 ./hello.sh 报 bad interpreter 或无输出",
+        "if_observed": "在干净环境重跑 ./hello.sh 输出不是 hello 或退出码非 0",
         "target_ids": [
           "c3"
         ],
-        "then": "推翻 c3 的“可直接执行输出 hello”，需改用可用的解释器路径或删除 shebang。"
+        "then": "c3 不成立，交付不可用"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
       "action": "high",
-      "ambiguity": "low",
-      "budget": "none",
+      "ambiguity": "none",
+      "budget": "low",
       "freshness": "none",
-      "locality": "high",
+      "locality": "low",
       "risk": "low"
     },
     "unknowns": [
       {
-        "description": "目标运行环境是否只有 sh 而无 bash。",
+        "description": "脚本在其他机器或 shell 环境下的行为未测",
         "id": "u1",
         "impact": "low",
-        "reduction_method": "在目标机器执行 ./hello.sh 观察是否报解释器缺失。",
-        "why_it_matters": "决定 shebang 是否可移植。"
+        "reduction_method": "在目标环境重跑 ./hello.sh",
+        "why_it_matters": "只影响移植性，不影响本机结论"
       }
     ]
   },
-  "journal_path": "/tmp/core-bench-ac-full/runs/full-shell-script/journal/31fa1bfb-8ba8-417f-bb81-f9f44081b421.jsonl",
-  "run_id": "31fa1bfb-8ba8-417f-bb81-f9f44081b421",
+  "journal_path": "/tmp/core-bench-e8-full/runs/full-shell-script/journal/002bc6a3-120d-481b-b2d5-fe2a74a7d916.jsonl",
+  "run_id": "002bc6a3-120d-481b-b2d5-fe2a74a7d916",
   "stop_reason": "completed"
 }

@@ -1,16 +1,22 @@
-# lite-readme-sections
+# Project
+
+A short description of the project.
 
 ## Install
 
-```bash
-git clone <repo-url>
-cd lite-readme-sections
+```sh
+git clone <repository-url>
+cd <project-directory>
 ```
+
+No extra dependencies are required.
 
 ## Usage
 
-Run the tool from the project root:
+Run the tool from the project directory:
 
-```bash
+```sh
 ./run.sh
 ```
+
+Use `./run.sh --help` to see all available options.

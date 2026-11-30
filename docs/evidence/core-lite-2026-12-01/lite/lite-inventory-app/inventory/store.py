@@ -12,6 +12,8 @@ class Store:
         return item
 
     def restock(self, item_id, qty):
+        if qty < 0:
+            raise ValueError("qty must be non-negative")
         for item in self.items:
             if item.id == item_id:
                 item.qty += qty
@@ -19,11 +21,11 @@ class Store:
         raise KeyError(item_id)
 
     def sell(self, item_id, qty):
+        if qty < 0:
+            raise ValueError("qty must be non-negative")
         for item in self.items:
             if item.id == item_id:
-                if qty < 0:
-                    raise ValueError("qty must be non-negative")
-                if qty > item.qty:
+                if item.qty < qty:
                     raise ValueError("insufficient stock")
                 item.qty -= qty
                 return item

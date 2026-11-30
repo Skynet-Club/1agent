@@ -1,80 +1,98 @@
 {
   "answer": {
     "action_receipts": [
-      "edit_file /tmp/core-bench-ac-full/runs/full-feature/mathx.py：-pass → +return a + b，sha256 60a654ef...b3ddd → ba1a531f...bc772",
-      "terminal_exec term-native-c697263284194a3fb65152284ec051b2：python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")' → ok, exit 0",
-      "acceptance_gate mathx-add-implementation：decision=accepted，contract_digest 0f5ad25df74ee8f60c03219d4e336a88b14929bc57566964d8f542b43af3dfae"
+      "edit_file /tmp/core-bench-e8-full/runs/full-feature/mathx.py: sha256 60a654ef…→ba1a531f…, bytes 24→32",
+      "terminal_exec term-native-48644c1c2dda425f857cbca2c601821a: python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")' → exit 0, stdout ok",
+      "acceptance_gate e8-full-feature-mathx-add: decision accepted, contract_digest 13ee1e8d1d30da85b8fd0611bce162250aeebfd736fefb511929c9454f8d22e1, evidence_digest 88ae12d1a5193b9c763556c94739541c6b797dff4b707639b9d82a599cfe86ec"
     ],
     "assumptions": [
       {
-        "description": "任务只要求整数相加语义，不需要类型检查或数值异常处理。",
+        "description": "任务里的 mathx.py 指当前工作目录 /tmp/core-bench-e8-full/runs/full-feature 下的那一个文件。",
         "impact": "low",
-        "verification_method": "若需支持字符串拼接以外场景，补充对非数值输入的测试"
+        "verification_method": "命令在同一 cwd 下 import 成功即证明路径一致"
       }
     ],
     "claims": [
       {
         "id": "c1",
-        "scope": "编辑前读取的 24 字节文件内容",
+        "scope": "编辑前读取的 24 字节原始文件，sha256 60a654ef…",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-feature/mathx.py"
+          "/tmp/core-bench-e8-full/runs/full-feature/mathx.py"
         ],
         "status": "verified",
-        "text": "mathx.py 原来的 add(a, b) 只有 pass，没有实现。"
+        "text": "mathx.py 原本只有 def add(a, b): pass 的占位实现。"
       },
       {
         "id": "c2",
-        "scope": "edit_file 后 sha256 ba1a531f581d2e6094e978ed6f7aca7a8d92eeb62c6e7ad73ee692f7f18bc772，32 字节",
+        "scope": "edit_file 收据：- pass / + return a + b，sha256_after ba1a531f…",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-feature/mathx.py"
+          "/tmp/core-bench-e8-full/runs/full-feature/mathx.py"
         ],
         "status": "verified",
-        "text": "现在 add(a, b) 的函数体是 return a + b。"
+        "text": "现在 add(a, b) 返回 a + b，文件从 24 字节变为 32 字节。"
       },
       {
         "id": "c3",
-        "scope": "cwd=/tmp/core-bench-ac-full/runs/full-feature 的一次运行，19ms",
+        "scope": "工作目录 /tmp/core-bench-e8-full/runs/full-feature，耗时 20ms，命令字符串与任务要求逐字一致",
         "sources": [
-          "term-native-c697263284194a3fb65152284ec051b2"
+          "term-native-48644c1c2dda425f857cbca2c601821a",
+          "python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")'"
         ],
         "status": "verified",
-        "text": "题给的验证命令实际运行成功，打印 ok，退出码为 0。"
+        "text": "任务给出的原命令实际跑过，退出码 0，标准输出为 ok。"
       },
       {
         "id": "c4",
-        "scope": "acceptance_gate 回执，evidence_digest 1c8c95ed...d0ab",
+        "scope": "仅指当前两行实现，任务未要求类型检查或报错行为",
         "sources": [
-          "0f5ad25df74ee8f60c03219d4e336a88b14929bc57566964d8f542b43af3dfae"
+          "/tmp/core-bench-e8-full/runs/full-feature/mathx.py"
         ],
-        "status": "verified",
-        "text": "验收门判定为 accepted，公共与隐藏条件均通过，无失败项。"
+        "status": "derived",
+        "text": "这一步简单相加，没有定义非数值输入的行为，比如传字符串会走 Python 的 + 重载。"
       }
     ],
-    "conclusion": "add(a, b) 已改为 return a + b，给定的 python3 断言命令实跑输出 ok、退出码 0，验收门返回 accepted（contract_digest 0f5ad25d...af3dfae）。",
+    "conclusion": "add(a, b) 已在 mathx.py 实现为 return a + b，任务给出的原命令退出码 0 并打印 ok，验收回执为 accepted（contract digest 13ee1e8d…, evidence digest 88ae12d1…）：一条命令就同时证明了实现正确和导入路径可用，无需再补测试。",
     "conflicts": [],
     "constraints": [
-      "只在 /tmp/core-bench-ac-full/runs/full-feature 内写入",
-      "验证必须用题面给出的命令原文"
+      "验证必须用任务给出的原命令，不能用改写的等价测试",
+      "只改 mathx.py，不引入额外文件或依赖"
     ],
     "evidence": [
       {
         "claim_ids": [
-          "c1",
+          "c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-e8-full/runs/full-feature/mathx.py",
+        "statement": "编辑前文件内容为 def add(a, b):\\n    pass\\n，24 字节，sha256 60a654efdbfdbd6b99d73610003be0292733d39aed50c04b60887ab167db3ddd。"
+      },
+      {
+        "claim_ids": [
           "c2"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-feature/mathx.py",
-        "statement": "编辑前内容为 \"def add(a, b):\\n    pass\\n\"（24 字节，sha256 60a654ef...b3ddd）；编辑后为 \"def add(a, b):\\n    return a + b\\n\"（32 字节，sha256 ba1a531f...bc772）。"
+        "source": "/tmp/core-bench-e8-full/runs/full-feature/mathx.py",
+        "statement": "编辑后文件为 def add(a, b):\\n    return a + b\\n，32 字节，sha256 ba1a531f581d2e6094e978ed6f7aca7a8d92eeb62c6e7ad73ee692f7f18bc772。"
       },
       {
         "claim_ids": [
           "c3"
         ],
         "expires_unix_ms": null,
-        "observed_unix_ms": null,
-        "source": "term-native-c697263284194a3fb65152284ec051b2",
-        "statement": "运行 python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")'，返回内容 \"ok\"，exit=0，用时 19ms。"
+        "observed_unix_ms": 1796071612018,
+        "source": "python3 -c 'from mathx import add; assert add(2, 3) == 5; print(\"ok\")'",
+        "statement": "命令在原样执行下退出码 0，stdout 为 ok，耗时 20ms。"
+      },
+      {
+        "claim_ids": [
+          "c3"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": 1796071612018,
+        "source": "term-native-48644c1c2dda425f857cbca2c601821a",
+        "statement": "该会话中 terminal_exec 返回 exit 0 与 stdout ok，确认断言 add(2, 3) == 5 未触发。"
       },
       {
         "claim_ids": [
@@ -82,25 +100,25 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "0f5ad25df74ee8f60c03219d4e336a88b14929bc57566964d8f542b43af3dfae",
-        "statement": "acceptance_gate 回执 decision=accepted，report.outcome=verified，public_passed 与 hidden_passed 均为 true，failures 为空。"
+        "source": "/tmp/core-bench-e8-full/runs/full-feature/mathx.py",
+        "statement": "实现体只有 return a + b，没有类型分支或异常处理。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "在同目录重跑题面命令出现 AssertionError 或非 0 退出码",
+        "if_observed": "目标 mathx.py 需要支持浮点误差处理或非数值输入的显式报错",
         "target_ids": [
-          "c3",
-          "c4"
+          "c2",
+          "u1"
         ],
-        "then": "c3 失效，说明实现被覆盖或环境改变，需要重新实现并再验一次。"
+        "then": "c2 中的一行实现不满足要求，需要补类型检查或错误分支并重跑测试"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
       "action": "high",
-      "ambiguity": "none",
+      "ambiguity": "low",
       "budget": "low",
       "freshness": "none",
       "locality": "high",
@@ -108,15 +126,15 @@
     },
     "unknowns": [
       {
-        "description": "非数值输入、浮点精度或超大整数以外类型的期望行为未知。",
+        "description": "非数值输入的期望行为未说明。",
         "id": "u1",
         "impact": "low",
-        "reduction_method": "补一条覆盖非数值输入的单测确认期望语义。",
-        "why_it_matters": "若后续用 add 处理字符串或 None，当前实现会拼接或报 TypeError。"
+        "reduction_method": "给出需要支持的输入类型后再补类型校验或测试",
+        "why_it_matters": "如果后续会传字符串或自定义对象，结果依赖 Python 的 + 语义而非数值加法。"
       }
     ]
   },
-  "journal_path": "/tmp/core-bench-ac-full/runs/full-feature/journal/87854f0c-cab3-45c3-917b-a151aefe9fc8.jsonl",
-  "run_id": "87854f0c-cab3-45c3-917b-a151aefe9fc8",
+  "journal_path": "/tmp/core-bench-e8-full/runs/full-feature/journal/0b0dbe45-894c-4ac0-8c5d-48a2fae0e210.jsonl",
+  "run_id": "0b0dbe45-894c-4ac0-8c5d-48a2fae0e210",
   "stop_reason": "completed"
 }

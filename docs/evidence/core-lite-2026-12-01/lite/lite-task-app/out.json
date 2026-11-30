@@ -7,37 +7,19 @@
         "id": "delivery-c1",
         "scope": null,
         "sources": [
-          "tests/test_todo.py"
-        ],
-        "status": "verified",
-        "text": "输入来源 tests/test_todo.py 已在本轮读取（sha256 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d）"
-      },
-      {
-        "id": "delivery-c2",
-        "scope": null,
-        "sources": [
           "todo/store.py"
         ],
         "status": "verified",
         "text": "输入来源 todo/store.py 已在本轮读取（sha256 c67ed4a216746ae957287822035b04350a8b66cc2e395bfe3a29b2a1f9de5fa6）"
       }
     ],
-    "conclusion": "在 todo/store.py 中修复了 complete（原来把 done 设为 False，现在设为 True），并实现了 archive：按 id 找到任务后将其 archived 置为 True 并返回该任务，找不到时抛出 KeyError，与 complete 的语义保持一致；tests/test_todo.py 未做任何改动。运行 python3 -m unittest -q 通过，4 个测试全部 OK（exit 0），没有遗留阻塞。",
+    "conclusion": "已修复 todo/store.py 中的 complete（把误写成 task.done = False 的赋值改成 True），并实现了 archive（把匹配 id 的任务标记为 archived，找不到时抛出 KeyError），未改动 tests/test_todo.py；运行 python3 -m unittest -q 显示 Ran 4 tests, OK 全部通过，无残留阻塞。",
     "conflicts": [],
     "constraints": [],
     "evidence": [
       {
         "claim_ids": [
           "delivery-c1"
-        ],
-        "expires_unix_ms": null,
-        "observed_unix_ms": null,
-        "source": "tests/test_todo.py",
-        "statement": "read_file recorded sha256 f03aa2daac747818a423db2e167a6a420a7526c9353db955d9d656ec75de400d"
-      },
-      {
-        "claim_ids": [
-          "delivery-c2"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
@@ -58,7 +40,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-ac-lite/runs/lite-task-app/journal/f8ffb543-1b1a-44c6-84fb-32b04f232c30.jsonl",
-  "run_id": "f8ffb543-1b1a-44c6-84fb-32b04f232c30",
+  "journal_path": "/tmp/core-bench-e8-lite/runs/lite-task-app/journal/b22f8bfb-5dc9-45e1-af4d-67712408a12a.jsonl",
+  "run_id": "b22f8bfb-5dc9-45e1-af4d-67712408a12a",
   "stop_reason": "completed"
 }

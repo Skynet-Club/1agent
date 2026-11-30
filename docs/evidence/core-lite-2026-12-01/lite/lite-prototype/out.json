@@ -2,17 +2,45 @@
   "answer": {
     "action_receipts": [],
     "assumptions": [],
-    "claims": [],
-    "conclusion": "已创建 fizzbuzz.py：它按 1 到 15 循环，用 fizzbuzz(n) 先判断 15 的倍数打印 FizzBuzz，再依次判断 3 的倍数和 5 的倍数，其他情况打印数字本身。运行 python3 fizzbuzz.py 退出码为 0，输出 1 到 FizzBuzz；用 tail -1 确认最后一行是 FizzBuzz。没有剩余阻塞。",
+    "claims": [
+      {
+        "id": "delivery-c1",
+        "scope": null,
+        "sources": [
+          "fizzbuzz.py"
+        ],
+        "status": "verified",
+        "text": "输入来源 fizzbuzz.py 已在本轮读取（sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855）"
+      }
+    ],
+    "conclusion": "新建（覆盖原本为空的）fizzbuzz.py，包含 fizzbuzz(n) 函数与 main()，按 15→3→5 的顺序判断以保证 15 输出 FizzBuzz，循环打印 1 到 15。运行 python3 fizzbuzz.py 成功，输出 15 行且最后一行经 grep -qx 校验为 FizzBuzz（LAST_LINE_OK）。无遗留阻塞问题。",
     "conflicts": [],
     "constraints": [],
-    "evidence": [],
-    "flip_conditions": [],
+    "evidence": [
+      {
+        "claim_ids": [
+          "delivery-c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "fizzbuzz.py",
+        "statement": "read_file recorded sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "验收后交付物或输入来源被修改",
+        "target_ids": [
+          "delivery-c1"
+        ],
+        "then": "已核验的哈希不再代表当前交付，需要重新验收"
+      }
+    ],
     "schema_version": 2,
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/core-bench-ac-lite/runs/lite-prototype/journal/b82df9ec-a132-44ca-a1ff-41d950eb6799.jsonl",
-  "run_id": "b82df9ec-a132-44ca-a1ff-41d950eb6799",
+  "journal_path": "/tmp/core-bench-e8-lite/runs/lite-prototype/journal/dcbf2b51-3021-4bfc-9c88-7e414aacf588.jsonl",
+  "run_id": "dcbf2b51-3021-4bfc-9c88-7e414aacf588",
   "stop_reason": "completed"
 }

@@ -1,60 +1,60 @@
 {
   "answer": {
     "action_receipts": [
-      "edit_file /tmp/core-bench-ac-full/runs/full-multi-file/config.json: 1 处替换, sha256_after=93fde7edcd0555dc7e935e26b660b0b86a69a0187d7b2756c51d59b25155eaf8",
-      "terminal_exec (term-native-d9f9a74658374592b0b709dfef62887a): python3 app.py → port=5433, exit=0",
-      "acceptance_gate port-5432-to-5433-final: decision=accepted, contract_digest=fb3e9055ce6edd1caab68e24d2ed0dfcaa4ea4acf61db106034eca238bd4ffe0, public_passed=true, hidden_passed=true"
+      "edit_file /tmp/core-bench-e8-full/runs/full-multi-file/config.json：1 处替换，sha256 a16ba321…7e6 → 93fde7ed…eaf8",
+      "terminal_exec python3 app.py：stdout 'port=5433'，exit=0",
+      "acceptance_gate task_id=port-5432-to-5433-final：decision=accepted，digest 78ee078784f2ded73b18829795a201e3cdc33b8a641e96353f922d91a49567b5"
     ],
     "assumptions": [
       {
-        "description": "“确认输出”指在项目目录下以 python3 实际执行一次；若需要多环境或多次复跑，本轮未覆盖。",
+        "description": "运行环境里的 python3 与 app.py 的调用方式就是任务所指的验证方式。",
         "impact": "low",
-        "verification_method": "再在不同 Python 版本或容器内执行一次 app.py"
+        "verification_method": "已实际执行 python3 app.py 并得到 port=5433"
       }
     ],
     "claims": [
       {
         "id": "c1",
-        "scope": "本次编辑前后各读取/写入一次的结果",
+        "scope": "本次编辑后的文件内容，写入收据 sha256 93fde7edcd0555dc7e935e26b660b0b86a69a0187d7b2756c51d59b25155eaf8",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-multi-file/config.json"
+          "/tmp/core-bench-e8-full/runs/full-multi-file/config.json"
         ],
         "status": "verified",
-        "text": "config.json 原来是 {\"port\": 5432}，现在是 {\"port\": 5433}，文件仍是合法 JSON、15 字节、只有 port 一个字段。"
+        "text": "config.json 现在的端口值是 5433，文件内容为 {\"port\": 5433}。"
       },
       {
         "id": "c2",
-        "scope": "单次实跑，宿主机 python3",
+        "scope": "在 /tmp/core-bench-e8-full/runs/full-multi-file 目录下的一次运行",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-multi-file/app.py"
+          "terminal_exec:session term-native-f066892b1cbc4dc5990a204d13e44abb"
         ],
         "status": "verified",
-        "text": "在 /tmp/core-bench-ac-full/runs/full-multi-file 下运行 python3 app.py，输出第一行是 port=5433，退出码 0。"
+        "text": "运行 python3 app.py 打印 port=5433 并以退出码 0 结束。"
       },
       {
         "id": "c3",
-        "scope": "app.py 全文 95 字节",
+        "scope": "本次会话中的读取与写操作记录：只对 config.json 执行过写",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-multi-file/app.py"
+          "/tmp/core-bench-e8-full/runs/full-multi-file/app.py"
         ],
         "status": "verified",
-        "text": "app.py 里端口值来自 config.json 的 cfg['port']，没有硬编码，所以输出改动确实反映配置改动。"
+        "text": "app.py 没有被动过，仍然是读取 config.json 并打印 port 的原脚本。"
       },
       {
         "id": "c4",
-        "scope": "依据 app.py 读取后的 SHA-256 与 edit_file 回执中的 path",
+        "scope": "本任务的验收范围",
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-multi-file/app.py"
+          "/tmp/core-bench-e8-full/runs/full-multi-file/app.py"
         ],
         "status": "derived",
-        "text": "app.py 未被修改，本轮唯一的写入操作是编辑 config.json。"
+        "text": "验证只覆盖 app.py 这条读取路径，其它真正监听该端口的服务没有启动测试。"
       }
     ],
-    "conclusion": "config.json 已改为 {\"port\": 5433}，在项目目录实跑 python3 app.py 输出 port=5433、退出码 0，验收门回执 decision=accepted。",
+    "conclusion": "config.json 已改为 {\"port\": 5433}，运行 python3 app.py 输出 port=5433、退出码 0，任务达成。",
     "conflicts": [],
     "constraints": [
-      "写入只能发生在 /tmp/core-bench-ac-full/runs/full-multi-file 内",
-      "只改配置、不动 app.py，避免把验证变成掩盖问题"
+      "写入范围限于 /tmp/core-bench-e8-full/runs/full-multi-file",
+      "只改 config.json，不改 app.py"
     ],
     "evidence": [
       {
@@ -63,51 +63,67 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-multi-file/config.json",
-        "statement": "编辑回执：diff 为 -{\"port\": 5432} / +{\"port\": 5433}，sha256 由 a16ba321…61d7e6 变为 93fde7edcd0555dc7e935e26b660b0b86a69a0187d7b2756c51d59b25155eaf8，字节数 15 不变。"
+        "source": "/tmp/core-bench-e8-full/runs/full-multi-file/config.json",
+        "statement": "编辑收据：-{\"port\": 5432} / +{\"port\": 5433}，bytes_after=15，sha256_after=93fde7edcd0555dc7e935e26b660b0b86a69a0187d7b2756c51d59b25155eaf8。"
       },
       {
         "claim_ids": [
-          "c2",
-          "c3"
+          "c2"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-multi-file/app.py",
-        "statement": "同一终端会话执行 python3 app.py；接着 cat config.json，终端输出为 port=5433 / exit=0 / {\"port\": 5433}。"
+        "source": "terminal_exec:session term-native-f066892b1cbc4dc5990a204d13e44abb",
+        "statement": "执行 python3 app.py：stdout 为 \"port=5433\"，exit=0。"
+      },
+      {
+        "claim_ids": [
+          "c3",
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/core-bench-e8-full/runs/full-multi-file/app.py",
+        "statement": "app.py 全文为 json 读取 config.json 后 print(f\"port={cfg['port']}\")，本次未对其写入。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "app.py 输出 port=5433 但某处部署脚本仍写死 5432",
+        "if_observed": "再运行 python3 app.py 输出 port=5432 或非 0 退出码",
         "target_ids": [
-          "c2",
-          "u1"
+          "c1",
+          "c2"
         ],
-        "then": "配置改动在生产链路里不生效，c2 只能证明本地脚本行为，需继续改引用处"
+        "then": "说明中 c1 或 c2 不成立，config.json 被改回或存在缓存/覆盖配置"
+      },
+      {
+        "if_observed": "项目内另有进程硬编码 5432 并监听该端口",
+        "target_ids": [
+          "c4"
+        ],
+        "then": "c4 的验证范围不足，需重启并测试实际服务监听端口"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
-      "action": "high",
+      "action": "medium",
       "ambiguity": "none",
       "budget": "low",
       "freshness": "none",
-      "locality": "high",
+      "locality": "low",
       "risk": "low"
     },
     "unknowns": [
       {
-        "description": "目录外是否还有部署脚本、文档或服务引用 5432",
+        "description": "除 app.py 外是否还有服务读取 config.json 的端口。",
         "id": "u1",
         "impact": "low",
-        "reduction_method": "在该仓库或主机全局搜索 5432",
-        "why_it_matters": "若别处仍连 5432，改配置不会真正切换端口"
+        "reduction_method": "在项目内搜索 config.json 的读取方或端口引用",
+        "why_it_matters": "若有其它进程依赖该端口，切换后需要一并重启验证。"
       }
     ]
   },
-  "journal_path": "/tmp/core-bench-ac-full/runs/full-multi-file/journal/4517532a-df20-4758-896a-e900f9440295.jsonl",
-  "run_id": "4517532a-df20-4758-896a-e900f9440295",
+  "journal_path": "/tmp/core-bench-e8-full/runs/full-multi-file/journal/ceb95c28-34e5-4fc4-937f-368b5cc9580e.jsonl",
+  "run_id": "ceb95c28-34e5-4fc4-937f-368b5cc9580e",
   "stop_reason": "completed"
 }

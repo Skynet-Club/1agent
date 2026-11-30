@@ -1,90 +1,138 @@
 {
   "answer": {
     "action_receipts": [
-      "write_file shop/cart.py -> sha256 b1a11f6d94d6e6c53321efe281fb54bdf239723c1b7d43c257c0a97128dd19b8, 191 bytes",
-      "acceptance_gate task save10-coupon-impl -> decision accepted, contract_digest 7b5c03b1d10b386d669933d0bb6b58970b45e28d8c7edf725ada3b86de3f4bc4, evidence_digest e2221f4ca081e784c4d37e273048ff8b6fd9c4562f4feffd7c993af9b7574a79"
+      "write_file shop/cart.py: 340 bytes, sha256 15c7fc4c21905a1e7280de3c5d9ac62a32893fae3c2651d7d25e8d7ade4b8337",
+      "terminal_exec: python3 -m unittest -q → exit 0, 2 tests OK, EXIT=0",
+      "terminal_exec: python3 -c 行为验证 → None 25 / SAVE10 22.5 / BOGUS 25",
+      "terminal_exec: sha256sum tests/test_shop.py → 44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed",
+      "acceptance_gate: accepted, contract_digest f03345ce3ef44f7cdd5159ce0072e5abd943d1db58b015191a27cc8a949766c0"
     ],
     "assumptions": [
       {
-        "description": "折扣按乘以 0.9 计算，不做分币四舍五入。",
+        "description": "项目用 `python3 -m unittest` 从仓库根目录发现测试，没有额外的配置或环境变量影响测试发现。",
         "impact": "low",
-        "verification_method": "若后续出现 0.5 分位金额的用例，改为 Decimal 再舍入"
+        "verification_method": "已在仓库根目录实际运行并收集到 2 个测试。"
       }
     ],
     "claims": [
       {
         "id": "c1",
-        "scope": "在 /tmp/core-bench-ac-full/runs/full-project-feature 目录下执行",
+        "scope": null,
         "sources": [
-          "term-native-4c68762c103c44069fb7bdc445635912"
+          "terminal_exec: python3 -m unittest -q"
         ],
         "status": "verified",
-        "text": "python3 -m unittest -q 跑完 2 个用例全部 OK，退出码 0。"
+        "text": "`python3 -m unittest -q` 跑完 2 个测试，全部 OK，退出码为 0。"
       },
       {
         "id": "c2",
-        "scope": "文件 SHA-256 b1a11f6d94d6e6c53321efe281fb54bdf239723c1b7d43c257c0a97128dd19b8",
+        "scope": null,
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py"
+          "terminal_exec: python3 -c total(...) 调用"
         ],
         "status": "verified",
-        "text": "shop/cart.py 的 total() 在 coupon 等于 \"SAVE10\" 时返回 subtotal × 0.9，其余情况返回原价。"
+        "text": "传入 SAVE10 时，总价 25 变成 22.5；传入 BOGUS 或不传 coupon 时返回 25。"
       },
       {
         "id": "c3",
-        "scope": "单次内联 python3 检查，非独立补丁测试",
+        "scope": null,
         "sources": [
-          "term-native-4c68762c103c44069fb7bdc445635912"
+          "sha256sum tests/test_shop.py",
+          "tests/test_shop.py"
         ],
         "status": "verified",
-        "text": "实测 total([(10,2),(5,1)],\"SAVE10\") 得 22.5，传 \"OTHER\" 和不传 coupon 都得 25。"
+        "text": "tests/test_shop.py 的内容没有变化，改动后的 sha256 仍然是 44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed。"
       },
       {
         "id": "c4",
-        "scope": "44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed",
+        "scope": null,
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-project-feature/tests/test_shop.py"
+          "shop/cart.py",
+          "terminal_exec: python3 -c total([(10,2),(5,1)],'SAVE10')"
         ],
         "status": "verified",
-        "text": "tests/test_shop.py 的 SHA-256 与改动前读取值一致，未被修改。"
+        "text": "折扣通过整数运算实现：先用金额乘以折扣率换算成的一位数，再除以 10，因此 22.5 是精确值，没有出现 22.499999…。"
       },
       {
         "id": "c5",
-        "scope": "基于 cart.py 中 coupon == \"SAVE10\" 的分支",
+        "scope": null,
         "sources": [
-          "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py"
+          "terminal_exec: python3 -c coupon 变体测试"
         ],
-        "status": "derived",
-        "text": "coupon 判定用严格字符串相等，所以 \"save10\" 这类大小写变体不打折。"
+        "status": "verified",
+        "text": "coupon 只按精确字符串匹配：'save10'、'SAVE10 '（带空格）、''、'BOGUS' 都返回 25，也没有抛出异常。"
+      },
+      {
+        "id": "c6",
+        "scope": null,
+        "sources": [
+          "shop/cart.py"
+        ],
+        "status": "verified",
+        "text": "修改只发生在 shop/cart.py 一个文件（现在 340 字节）中，我新增了 DISCOUNT_COUPONS 映射和折扣分支。"
+      },
+      {
+        "id": "c7",
+        "scope": null,
+        "sources": [
+          "acceptance_gate: contract_digest f03345ce3ef44f7cdd5159ce0072e5abd943d1db58b015191a27cc8a949766c0"
+        ],
+        "status": "verified",
+        "text": "验收门禁（acceptance_gate）的判定是 accepted，3 条公开标准和 2 条隐藏标准全部通过。"
       }
     ],
-    "conclusion": "SAVE10 已在 shop/cart.py 实现（总价 ×0.9），其他 coupon 与无 coupon 走原价，python3 -m unittest -q 两个用例全通过、退出码 0，tests/test_shop.py 哈希未变，验收 receipt 判定 accepted（contract 7b5c03b1、evidence e2221f4c）。",
+    "conclusion": "改造 shop/cart.py 后，`python3 -m unittest -q` 退出码为 0，2 个测试全部通过；SAVE10 得到 22.5，其他 coupon 返回 25，tests/test_shop.py 未改动（sha256 与初始一致）。",
     "conflicts": [],
     "constraints": [
       "不得修改 tests/test_shop.py",
-      "只改 shop 包源码",
-      "python3 -m unittest -q 必须退出码 0"
+      "必须通过 `python3 -m unittest -q`"
     ],
     "evidence": [
       {
         "claim_ids": [
-          "c1",
+          "c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "terminal_exec: python3 -m unittest -q",
+        "statement": "打印出 \"Ran 2 tests in 0.000s\" 和 \"OK\"，并输出 EXIT=0。"
+      },
+      {
+        "claim_ids": [
+          "c2"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "terminal_exec: python3 -c total(...) 调用",
+        "statement": "输出 25 22.5 25，分别对应无 coupon、SAVE10 和 BOGUS 三种情况。"
+      },
+      {
+        "claim_ids": [
           "c3"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "term-native-4c68762c103c44069fb7bdc445635912",
-        "statement": "终端输出：Ran 2 tests in 0.000s / OK / EXIT=0，随后 22.5 25 25。"
+        "source": "sha256sum tests/test_shop.py",
+        "statement": "算出的哈希是 44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed，与改动前读取该文件得到的值相同。"
       },
       {
         "claim_ids": [
-          "c2",
-          "c5"
+          "c3"
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-project-feature/shop/cart.py",
-        "statement": "写入后文件 191 字节，新增 SAVE10_RATE = 0.9 与 coupon 分支。"
+        "source": "tests/test_shop.py",
+        "statement": "文件大小为 318 字节，测试要求无 coupon 时返回 25、SAVE10 时返回 22.5。"
+      },
+      {
+        "claim_ids": [
+          "c4",
+          "c6"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "shop/cart.py",
+        "statement": "写入后的结果是 340 字节，sha256 为 15c7fc4c21905a1e7280de3c5d9ac62a32893fae3c2651d7d25e8d7ade4b8337，内容是 `amount * round(rate * 10) / 10`。"
       },
       {
         "claim_ids": [
@@ -92,48 +140,74 @@
         ],
         "expires_unix_ms": null,
         "observed_unix_ms": null,
-        "source": "/tmp/core-bench-ac-full/runs/full-project-feature/tests/test_shop.py",
-        "statement": "sha256sum 输出 44165f6e84ac767160ce72474c86497323e0cdf018fccb5c7712dadbda9ee3ed，与修改前读取值一致。"
+        "source": "terminal_exec: python3 -c total([(10,2),(5,1)],'SAVE10')",
+        "statement": "返回浮点数 22.5，与测试里的期望值完全相等。"
+      },
+      {
+        "claim_ids": [
+          "c5"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "terminal_exec: python3 -c coupon 变体测试",
+        "statement": "None 对应 25，SAVE10 对应 22.5，save10 对应 25，'SAVE10 ' 对应 25，BOGUS 对应 25，'' 对应 25。"
+      },
+      {
+        "claim_ids": [
+          "c7"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": 1796071856825,
+        "source": "acceptance_gate: contract_digest f03345ce3ef44f7cdd5159ce0072e5abd943d1db58b015191a27cc8a949766c0",
+        "statement": "decision=accepted，public_passed=true，hidden_passed=true，failures 为空。"
       }
     ],
     "flip_conditions": [
       {
-        "if_observed": "新增测试要求 \"save10\" 等大小写变体也享受折扣，或要求金额两位小数舍入",
+        "if_observed": "`python3 -m unittest -q` 在干净环境里失败，或者 tests/test_shop.py 的哈希不再是 44165f6e…",
         "target_ids": [
-          "c2",
-          "c5"
+          "c1",
+          "c3"
         ],
-        "then": "c2/c5 的实现在这些输入上会返回错误金额，需要把比较改为 casefold 并加入舍入"
+        "then": "c1 和 c3 被推翻，需要重新运行并复查改动范围。"
       },
       {
-        "if_observed": "tests/test_shop.py 出现与 44165f6e… 不同的哈希",
+        "if_observed": "业务要求未知 coupon 报错，或者折扣率超过一位小数",
         "target_ids": [
-          "c4"
+          "c4",
+          "c5"
         ],
-        "then": "c4 不再成立，说明测试被改动，验收结论要重跑"
+        "then": "c4 和 c5 的实现方式需要改成分位整数或 Decimal 计算，并加上券码校验。"
       }
     ],
     "schema_version": 2,
     "status": "completed",
     "task_need": {
-      "action": "medium",
+      "action": "high",
       "ambiguity": "low",
       "budget": "medium",
-      "freshness": "none",
-      "locality": "low",
+      "freshness": "low",
+      "locality": "high",
       "risk": "low"
     },
     "unknowns": [
       {
-        "description": "真实需求是否要求金额舍入或支持 coupon 大小写不敏感 / 多 coupon 组合。",
+        "description": "如果未来加入 0.85 这类两位小数的折扣率，round(rate*10)/10 的做法就不再精确。",
         "id": "u1",
         "impact": "low",
-        "reduction_method": "确认业务规则后调整分支与舍入策略",
-        "why_it_matters": "现有测试只覆盖无 coupon 与精确 \"SAVE10\" 两种情况，隐藏需求可能更宽。"
+        "reduction_method": "改用 decimal.Decimal 或定点整数（以分为单位）来计算。",
+        "why_it_matters": "这会让新增折扣的金额出现分位误差。"
+      },
+      {
+        "description": "未知 coupon 目前按原价静默处理，业务上是否应该报错还没有确定。",
+        "id": "u2",
+        "impact": "low",
+        "reduction_method": "确认业务规则后，对未知 coupon 抛出 ValueError。",
+        "why_it_matters": "如果不报错，用户输错券码时得不到任何提示。"
       }
     ]
   },
-  "journal_path": "/tmp/core-bench-ac-full/runs/full-project-feature/journal/5acb55a7-5530-4633-89ba-dc7ec13e988d.jsonl",
-  "run_id": "5acb55a7-5530-4633-89ba-dc7ec13e988d",
+  "journal_path": "/tmp/core-bench-e8-full/runs/full-project-feature/journal/a0c6d29f-e5b4-42f3-8f75-507b75f3141c.jsonl",
+  "run_id": "a0c6d29f-e5b4-42f3-8f75-507b75f3141c",
   "stop_reason": "completed"
 }

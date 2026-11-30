@@ -3,14 +3,15 @@
 Status: active. This plan supersedes the Claude parity list as the roadmap; that
 list is deferred backlog.
 
-Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 846-token
+Progress 2026-12-01: lite profile implemented (`--lite`, four tools, 812-token
 prompt+schema, six TUI commands; bare `1agent` opens lite, lite default budget
 24/40); `bash` tool added; lite resume flag added;
 `--multi` adds only `spawn_agent` (one-, two- and three-child smokes pass); lite resume checkpoint test passes; large-repo read-only lookup passes; 20-task benchmark on the installed release: lite 20/20 completed at
-5.2s average (20-task N=3 on 0db1: 60/60), full 20/20 checks at 21.1s average
-(19/20 completed; N=3 on 0db1: 60/60 checks, 59/60 completed). Child lite/multi
-profile propagation and lite bash allowlist order are fixed. `scripts/verify.sh` passes.
-Evidence: `docs/evidence/core-lite-2026-12-01/` (binary `acdbc0fa`, commit `ea0b369`).
+5.6s average (20-task N=3 on 0db1: 60/60), full 20/20 at 21.7s average
+(N=3 on 0db1: 60/60 checks, 59/60 completed). Child lite/multi profile
+propagation, lite bash allowlist order, read-only command hardening and lite
+read-only guidance are in. `scripts/verify.sh` passes. Evidence:
+`docs/evidence/core-lite-2026-12-01/` (binary `461e85d3`).
 
 One sentence: **给个目标，拿走结果。**
 

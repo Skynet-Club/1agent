@@ -2,14 +2,8 @@
 
 ## Install
 
-```bash
-npm install
-```
+No dependencies. Clone the repository and run it directly.
 
 ## Usage
 
-Run the tool directly:
-
-```bash
-npm start
-```
+Run the program from the project directory.

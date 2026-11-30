@@ -3,7 +3,7 @@
     "action_receipts": [],
     "assumptions": [],
     "claims": [],
-    "conclusion": "LITE_TOOL_NAMES 定义在 src/runtime.rs:75（`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`），唯一引用它的代码文件也还是 src/runtime.rs，共三处：3331 行（lite 模式下过滤 available_capabilities）、3410 行（lite 模式下为工具集构建 tool_specs，3407–3411 行处与 LITE_MULTI_TOOL_NAMES 二选一）、3453 行（lite 模式下对 tool_specs 再做一次 retain 过滤）。全仓搜索还发现它只出现在文档/证据快照里：docs/evidence/core-lite-2026-12-01/README.md:70 和 HANDOFF.md:27 提到它；out.json:6、command.txt:1 以及 large-repo/journal.jsonl 的 28 行（1、8、9、11、16、18、19、23、24、26、28、29、33、36、38、39、43、44、46、48、49、52、53、54、56、58、67、69）只是历史会话记录中包含这段文字，不是代码引用；dist、target 及根目录 Markdown 中无引用。注意 README 里写的“三处引用在 3329 行”是旧行号，3329 行现在是 LITE_MULTI_TOOL_NAMES，实际三处为 3331/3410/3453。未修改任何文件，全程只用了 grep 和 read_file 做只读排查。",
+    "conclusion": "未修改任何文件。LITE_TOOL_NAMES 定义在 src/runtime.rs:75（`const LITE_TOOL_NAMES: &[&str] = &[\"read_file\", \"write_file\", \"edit_file\", \"bash\"];`，紧邻第 76 行的 LITE_MULTI_TOOL_NAMES），代码中只有 src/runtime.rs 一个文件引用它，共三处，均在 run_internal_inner（第 3003 行起）内：第 3331 行（lite 模式下按名字保留 available_capabilities 的分支）、第 3410 行（构造 tool_specs 时过滤 specs）、第 3453 行（对 tool_specs 再次 retain 并按名排序）；三者都位于 `if self.multi { LITE_MULTI_TOOL_NAMES } else { ... }` 的 else 分支。此外仅文档/证据类文件提到该常量：docs/evidence/core-lite-2026-12-01/README.md:73、HANDOFF.md:28、large-repo/out.json:6 以及 large-repo/journal.jsonl 中的多处记录（历史运行日志，非引用）。验证命令 `grep -rn -I \"LITE_TOOL_NAMES\" . --exclude-dir=.git --exclude-dir=target --exclude-dir=node_modules` 以退出码 0 完成，无遗留问题。",
     "conflicts": [],
     "constraints": [],
     "evidence": [],
@@ -12,7 +12,7 @@
     "status": "completed",
     "unknowns": []
   },
-  "journal_path": "/tmp/aclarge.WVaKqI/journal/73ce5e2f-8545-49a8-bde7-903de6a33c3b.jsonl",
-  "run_id": "73ce5e2f-8545-49a8-bde7-903de6a33c3b",
+  "journal_path": "/tmp/e8large.1HLEQk/journal/14181a02-6936-4fd8-bf87-08db1a048361.jsonl",
+  "run_id": "14181a02-6936-4fd8-bf87-08db1a048361",
   "stop_reason": "completed"
 }
