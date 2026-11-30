@@ -58,7 +58,7 @@ Read the full design trade-offs in [Design Philosophy](docs/design-philosophy.en
 - **Experience evolution**: `experience` candidates (Memory/Skill/RoutePolicy/Strategy) go through review, held-out verification, approval, activation, degradation and rollback.
 - **Model routing**: deterministic and OpenAI-compatible providers, cost/latency ledger, shadow execution.
 - **Reviewable**: hash-chained journal, replay, receipts, paginated query and export.
-- **Execution substrate**: native `terminal_create`/`terminal_exec`/`terminal_destroy` run non-interactive shell commands and verify artifacts; terminal tools no longer depend on Skynet Workshop.
+- **Execution substrate**: native `terminal_create`/`exec`/`write`/`output`/`destroy` run non-interactive commands and an interactive PTY; `master run` defaults to the local `LocalMasterAdapter`. Neither depends on Skynet Workshop.
 - **Tool surface**: `read_file` / `read_pdf` / `search_files`, `write_file` / `edit_file`, real PTY terminal, `fetch_url` / `web_search` / `browser_read`, CDP `browser` with action cards, stdio/HTTP MCP (dual-era, pinning, OAuth/CIMD) and `spawn_agent`.
 - **Always-on skills**: `schedule` / `daemon` / `schedule health`, durable run ledger, systemd user unit + `sd_notify`, `--routine-skill`, SHA-256-gated `skill export/import` and Ed25519 bundle signing.
 - **Observability**: `cost` by provider/model/task/tool, `digest` (runs/schedules/health/alerts) and a static HTML `dashboard`.

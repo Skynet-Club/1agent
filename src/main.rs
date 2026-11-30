@@ -21,19 +21,20 @@ use first_principles_agent::{
     ExecutionObservation, ExecutionReceipt, ExecutionStatus, ExecutionSubmission, ExecutionTarget,
     ExperienceCandidateSpec, ExperienceStore, ExperienceVerificationInput, GoldSetManifest,
     HostBinding, HostCommand, HostError, HostRegistry, HostRequestState, HostResponse, Journal,
-    JournalCursor, JournalEventKind, MasterCoordinationError, MasterJournalEventKind,
-    MasterPlannerError, MasterState, MasterStore, ModelPlanGenerator, ModelProductionPlanGenerator,
-    ModelProvider, ModelRequestChain, OpenAiCompatibleProvider, PermissionPreset, PlanGenerator,
-    PlanProposal, PlanningContext, PolicyValueSource, ProductionPlan, ProductionPlanningContext,
-    ProviderAdapter, ProviderCandidate, ProviderProbeReport, ProviderToolProbeReport,
-    REFRAME_SYSTEM_PROMPT, ReasoningEffort, ReframeChoice, ReframeProposal, RegistrySnapshot,
-    RejectedReason, ReleasePolicy, ReleasePolicyMode, RequestRole, RiskLevel, RouteObjective,
-    RoutePolicySources, RouteRequest, Router, RunBudget, RuntimeError, SchedulerLimits,
-    SessionEvent, SessionPickerAction, SessionPickerItem, SessionPreferences, SkillService,
-    StopReason, TaskRequest, TerminalSession, ToolObservation, ToolRegistry, ToolStatus,
-    TriageSignals, TrustAnchorManifest, TuiActivity, TuiActivityKind, TuiCommandId, TuiInput,
-    TuiInputResolution, TuiPreset, TuiSession, TuiState, TuiStatus, TuiTone, VerificationInput,
-    WorkItemStatus, WorkshopCliAdapter, add_git_worktree,
+    JournalCursor, JournalEventKind, LOCAL_MASTER_BACKEND, LocalMasterAdapter,
+    MasterCoordinationError, MasterExecutionPort, MasterJournalEventKind, MasterPlannerError,
+    MasterState, MasterStore, ModelPlanGenerator, ModelProductionPlanGenerator, ModelProvider,
+    ModelRequestChain, OpenAiCompatibleProvider, PermissionPreset, PlanGenerator, PlanProposal,
+    PlanningContext, PolicyValueSource, ProductionPlan, ProductionPlanningContext, ProviderAdapter,
+    ProviderCandidate, ProviderProbeReport, ProviderToolProbeReport, REFRAME_SYSTEM_PROMPT,
+    ReasoningEffort, ReframeChoice, ReframeProposal, RegistrySnapshot, RejectedReason,
+    ReleasePolicy, ReleasePolicyMode, RequestRole, RiskLevel, RouteObjective, RoutePolicySources,
+    RouteRequest, Router, RunBudget, RuntimeError, SchedulerLimits, SessionEvent,
+    SessionPickerAction, SessionPickerItem, SessionPreferences, SkillService, StopReason,
+    TaskRequest, TerminalSession, ToolObservation, ToolRegistry, ToolStatus, TriageSignals,
+    TrustAnchorManifest, TuiActivity, TuiActivityKind, TuiCommandId, TuiInput, TuiInputResolution,
+    TuiPreset, TuiSession, TuiState, TuiStatus, TuiTone, VerificationInput, WorkItemStatus,
+    WorkshopAdapterError, WorkshopCliAdapter, add_git_worktree,
     answer_render::{
         answer_impact_label, answer_status_label, claim_status_label, render_answer,
         render_answer_default,
@@ -1985,7 +1986,9 @@ enum MasterCommand {
         state_root: PathBuf,
         #[arg(long)]
         runtime_profiles: PathBuf,
-        #[arg(long, default_value = "skynet-workshop")]
+        /// Execution backend: "local" (default) runs the configured
+        /// runtime_command; any other value is a Skynet Workshop CLI prefix.
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         #[arg(long)]
         no_gui: bool,
@@ -2002,7 +2005,7 @@ enum MasterCommand {
         trace_id: String,
         #[arg(long, default_value_os_t = home_or_legacy("master", ".master"))]
         state_root: PathBuf,
-        #[arg(long, default_value = "skynet-workshop")]
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         #[arg(long)]
         json: bool,
@@ -2039,7 +2042,7 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "skynet-workshop")]
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         #[arg(long)]
         json: bool,
@@ -2056,7 +2059,7 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "skynet-workshop")]
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         #[arg(long)]
         json: bool,
@@ -2155,7 +2158,7 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "skynet-workshop")]
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         /// Assert the old execution is already gone; skip the cancel call.
         #[arg(long)]
@@ -2175,7 +2178,7 @@ enum MasterCommand {
         actor: String,
         #[arg(long)]
         reason: String,
-        #[arg(long, default_value = "skynet-workshop")]
+        #[arg(long, default_value = "local")]
         workshop_prefix: String,
         #[arg(long)]
         json: bool,
@@ -15972,6 +15975,50 @@ async fn run_master_plan(
     Ok(())
 }
 
+#[derive(Clone)]
+enum MasterDispatch {
+    Local(LocalMasterAdapter),
+    Workshop(WorkshopCliAdapter),
+}
+
+impl MasterDispatch {
+    fn merge_profiles(
+        &self,
+        configured: &[AgentProfile],
+    ) -> Result<Vec<AgentProfile>, WorkshopAdapterError> {
+        match self {
+            Self::Local(adapter) => adapter.merge_profiles(configured),
+            Self::Workshop(adapter) => adapter.merge_profiles(configured),
+        }
+    }
+
+    fn dispatch(
+        &self,
+        item: &first_principles_agent::WorkItem,
+        profile: &AgentProfile,
+        lease_generation: u64,
+        idempotency_key: &str,
+        now_unix_ms: u128,
+    ) -> Result<ExecutionReceipt, WorkshopAdapterError> {
+        match self {
+            Self::Local(adapter) => adapter.dispatch(
+                item,
+                profile,
+                lease_generation,
+                idempotency_key,
+                now_unix_ms,
+            ),
+            Self::Workshop(adapter) => adapter.dispatch(
+                item,
+                profile,
+                lease_generation,
+                idempotency_key,
+                now_unix_ms,
+            ),
+        }
+    }
+}
+
 fn run_master_ready(
     trace_id: String,
     state_root: PathBuf,
@@ -15997,8 +16044,14 @@ fn run_master_ready(
         reaped = messages;
     }
     let profiles = load_agent_profiles(&runtime_profiles)?;
-    let adapter = WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), !no_gui)?
-        .with_goal_context(state.trace_id.clone(), state.plan.goal_id.clone());
+    let adapter = if workshop_prefix == LOCAL_MASTER_BACKEND {
+        MasterDispatch::Local(LocalMasterAdapter::new(profiles.clone()))
+    } else {
+        MasterDispatch::Workshop(
+            WorkshopCliAdapter::new(workshop_prefix, Duration::from_secs(30), !no_gui)?
+                .with_goal_context(state.trace_id.clone(), state.plan.goal_id.clone()),
+        )
+    };
     let profiles = if dry_run {
         profiles
     } else {
@@ -16215,6 +16268,12 @@ fn run_master_start(
     dry_run: bool,
     json: bool,
 ) -> Result<()> {
+    if workshop_prefix == LOCAL_MASTER_BACKEND {
+        bail!(
+            "detached master execution requires --workshop-prefix skynet-workshop; \
+             omit --detach for native execution"
+        );
+    }
     let store = MasterStore::new(&state_root, &trace_id)?;
     let mut state = store.load()?;
     if !state.plan.approved {
@@ -16401,6 +16460,12 @@ fn run_master_poll(
     workshop_prefix: String,
     json: bool,
 ) -> Result<()> {
+    if workshop_prefix == LOCAL_MASTER_BACKEND {
+        bail!(
+            "poll is only for detached Workshop sessions; native master execution \
+             is synchronous and already records receipts"
+        );
+    }
     let store = MasterStore::new(&state_root, &trace_id)?;
     let mut state = store.load()?;
     let adapter = WorkshopCliAdapter::new(workshop_prefix.clone(), Duration::from_secs(30), false)?
@@ -16557,6 +16622,9 @@ fn cancel_active_session_if_any(
     task_id: &str,
     workshop_prefix: &str,
 ) -> Result<()> {
+    if workshop_prefix == LOCAL_MASTER_BACKEND {
+        return Ok(());
+    }
     let target = state.tasks.get(task_id).and_then(|task| {
         task.active_lease
             .as_ref()
@@ -16574,6 +16642,9 @@ fn terminate_expired_session_if_any(
     task_id: &str,
     workshop_prefix: &str,
 ) -> Result<()> {
+    if workshop_prefix == LOCAL_MASTER_BACKEND {
+        return Ok(());
+    }
     let session_id = state
         .tasks
         .get(task_id)

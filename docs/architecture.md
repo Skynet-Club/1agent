@@ -177,7 +177,9 @@ natural-language goal
   -> human approval
   -> persisted TaskLease + idempotency key
   -> ExecutionPort
-    -> Skynet Workshop Adapter
+    -> LocalMasterAdapter (default)
+      -> runtime_command in the work-item workspace
+    -> Skynet Workshop Adapter (optional, explicit --workshop-prefix)
       -> agent-run / persistent Session
   -> ExecutionReceipt
   -> independent verifier
@@ -186,9 +188,11 @@ natural-language goal
   -> Master Journal replay / audit
 ```
 
-Master coordination remains in 1A. Skynet Workshop retains authority over Session, Pane,
-Job, process, capacity and execution controls. 1A never duplicates the Workshop scheduler
-or treats a Pane as a Work Item identity.
+Master coordination remains in 1A. The default LocalMasterAdapter spawns the configured
+runtime command, enforces the per-item timeout, captures output and collects expected
+artifacts. When explicitly configured, Skynet Workshop retains authority over Session,
+Pane, Job, process, capacity and execution controls. 1A never duplicates the Workshop
+scheduler or treats a Pane as a Work Item identity.
 
 The Master store uses a versioned JSON snapshot plus an append-only JSONL event journal.
 Every event contains the post-transition state; load prefers replaying the journal and
@@ -1161,8 +1165,9 @@ Rejected outcomes; Verified outcomes are not surfaced.
   computer-use clicks/typing/screenshots are absent.
 - Voice/image understanding and OCR; `read_pdf` only extracts embedded PDF text.
 - Page-range selection for PDFs; `max_chars` only bounds returned text.
-- Terminal execution is native and non-interactive (`sh -c`); there is no
-  interactive PTY/write/output path yet. It does not require Skynet Workshop.
+- Terminal execution is native: `terminal_exec` runs non-interactive `sh -c`;
+  `terminal_write`/`terminal_output` drive a local interactive PTY. Neither
+  requires Skynet Workshop.
 - Streaming model output.
 - Raw-mode terminal behavior on Windows.
 - Arbitrary multi-agent organization beyond the bounded eight-item V1 coordinator.

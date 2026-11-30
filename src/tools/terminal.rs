@@ -10,6 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg(unix)]
+use std::os::unix::io::{AsRawFd, FromRawFd};
+
 use async_trait::async_trait;
 use serde_json::{Value, json};
 use tokio::io::AsyncReadExt;
@@ -21,6 +24,195 @@ use crate::safety::{contains_disallowed_control, is_disallowed_control};
 
 static NATIVE_SESSIONS: LazyLock<Mutex<BTreeMap<String, PathBuf>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
+
+#[cfg(unix)]
+struct NativePty {
+    master: std::fs::File,
+    child: std::process::Child,
+    buffer: Vec<u8>,
+    base: usize,
+}
+
+#[cfg(unix)]
+static NATIVE_PTYS: LazyLock<Mutex<BTreeMap<String, NativePty>>> =
+    LazyLock::new(|| Mutex::new(BTreeMap::new()));
+
+#[cfg(unix)]
+const MAX_PTY_BUFFER: usize = 1024 * 1024;
+
+#[cfg(unix)]
+fn shell_path() -> PathBuf {
+    std::env::var_os("SHELL")
+        .map(PathBuf::from)
+        .filter(|path| path.is_file())
+        .or_else(|| {
+            Path::new("/bin/bash")
+                .is_file()
+                .then(|| PathBuf::from("/bin/bash"))
+        })
+        .unwrap_or_else(|| PathBuf::from("/bin/sh"))
+}
+
+#[cfg(unix)]
+fn spawn_pty(cwd: &Path, rows: u16, cols: u16) -> Result<NativePty, ToolError> {
+    use std::os::unix::process::CommandExt;
+
+    let mut master_fd = 0;
+    let mut slave_fd = 0;
+    let winsize = libc::winsize {
+        ws_row: rows,
+        ws_col: cols,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    let rc = unsafe {
+        libc::openpty(
+            &mut master_fd,
+            &mut slave_fd,
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            &winsize,
+        )
+    };
+    if rc != 0 {
+        return Err(ToolError::Failed(format!(
+            "cannot allocate a native PTY: {}",
+            std::io::Error::last_os_error()
+        )));
+    }
+    let master = unsafe { std::fs::File::from_raw_fd(master_fd) };
+    let slave = unsafe { std::fs::File::from_raw_fd(slave_fd) };
+    let shell = shell_path();
+    let clone_slave = || {
+        slave.try_clone().map_err(|error| {
+            ToolError::Failed(format!("cannot clone the native PTY slave: {error}"))
+        })
+    };
+    let mut command = std::process::Command::new(&shell);
+    command
+        .arg("-i")
+        .current_dir(cwd)
+        .env("TERM", "xterm-256color")
+        .stdin(std::process::Stdio::from(clone_slave()?))
+        .stdout(std::process::Stdio::from(clone_slave()?))
+        .stderr(std::process::Stdio::from(clone_slave()?));
+    unsafe {
+        command.pre_exec(|| {
+            if libc::setsid() == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if libc::ioctl(0, libc::TIOCSCTTY as libc::c_ulong, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            // Do not leave an interactive shell behind when 1agent exits.
+            #[cfg(target_os = "linux")]
+            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let child = command.spawn().map_err(|error| {
+        ToolError::Failed(format!(
+            "cannot start interactive shell {}: {error}",
+            shell.display()
+        ))
+    })?;
+    drop(slave);
+    let flags = unsafe { libc::fcntl(master.as_raw_fd(), libc::F_GETFL) };
+    if flags >= 0 {
+        unsafe {
+            libc::fcntl(master.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK);
+        }
+    }
+    Ok(NativePty {
+        master,
+        child,
+        buffer: Vec::new(),
+        base: 0,
+    })
+}
+
+#[cfg(unix)]
+fn drain_pty(pty: &mut NativePty) {
+    let fd = pty.master.as_raw_fd();
+    loop {
+        let mut bytes = [0u8; 8192];
+        let read = unsafe { libc::read(fd, bytes.as_mut_ptr().cast(), bytes.len()) };
+        if read > 0 {
+            pty.buffer.extend_from_slice(&bytes[..read as usize]);
+        } else if read == 0 {
+            break;
+        } else {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::WouldBlock
+                || error.raw_os_error() == Some(libc::EIO)
+            {
+                break;
+            }
+            break;
+        }
+    }
+    if pty.buffer.len() > MAX_PTY_BUFFER {
+        let excess = pty.buffer.len() - MAX_PTY_BUFFER;
+        pty.buffer.drain(..excess);
+        pty.base += excess;
+    }
+}
+
+#[cfg(unix)]
+fn write_pty(pty: &mut NativePty, bytes: &[u8]) -> Result<(), ToolError> {
+    let fd = pty.master.as_raw_fd();
+    let mut written = 0;
+    while written < bytes.len() {
+        let count =
+            unsafe { libc::write(fd, bytes[written..].as_ptr().cast(), bytes.len() - written) };
+        if count > 0 {
+            written += count as usize;
+        } else {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::WouldBlock {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            }
+            return Err(ToolError::Failed(format!(
+                "cannot write to native PTY: {error}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn pty_status(session_id: &str) -> Result<serde_json::Value, ToolError> {
+    let mut sessions = NATIVE_PTYS
+        .lock()
+        .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?;
+    let pty = sessions
+        .get_mut(session_id)
+        .ok_or_else(|| ToolError::Failed(format!("unknown native PTY session {session_id}")))?;
+    drain_pty(pty);
+    Ok(json!({
+        "session_id": session_id,
+        "output_bytes": (pty.base + pty.buffer.len()) as u64,
+        "running": pty.child.try_wait().map(|status| status.is_none()).unwrap_or(false),
+        "native": true
+    }))
+}
+
+#[cfg(unix)]
+fn pty_output(session_id: &str, offset: usize) -> Result<Vec<u8>, ToolError> {
+    let mut sessions = NATIVE_PTYS
+        .lock()
+        .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?;
+    let pty = sessions
+        .get_mut(session_id)
+        .ok_or_else(|| ToolError::Failed(format!("unknown native PTY session {session_id}")))?;
+    drain_pty(pty);
+    let start = offset.saturating_sub(pty.base).min(pty.buffer.len());
+    let end = (start + MAX_OUTPUT_BYTES).min(pty.buffer.len());
+    Ok(pty.buffer[start..end].to_vec())
+}
 const MAX_OUTPUT_BYTES: usize = 64 * 1024;
 const DEFAULT_OUTPUT_BYTES: usize = 16 * 1024;
 const MAX_TEXT_CHARS: usize = 8 * 1024;
@@ -108,17 +300,42 @@ async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::
             let cwd = args
                 .get(1)
                 .ok_or_else(|| ToolError::Failed("native terminal: cwd is required".into()))?;
+            let rows = arg_value(args, "--rows")
+                .and_then(|value| value.parse::<u16>().ok())
+                .unwrap_or(24)
+                .clamp(1, 500);
+            let cols = arg_value(args, "--cols")
+                .and_then(|value| value.parse::<u16>().ok())
+                .unwrap_or(80)
+                .clamp(1, 500);
             let session_id = format!("term-native-{}", uuid::Uuid::new_v4().simple());
             NATIVE_SESSIONS
                 .lock()
                 .map_err(|_| ToolError::Failed("native terminal session lock poisoned".into()))?
                 .insert(session_id.clone(), PathBuf::from(cwd));
+            #[cfg(unix)]
+            {
+                let pty = match spawn_pty(Path::new(cwd), rows, cols) {
+                    Ok(pty) => pty,
+                    Err(error) => {
+                        let _ = NATIVE_SESSIONS
+                            .lock()
+                            .map(|mut sessions| sessions.remove(&session_id));
+                        return Err(error);
+                    }
+                };
+                NATIVE_PTYS
+                    .lock()
+                    .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?
+                    .insert(session_id.clone(), pty);
+            }
             json!({
                 "session_id": session_id,
                 "cwd": cwd,
-                "shell": "/bin/sh",
+                "shell": shell_path().display().to_string(),
                 "status": "ready",
-                "native": true
+                "native": true,
+                "interactive": cfg!(unix)
             })
         }
         "exec" => {
@@ -193,6 +410,93 @@ async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::
                 "native": true
             })
         }
+        "write" => {
+            let session_id = args.get(1).ok_or_else(|| {
+                ToolError::Failed("native terminal: session_id is required".into())
+            })?;
+            let text = args
+                .last()
+                .ok_or_else(|| ToolError::Failed("native terminal: text is required".into()))?;
+            let raw = args.iter().any(|arg| arg == "--raw");
+            let require_idle = args.iter().any(|arg| arg == "--require-idle");
+            #[cfg(unix)]
+            {
+                let mut sessions = NATIVE_PTYS
+                    .lock()
+                    .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?;
+                let pty = sessions.get_mut(session_id).ok_or_else(|| {
+                    ToolError::Failed(format!("unknown native PTY session {session_id}"))
+                })?;
+                if require_idle {
+                    // shortcut: idle means "no new bytes for 100 ms"; upgrade if a
+                    // silent long-running foreground command must be detected.
+                    drain_pty(pty);
+                    let before = pty.buffer.len();
+                    std::thread::sleep(Duration::from_millis(100));
+                    drain_pty(pty);
+                    if pty.buffer.len() > before {
+                        return Err(ToolError::Failed(
+                            "terminal is still producing output; retry when idle".into(),
+                        ));
+                    }
+                }
+                let mut bytes = text.as_bytes().to_vec();
+                if !raw {
+                    bytes.push(b'\r');
+                }
+                write_pty(pty, &bytes)?;
+                json!({
+                    "session_id": session_id,
+                    "chars": text.chars().count(),
+                    "submitted": !raw,
+                    "native": true
+                })
+            }
+            #[cfg(not(unix))]
+            {
+                return Err(ToolError::Failed(
+                    "interactive PTY is not available on this platform".into(),
+                ));
+            }
+        }
+        "status" => {
+            let session_id = args.get(1).ok_or_else(|| {
+                ToolError::Failed("native terminal: session_id is required".into())
+            })?;
+            #[cfg(unix)]
+            {
+                pty_status(session_id)?
+            }
+            #[cfg(not(unix))]
+            {
+                return Err(ToolError::Failed(
+                    "interactive PTY is not available on this platform".into(),
+                ));
+            }
+        }
+        "output" => {
+            let session_id = args.get(1).ok_or_else(|| {
+                ToolError::Failed("native terminal: session_id is required".into())
+            })?;
+            let offset = arg_value(args, "--offset")
+                .and_then(|value| value.parse::<usize>().ok())
+                .unwrap_or(0);
+            #[cfg(unix)]
+            {
+                let bytes = pty_output(session_id, offset)?;
+                return Ok(std::process::Output {
+                    status: success_status()?,
+                    stdout: bytes,
+                    stderr: Vec::new(),
+                });
+            }
+            #[cfg(not(unix))]
+            {
+                return Err(ToolError::Failed(
+                    "interactive PTY is not available on this platform".into(),
+                ));
+            }
+        }
         "destroy" => {
             let session_id = args.get(1).ok_or_else(|| {
                 ToolError::Failed("native terminal: session_id is required".into())
@@ -202,12 +506,18 @@ async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::
                 .map_err(|_| ToolError::Failed("native terminal session lock poisoned".into()))?
                 .remove(session_id)
                 .ok_or_else(|| ToolError::Failed(format!("unknown native session {session_id}")))?;
+            #[cfg(unix)]
+            {
+                let pty = NATIVE_PTYS
+                    .lock()
+                    .map_err(|_| ToolError::Failed("native PTY session lock poisoned".into()))?
+                    .remove(session_id);
+                if let Some(mut pty) = pty {
+                    let _ = pty.child.kill();
+                    let _ = pty.child.wait();
+                }
+            }
             json!({"session_id": session_id, "destroyed": true, "native": true})
-        }
-        "write" | "output" => {
-            return Err(ToolError::Failed(
-                "native terminal is non-interactive; use terminal_exec".into(),
-            ));
         }
         other => {
             return Err(ToolError::Failed(format!(
@@ -215,15 +525,30 @@ async fn native_run(args: &[String], timeout: Duration) -> Result<std::process::
             )));
         }
     };
-    let status = std::process::Command::new("sh")
-        .args(["-c", "exit 0"])
-        .status()
-        .map_err(|error| ToolError::Failed(format!("native terminal status: {error}")))?;
     Ok(std::process::Output {
-        status,
+        status: success_status()?,
         stdout: serde_json::to_vec(&value).unwrap_or_default(),
         stderr: Vec::new(),
     })
+}
+
+fn arg_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+    args.iter()
+        .position(|arg| arg == flag)
+        .and_then(|index| args.get(index + 1))
+        .map(String::as_str)
+}
+
+fn success_status() -> Result<std::process::ExitStatus, ToolError> {
+    std::process::Command::new("sh")
+        .args(["-c", "exit 0"])
+        .status()
+        .map_err(|error| ToolError::Failed(format!("native terminal status: {error}")))
+}
+
+#[cfg(not(unix))]
+fn shell_path() -> PathBuf {
+    PathBuf::from("/bin/sh")
 }
 
 fn parse_exec_response(
@@ -475,7 +800,7 @@ impl AgentTool for TerminalCreateTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "terminal_create".into(),
-            description: "Create a native terminal session (no Workshop daemon). Returns a session_id. Use terminal_exec for non-interactive shell commands; the native backend does not provide interactive write/output. Requires write permission.".into(),
+            description: "Create a native terminal session with an interactive PTY (no Workshop daemon). Returns a session_id. Use terminal_exec for non-interactive commands, or terminal_write/terminal_output to drive an interactive shell or login prompt. Requires write permission.".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -563,6 +888,10 @@ impl AgentTool for TerminalCreateTool {
             "shell": value.get("shell").cloned().unwrap_or(Value::Null),
             "status": value.get("status").cloned().unwrap_or(Value::Null),
             "native": self.cli.native,
+            "interactive": value
+                .get("interactive")
+                .cloned()
+                .unwrap_or(Value::Bool(false)),
             "attach": if self.cli.native {
                 Value::Null
             } else {
@@ -1252,6 +1581,62 @@ esac
             .unwrap();
         assert!(outcome.content.contains("native-ok"));
         assert_eq!(outcome.metadata.get("exit").map(String::as_str), Some("0"));
+
+        let destroy = TerminalDestroyTool::from_env();
+        destroy
+            .execute(
+                json!({"session_id": session_id}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn native_pty_write_and_output_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let permissions = write_permissions(dir.path());
+        let cancellation = CancellationToken::new();
+
+        let create = TerminalCreateTool::from_env();
+        let outcome = create
+            .execute(json!({"cwd": dir.path()}), &permissions, &cancellation)
+            .await
+            .unwrap();
+        let content: Value = serde_json::from_str(&outcome.content).unwrap();
+        let session_id = content["session_id"].as_str().unwrap().to_string();
+        assert_eq!(content["interactive"], true);
+
+        let write = TerminalWriteTool::from_env();
+        write
+            .execute(
+                json!({"session_id": session_id, "text": "printf 'pty-%s\\n' ok"}),
+                &permissions,
+                &cancellation,
+            )
+            .await
+            .unwrap();
+
+        let output = TerminalOutputTool::from_env();
+        let mut text = String::new();
+        for _ in 0..20 {
+            let outcome = output
+                .execute(
+                    json!({"session_id": session_id, "wait_ms": 100}),
+                    &permissions,
+                    &cancellation,
+                )
+                .await
+                .unwrap();
+            text.push_str(&outcome.content);
+            if text.contains("pty-ok") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(text.contains("pty-ok"), "native PTY output: {text:?}");
 
         let destroy = TerminalDestroyTool::from_env();
         destroy

@@ -24,7 +24,7 @@ User
         └─ Session / sandbox / lease / PTY / Artifact / recovery
 ```
 
-1Agent decides what to do, why, and whether it is done. Workshop decides where and how to execute safely.
+1Agent decides what to do, why, and whether it is done. It executes locally by default through the native terminal and `LocalMasterAdapter`; Skynet Workshop is an optional execution backend configured explicitly.
 
 ## 2. Available today
 
@@ -231,8 +231,9 @@ Use `/frame`, `/evidence`, `/audit` and `/report` to organize the question and t
 
 The local CLI/TUI allows file writes and terminal execution by default.
 `terminal_create`/`terminal_exec`/`terminal_destroy` run non-interactive `sh -c`
-commands in a native session and do not require Skynet Workshop. Interactive PTY
-write/output is not implemented.
+commands in a native session; `terminal_write`/`terminal_output` drive a local
+interactive PTY. None require Skynet Workshop. `master run` defaults to the
+native `LocalMasterAdapter`.
 
 ## 5. Boundaries of this version
 

@@ -58,6 +58,8 @@ fn tools_command_uses_runtime_registry_and_redacts_paths() {
         "write_file",
         "terminal_create",
         "terminal_exec",
+        "terminal_write",
+        "terminal_output",
         "terminal_destroy",
         "skill_register",
         "skill_activate",

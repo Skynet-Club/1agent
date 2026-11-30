@@ -1354,6 +1354,8 @@ pub fn default_registry() -> ToolRegistry {
     registry.register(Arc::new(EditFileTool));
     registry.register(Arc::new(TerminalCreateTool::from_env()));
     registry.register(Arc::new(TerminalExecTool::from_env()));
+    registry.register(Arc::new(TerminalWriteTool::from_env()));
+    registry.register(Arc::new(TerminalOutputTool::from_env()));
     registry.register(Arc::new(TerminalDestroyTool::from_env()));
     registry.register(Arc::new(SkillListTool::from_env()));
     registry.register(Arc::new(SkillEvalTool::from_env()));
@@ -2070,6 +2072,8 @@ mod tests {
             "edit_file",
             "terminal_exec",
             "terminal_create",
+            "terminal_write",
+            "terminal_output",
             "spawn_agent",
         ] {
             assert!(!registry.parallel_safe(name), "{name} must stay ordered");
