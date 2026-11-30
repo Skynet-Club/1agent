@@ -1,6 +1,7 @@
 # Reliability — 2026-12-01
 
-Twenty-task suite, three repeats, installed release binary `0db1ece` (the N=3 run used explicit 12/20 budgets; later binary changes are default/UI only).
+Twenty-task suite, three repeats, installed release binary `0db1ece` (the N=3 run used explicit 12/20 budgets; later binary changes are child-spawn
+and default/UI only, and these single-agent tasks do not spawn children).
 
 ## Lite N=3
 
