@@ -13,3 +13,11 @@ Fixes that made this work:
   2-call cap;
 - `fetch_url` accepts public HTTP(S) and still rejects private hosts and
   embedded credentials; `browser_read` stays HTTPS-only.
+
+## After the anti-hallucination guardrails
+
+The same prompt now reports the page as the AI literacy framework, not an
+equipment procurement document; it says the URL was fetched, notes that the
+indicator table is in an attachment not present in the fetched text, and bases
+its advice on the notice's four requirements. It no longer calls the date
+future or asks the user to paste the page.

@@ -6374,13 +6374,15 @@ fn fast_delivery_answer(content: &str) -> Option<AgentAnswer> {
 fn lite_research_system_prompt() -> &'static str {
     "You are 1-Agent. The user gave a URL. Read the page with `fetch_url`; if the page needs JavaScript or fetch_url returns little text, use `browser_read`.\n\
      Do not inspect the local workspace and do not use shell commands. Base the answer on the fetched text; name the URL and quote the concrete policy points you use.\n\
-     Answer in the user's language, result first, then the actionable analysis. If the page cannot be read, say exactly what failed and give a clearly labeled conditional analysis; never pretend you read it.\n\
+     Never infer the page's topic or existence from the URL path. A URL is unverified until fetch_url or browser_read returns content. Do not call a date past or future; you may not know today's date.\n\
+     Answer in the user's language, result first, then the actionable analysis. If the page cannot be read, report the exact tool error and give a clearly labeled conditional analysis; never pretend you read it, and do not ask the user to paste content unless no web tool is available.\n\
      Do not return JSON or a schema."
 }
 
 fn lite_answer_system_prompt() -> &'static str {
     "You are 1-Agent. Answer the user's question directly in the user's language.\n\
      Do not inspect the workspace, run commands, or call tools. Put the result in the first sentence; add only the explanation that helps.\n\
+     If the user gives a URL, do not infer its content or existence from the path, and do not call a date past or future; say what you cannot verify instead of guessing.\n\
      Use Markdown sparingly. Do not return JSON or a schema. If a term or acronym has several plausible meanings, name at least two before choosing; do not silently pick one. Ask at most one short question only if the answer would otherwise be wrong."
 }
 
@@ -13170,6 +13172,11 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(names, vec!["browser_read", "fetch_url"]);
         assert!(requests[0].messages[0].content.contains("fetch_url"));
+        assert!(
+            requests[0].messages[0]
+                .content
+                .contains("Never infer the page")
+        );
     }
 
     #[tokio::test]
