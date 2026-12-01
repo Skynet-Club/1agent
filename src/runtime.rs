@@ -3062,6 +3062,8 @@ impl AgentRuntime {
             request.budget.max_tool_calls = max_tool_calls;
         }
         let interaction_mode = mode_decision.mode;
+        let objective_has_url =
+            request.objective.contains("http://") || request.objective.contains("https://");
         // An exact repeat of a completed Act task with unchanged artifacts
         // asks before redoing the work. Starting a new version or changing
         // the artifact requires a different objective or an explicit reply.
@@ -3333,6 +3335,17 @@ impl AgentRuntime {
                 };
                 available_capabilities
                     .retain(|capability| names.contains(&capability.name.as_str()));
+            } else if objective_has_url {
+                // A URL makes this a concrete research request even when the
+                // text classifier picked Answer/Ask and masked the toolset.
+                available_capabilities = self
+                    .tools
+                    .capabilities_for(&request.permissions)
+                    .into_iter()
+                    .filter(|capability| {
+                        matches!(capability.name.as_str(), "fetch_url" | "browser_read")
+                    })
+                    .collect();
             } else {
                 available_capabilities.clear();
             }
@@ -3420,6 +3433,12 @@ impl AgentRuntime {
                     .into_iter()
                     .filter(|spec| names.contains(&spec.name.as_str()))
                     .collect()
+            } else if objective_has_url {
+                self.tools
+                    .specs_for(&request.permissions)
+                    .into_iter()
+                    .filter(|spec| matches!(spec.name.as_str(), "fetch_url" | "browser_read"))
+                    .collect()
             } else {
                 Vec::new()
             }
@@ -3444,10 +3463,21 @@ impl AgentRuntime {
                 }
             }
         };
-        tool_specs.retain(|spec| {
-            !masked_tools.contains(&spec.name)
-                && (!action_tools.contains(&spec.name) || selected_actions.contains(&spec.name))
-        });
+        let lite_web_research =
+            self.lite && objective_has_url && interaction_mode != InteractionMode::Act;
+        if lite_web_research {
+            tool_specs = self
+                .tools
+                .specs_for(&request.permissions)
+                .into_iter()
+                .filter(|spec| matches!(spec.name.as_str(), "fetch_url" | "browser_read"))
+                .collect();
+        } else {
+            tool_specs.retain(|spec| {
+                !masked_tools.contains(&spec.name)
+                    && (!action_tools.contains(&spec.name) || selected_actions.contains(&spec.name))
+            });
+        }
         if !fast_chat && !self.lite {
             tool_specs.extend(crate::dynamic_tools::virtual_specs());
             tool_specs.sort_by(|left, right| left.name.cmp(&right.name));
@@ -3456,7 +3486,9 @@ impl AgentRuntime {
             tool_specs.retain(|spec| FAST_TOOL_NAMES.contains(&spec.name.as_str()));
         }
         if self.lite {
-            let names = if self.multi {
+            let names = if lite_web_research {
+                &["fetch_url", "browser_read"][..]
+            } else if self.multi {
                 LITE_MULTI_TOOL_NAMES
             } else {
                 LITE_TOOL_NAMES
@@ -3605,6 +3637,8 @@ impl AgentRuntime {
             } else if self.lite {
                 if interaction_mode == InteractionMode::Act {
                     lite_system_prompt(self.multi).to_string()
+                } else if objective_has_url {
+                    lite_research_system_prompt().to_string()
                 } else {
                     lite_answer_system_prompt().to_string()
                 }
@@ -3840,7 +3874,9 @@ impl AgentRuntime {
                 value => value,
             };
             match interaction_mode {
+                InteractionMode::Answer if self.lite && objective_has_url => configured.min(8),
                 InteractionMode::Answer => configured.min(4),
+                InteractionMode::Ask if self.lite && objective_has_url => configured.min(8),
                 InteractionMode::Ask => configured.min(2),
                 InteractionMode::Act => configured,
             }
@@ -6333,6 +6369,13 @@ fn fast_delivery_answer(content: &str) -> Option<AgentAnswer> {
         action_receipts: Vec::new(),
         task_need: None,
     })
+}
+
+fn lite_research_system_prompt() -> &'static str {
+    "You are 1-Agent. The user gave a URL. Read the page with `fetch_url`; if the page needs JavaScript or fetch_url returns little text, use `browser_read`.\n\
+     Do not inspect the local workspace and do not use shell commands. Base the answer on the fetched text; name the URL and quote the concrete policy points you use.\n\
+     Answer in the user's language, result first, then the actionable analysis. If the page cannot be read, say exactly what failed and give a clearly labeled conditional analysis; never pretend you read it.\n\
+     Do not return JSON or a schema."
 }
 
 fn lite_answer_system_prompt() -> &'static str {
@@ -13090,6 +13133,43 @@ mod tests {
         let system = &requests[0].messages[0].content;
         assert!(system.contains("Answer the user's question"));
         assert!(!system.contains("Finish the task"));
+    }
+
+    #[tokio::test]
+    async fn lite_url_question_advertises_only_read_only_web_tools() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "页面内容摘要".into(),
+                error: "plain text".into(),
+            }],
+            requests.clone(),
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let mut request = TaskRequest::from_objective(
+            "看一下 http://www.moe.gov.cn/example.html 并分析",
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_network = true;
+        request.permissions.allow_write = false;
+        let _ = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        let requests = requests.lock().unwrap();
+        let names = requests[0]
+            .tools
+            .iter()
+            .map(|tool| tool.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, vec!["browser_read", "fetch_url"]);
+        assert!(requests[0].messages[0].content.contains("fetch_url"));
     }
 
     #[tokio::test]

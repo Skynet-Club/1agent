@@ -1,0 +1,5 @@
+stop_reason=completed
+status=completed
+tool_calls=2
+model_calls=2
+tools=[('fetch_url', 'ok'), ('browser_read', 'invalid_arguments')]

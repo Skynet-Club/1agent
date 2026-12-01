@@ -70,9 +70,9 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
 }
 
 pub(crate) fn validate_url(url: &Url) -> Result<(), ToolError> {
-    if url.scheme() != "https" {
+    if !matches!(url.scheme(), "http" | "https") {
         return Err(ToolError::InvalidArguments(
-            "only https:// URLs are allowed".into(),
+            "only http:// or https:// URLs are allowed".into(),
         ));
     }
     if !url.username().is_empty() || url.password().is_some() {
@@ -502,7 +502,7 @@ impl AgentTool for FetchUrlTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "fetch_url".into(),
-            description: "Fetch a public HTTPS URL and return bounded readable text. Private, loopback and link-local addresses are rejected; redirects are limited to 5 and revalidated; non-text content and responses over 2 MiB are refused. Requires network permission (--allow-network).".into(),
+            description: "Fetch a public HTTP(S) URL and return bounded readable text. Private, loopback and link-local addresses are rejected; redirects are limited to 5 and revalidated; non-text content and responses over 2 MiB are refused. Requires network permission (--allow-network).".into(),
             parameters: json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -862,7 +862,7 @@ mod tests {
     #[test]
     fn validates_https_and_rejects_credentials() {
         assert!(validate_url(&Url::parse("https://example.com/a").unwrap()).is_ok());
-        assert!(validate_url(&Url::parse("http://example.com/a").unwrap()).is_err());
+        assert!(validate_url(&Url::parse("http://example.com/a").unwrap()).is_ok());
         assert!(validate_url(&Url::parse("https://user:pass@example.com/a").unwrap()).is_err());
     }
 
@@ -947,21 +947,9 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn http_urls_are_rejected() {
-        let permissions = PermissionSet {
-            allow_network: true,
-            ..PermissionSet::default()
-        };
-        let error = FetchUrlTool
-            .execute(
-                json!({"url": "http://example.com"}),
-                &permissions,
-                &CancellationToken::new(),
-            )
-            .await
-            .unwrap_err();
-        assert!(matches!(error, ToolError::InvalidArguments(_)));
+    #[test]
+    fn http_urls_are_allowed_for_public_hosts() {
+        assert!(validate_url(&Url::parse("http://example.com").unwrap()).is_ok());
     }
 
     #[tokio::test]

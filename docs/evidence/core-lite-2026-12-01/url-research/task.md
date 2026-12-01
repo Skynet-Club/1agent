@@ -1,0 +1,15 @@
+# Lite URL research — 2026-12-01
+
+Prompt: `看一下 http://www.moe.gov.cn/srcsite/A06/jcys_jyzb/202611/t20261126_1459657.html ，然后分析我们下一步如何能吃到政策红利。我们是做开源 coding agent / 超级个体工具的团队。`
+
+Result: `completed`. The run called `fetch_url` once (HTTP 200, 1,739
+characters) and answered from the page; one later `browser_read` call was
+rejected because it only accepts HTTPS, but did not block the answer.
+
+Fixes that made this work:
+- a lite request containing a URL exposes only `fetch_url` / `browser_read`,
+  not shell or write tools;
+- URL research gets 8 steps / at least 8 tool calls instead of the answer-mode
+  2-call cap;
+- `fetch_url` accepts public HTTP(S) and still rejects private hosts and
+  embedded credentials; `browser_read` stays HTTPS-only.

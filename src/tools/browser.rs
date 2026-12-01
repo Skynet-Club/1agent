@@ -127,6 +127,11 @@ impl AgentTool for BrowserReadTool {
             .clamp(1000, MAX_TEXT_CHARS as u64) as usize;
         let url = Url::parse(raw_url)
             .map_err(|error| ToolError::InvalidArguments(format!("invalid URL: {error}")))?;
+        if url.scheme() != "https" {
+            return Err(ToolError::InvalidArguments(
+                "browser_read only accepts https:// URLs".into(),
+            ));
+        }
         validate_url(&url)?;
         resolve_public(&url).await?;
 
