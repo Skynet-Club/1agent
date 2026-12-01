@@ -597,63 +597,101 @@ fn validate_schema_value(schema: &Value, value: &Value, path: &str) -> Result<()
     {
         return Err(format!("{path}: value is not in enum"));
     }
-    let value_type = schema
-        .get("type")
-        .and_then(Value::as_str)
-        .ok_or_else(|| format!("{path}: schema type is required"))?;
-    match value_type {
-        "object" => validate_object(schema, value, path),
-        "string" => {
-            let text = value
-                .as_str()
-                .ok_or_else(|| format!("{path}: expected string"))?;
-            let length = text.chars().count();
-            if let Some(minimum) = schema.get("minLength").and_then(Value::as_u64)
-                && length < minimum as usize
-            {
-                return Err(format!("{path}: string is shorter than {minimum}"));
-            }
-            if let Some(maximum) = schema.get("maxLength").and_then(Value::as_u64)
-                && length > maximum as usize
-            {
-                return Err(format!("{path}: string is longer than {maximum}"));
-            }
-            Ok(())
+    let types: Vec<&str> = match schema.get("type") {
+        Some(Value::String(value_type)) => vec![value_type.as_str()],
+        Some(Value::Array(value_types)) => value_types
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>(),
+        // MCP servers commonly publish an unconstrained `params` object or a
+        // `$ref`; the remote server still validates its full schema.
+        None if schema.contains_key("$ref")
+            || schema.contains_key("oneOf")
+            || schema.contains_key("anyOf") =>
+        {
+            return Ok(());
         }
-        "integer" => {
-            let number = value
-                .as_i64()
-                .or_else(|| value.as_u64().and_then(|value| i64::try_from(value).ok()))
-                .ok_or_else(|| format!("{path}: expected integer"))?;
-            if let Some(minimum) = schema.get("minimum").and_then(Value::as_i64)
-                && number < minimum
-            {
-                return Err(format!("{path}: integer is below {minimum}"));
-            }
-            if let Some(maximum) = schema.get("maximum").and_then(Value::as_i64)
-                && number > maximum
-            {
-                return Err(format!("{path}: integer is above {maximum}"));
-            }
-            Ok(())
+        None if schema.contains_key("properties") || schema.contains_key("required") => {
+            return validate_object(schema, value, path);
         }
-        "boolean" => value
-            .as_bool()
-            .map(|_| ())
-            .ok_or_else(|| format!("{path}: expected boolean")),
-        "array" => {
-            let array = value
-                .as_array()
-                .ok_or_else(|| format!("{path}: expected array"))?;
-            if let Some(item_schema) = schema.get("items") {
-                for (index, item) in array.iter().enumerate() {
-                    validate_schema_value(item_schema, item, &format!("{path}[{index}]"))?;
+        None => return Ok(()),
+        Some(_) => return Err(format!("{path}: schema type must be a string or array")),
+    };
+    if types.is_empty() {
+        return Ok(());
+    }
+    let mut last_error = None;
+    for value_type in types {
+        let result = match value_type {
+            "null" => {
+                if value.is_null() {
+                    Ok(())
+                } else {
+                    Err(format!("{path}: expected null"))
                 }
             }
-            Ok(())
+            "object" => validate_object(schema, value, path),
+            "string" => {
+                let text = value
+                    .as_str()
+                    .ok_or_else(|| format!("{path}: expected string"))?;
+                let length = text.chars().count();
+                if let Some(minimum) = schema.get("minLength").and_then(Value::as_u64)
+                    && length < minimum as usize
+                {
+                    return Err(format!("{path}: string is shorter than {minimum}"));
+                }
+                if let Some(maximum) = schema.get("maxLength").and_then(Value::as_u64)
+                    && length > maximum as usize
+                {
+                    return Err(format!("{path}: string is longer than {maximum}"));
+                }
+                Ok(())
+            }
+            "integer" => {
+                let number = value
+                    .as_i64()
+                    .or_else(|| value.as_u64().and_then(|value| i64::try_from(value).ok()))
+                    .ok_or_else(|| format!("{path}: expected integer"))?;
+                if let Some(minimum) = schema.get("minimum").and_then(Value::as_i64)
+                    && number < minimum
+                {
+                    return Err(format!("{path}: integer is below {minimum}"));
+                }
+                if let Some(maximum) = schema.get("maximum").and_then(Value::as_i64)
+                    && number > maximum
+                {
+                    return Err(format!("{path}: integer is above {maximum}"));
+                }
+                Ok(())
+            }
+            "number" => value
+                .as_f64()
+                .map(|_| ())
+                .ok_or_else(|| format!("{path}: expected number")),
+            "boolean" => value
+                .as_bool()
+                .map(|_| ())
+                .ok_or_else(|| format!("{path}: expected boolean")),
+            "array" => {
+                let array = value
+                    .as_array()
+                    .ok_or_else(|| format!("{path}: expected array"))?;
+                if let Some(item_schema) = schema.get("items") {
+                    for (index, item) in array.iter().enumerate() {
+                        validate_schema_value(item_schema, item, &format!("{path}[{index}]"))?;
+                    }
+                }
+                Ok(())
+            }
+            other => Err(format!("{path}: unsupported schema type '{other}'")),
+        };
+        match result {
+            Ok(()) => return Ok(()),
+            Err(error) => last_error = Some(error),
         }
-        other => Err(format!("{path}: unsupported schema type '{other}'")),
     }
+    Err(last_error.unwrap_or_else(|| format!("{path}: value does not match schema")))
 }
 
 fn validate_object(
@@ -1625,6 +1663,34 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn accepts_untyped_mcp_params_union_types_and_refs() {
+        let schema = serde_json::json!({
+            "type": "object",
+            "$defs": {
+                "Step": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "params": {"default": null, "description": "Parameters object."}
+                    }
+                }
+            },
+            "properties": {
+                "params": {"default": null, "description": "Parameters object."},
+                "steps": {"type": "array", "items": {"$ref": "#/$defs/Step"}},
+                "stop_on_error": {"type": ["boolean", "null"]}
+            }
+        });
+        let value = serde_json::json!({
+            "params": {"color": "#ff0000"},
+            "steps": [{"id": "file.newColorMatte", "params": {"seconds": 3}}],
+            "stop_on_error": null
+        });
+        validate_arguments(&schema, &value).unwrap();
     }
 
     #[tokio::test]

@@ -1,0 +1,177 @@
+{
+  "answer": {
+    "action_receipts": [
+      "mcp_filmcraft_command_run:file.newColorMatte -> item 900011",
+      "mcp_filmcraft_command_run:file.newSequence -> sequence 900018",
+      "mcp_filmcraft_command_run:file.exportMedia -> /tmp/fc-edit2.QTzu39/red.mp4 (job 1, 90 frames)",
+      "terminal_exec: ls -l / ffprobe / ffmpeg 抽帧 / sha256sum 全部 exit 0",
+      "acceptance_gate: decision=accepted, contract_digest=82147bbb31c248b81f11343be006779e6d771706ab3d02a0d38c86e14ef975e9, evidence_digest=b2ae1a4c13056486767f416319c0c209c48abf20391a29bd96212b07e6f0dbb5"
+    ],
+    "assumptions": [
+      {
+        "description": "“红色”指标准纯红 #ff0000，未指定具体色号或品牌色。",
+        "impact": "low",
+        "verification_method": "如需特定色值，用 project.matteColor 改色后重新导出"
+      }
+    ],
+    "claims": [
+      {
+        "id": "c1",
+        "scope": "Filmcraft MCP，本次运行",
+        "sources": [
+          "mcp:filmcraft:file.newColorMatte",
+          "mcp:filmcraft:file.newSequence",
+          "mcp:filmcraft:file.exportMedia",
+          "mcp:filmcraft:sequence_inspect"
+        ],
+        "status": "verified",
+        "text": "红视频由三步 Filmcraft 命令生成：file.newColorMatte 建 #ff0000 三秒色板（item 900011），file.newSequence 由该素材建序列 900018（90 帧、30fps），file.exportMedia 导出到 red.mp4（job 1，90 帧）。"
+      },
+      {
+        "id": "c2",
+        "scope": "ls -l 与 sha256sum 输出",
+        "sources": [
+          "/tmp/fc-edit2.QTzu39/red.mp4",
+          "terminal:term-native-4c64790dc76444baad130f2652f5f01c"
+        ],
+        "status": "verified",
+        "text": "red.mp4 存在，大小 30745 字节，SHA-256 为 387d8f75c63cb0d9bc20998804991b98bb96dd1d80fb83cb0c121f14310d23df。"
+      },
+      {
+        "id": "c3",
+        "scope": "ffprobe default 输出",
+        "sources": [
+          "/tmp/fc-edit2.QTzu39/red.mp4",
+          "terminal:term-native-4c64790dc76444baad130f2652f5f01c"
+        ],
+        "status": "verified",
+        "text": "ffprobe 读出时长 3.000000 秒、nb_frames=90、h264、1920x1080、r_frame_rate=30/1，符合“约 3 秒”要求。"
+      },
+      {
+        "id": "c4",
+        "scope": "ffmpeg select=eq(n,45) 抽帧取样",
+        "sources": [
+          "/tmp/fc-edit2.QTzu39/red.mp4",
+          "terminal:term-native-4c64790dc76444baad130f2652f5f01c"
+        ],
+        "status": "verified",
+        "text": "第 45 帧缩放到 1x1 的 RGB 平均值为 (254,1,0)，即纯红；偏差来自 YUV 4:2:0 编码取整，不影响观感。"
+      },
+      {
+        "id": "c5",
+        "scope": "本次导出参数",
+        "sources": [
+          "mcp:filmcraft:file.exportMedia"
+        ],
+        "status": "verified",
+        "text": "成片没有音轨，因为导出时显式设了 audio=false。"
+      }
+    ],
+    "conclusion": "/tmp/fc-edit2.QTzu39/red.mp4 已生成：3.000 秒、90 帧、1920x1080 30fps h264，画面为纯红 (254,1,0)，全部由 Filmcraft 命令完成（新建 #ff0000 色板 → 以该素材新建序列 → 导出媒体），ffprobe 与 ls -l 均已核对，验收判定 accepted（contract 82147bbb…，evidence b2ae1a4c…）。",
+    "conflicts": [],
+    "constraints": [
+      "必须实际调用 Filmcraft 命令，不能只给步骤",
+      "导出路径固定为 /tmp/fc-edit2.QTzu39/red.mp4",
+      "需用 ls -l 与 ffprobe 验证存在性与约 3 秒时长"
+    ],
+    "evidence": [
+      {
+        "claim_ids": [
+          "c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "mcp:filmcraft:file.newColorMatte",
+        "statement": "返回 {item: 900011}，颜色 #ff0000，时长 3 秒，导入 Graphics 素材箱。"
+      },
+      {
+        "claim_ids": [
+          "c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "mcp:filmcraft:file.newSequence",
+        "statement": "返回 {sequence: 900018}，名称 Red 3s，1920x1080 30fps，由 item 900011 建立。"
+      },
+      {
+        "claim_ids": [
+          "c1"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "mcp:filmcraft:sequence_inspect",
+        "statement": "序列 900018 时长为 90 帧；V1 轨道含 0–90 帧的 Color Matte 片段（clip 900019，素材 900011）。"
+      },
+      {
+        "claim_ids": [
+          "c1",
+          "c5"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "mcp:filmcraft:file.exportMedia",
+        "statement": "导出返回 job 1，path=/tmp/fc-edit2.QTzu39/red.mp4，bytes=30745，frames=90，encoder=software，无警告。"
+      },
+      {
+        "claim_ids": [
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "/tmp/fc-edit2.QTzu39/red.mp4",
+        "statement": "文件本体，30745 字节，SHA-256 387d8f75c63cb0d9bc20998804991b98bb96dd1d80fb83cb0c121f14310d23df。"
+      },
+      {
+        "claim_ids": [
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "expires_unix_ms": null,
+        "observed_unix_ms": null,
+        "source": "terminal:term-native-4c64790dc76444baad130f2652f5f01c",
+        "statement": "ls -l、ffprobe、ffmpeg 抽帧取样与 sha256sum 的实测输出（exit 0）。"
+      }
+    ],
+    "flip_conditions": [
+      {
+        "if_observed": "ffprobe 或播放器显示时长不在 2.9–3.1 秒区间（例如序列被误改成其他帧率）",
+        "target_ids": [
+          "c3"
+        ],
+        "then": "推翻结论 c3，需重设序列 30fps/90 帧并重新导出"
+      },
+      {
+        "if_observed": "抽帧取样显示非红色（例如色板被改成其他颜色）",
+        "target_ids": [
+          "c4"
+        ],
+        "then": "推翻结论 c4，需用 project.matteColor 改回 #ff0000 后重新导出"
+      }
+    ],
+    "schema_version": 2,
+    "status": "completed",
+    "task_need": {
+      "action": "high",
+      "ambiguity": "none",
+      "budget": "low",
+      "freshness": "none",
+      "locality": "low",
+      "risk": "low"
+    },
+    "unknowns": [
+      {
+        "description": "下游是否要求带静音音轨",
+        "id": "u1",
+        "impact": "low",
+        "reduction_method": "若需要，用 audio=true 重跑 file.exportMedia",
+        "why_it_matters": "当前成片仅有视频轨，部分自动化流程会因缺音轨报错"
+      }
+    ]
+  },
+  "journal_path": "/tmp/fc-edit2.QTzu39/journal/7a6bbb71-a459-492a-9b41-f4805c579cf0.jsonl",
+  "run_id": "7a6bbb71-a459-492a-9b41-f4805c579cf0",
+  "stop_reason": "completed"
+}
