@@ -27001,6 +27001,59 @@ mod tui_rendering_tests {
     }
 
     #[test]
+    fn invalid_final_is_rendered_as_formatting_not_failure() {
+        let workspace = tempfile::tempdir().unwrap();
+        let path = workspace.path().join("trace.jsonl");
+        let run_id = Uuid::new_v4();
+        let mut journal = first_principles_agent::Journal::create(&path, run_id).unwrap();
+        journal
+            .append(first_principles_agent::JournalEventKind::RunStarted {
+                request: TaskRequest::from_objective("trace", workspace.path().to_path_buf()),
+                mode: CognitiveMode::DirectAnswer,
+            })
+            .unwrap();
+        journal
+            .append(first_principles_agent::JournalEventKind::RouteSelected {
+                provider_id: "fixture-provider".into(),
+                model: "fixture-model".into(),
+                reason: "test route".into(),
+            })
+            .unwrap();
+        journal
+            .append(first_principles_agent::JournalEventKind::ModelRequested {
+                request: first_principles_agent::ModelRequest {
+                    run_id,
+                    mode: CognitiveMode::DirectAnswer,
+                    messages: vec![
+                        first_principles_agent::ModelMessage::system("system"),
+                        first_principles_agent::ModelMessage::user("hello"),
+                    ],
+                    tools: Vec::new(),
+                },
+            })
+            .unwrap();
+        journal
+            .append(first_principles_agent::JournalEventKind::ModelResponded {
+                response: first_principles_agent::ModelResponse {
+                    provider_id: "fixture-provider".into(),
+                    model: "fixture-model".into(),
+                    turn: first_principles_agent::ModelTurn::InvalidFinal {
+                        content: "plain answer".into(),
+                        error: "plain answer is not AgentAnswer JSON".into(),
+                    },
+                    usage: first_principles_agent::Usage::default(),
+                },
+            })
+            .unwrap();
+        let mut state = TuiState::new("mock", 6, 120);
+        let mut last_seq = None;
+        append_work_events(&mut state, &path, &mut last_seq);
+        let screen = tui_screen_text(&mut state).replace(' ', "");
+        assert!(screen.contains("整理答案格式"), "{screen}");
+        assert!(!screen.contains("返回无效结果"), "{screen}");
+    }
+
+    #[test]
     fn work_rows_show_compact_request_and_categorized_failure() {
         let workspace = tempfile::tempdir().unwrap();
         let path = workspace.path().join("trace.jsonl");
