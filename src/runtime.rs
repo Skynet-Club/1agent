@@ -6260,9 +6260,45 @@ fn finish_with_answer(
     journal: &mut Journal,
     run_id: Uuid,
     journal_path: PathBuf,
-    answer: crate::domain::AgentAnswer,
-    stop_reason: StopReason,
+    mut answer: crate::domain::AgentAnswer,
+    mut stop_reason: StopReason,
 ) -> Result<RunResult, RuntimeError> {
+    // A URL task cannot be completed without reading the URL. Prompt rules
+    // alone are not enough: a model can guess from the path and still claim
+    // success. Downgrade that case to needs_evidence, with the tool error.
+    let events = read_events(&journal_path).unwrap_or_default();
+    let has_url = events.iter().any(|event| match &event.event {
+        JournalEventKind::RunStarted { request, .. } => {
+            request.objective.contains("http://") || request.objective.contains("https://")
+        }
+        _ => false,
+    });
+    let research_mode = events.iter().any(|event| match &event.event {
+        JournalEventKind::InteractionModeSelected { decision } => {
+            decision.mode != crate::interaction_mode::InteractionMode::Act
+        }
+        _ => false,
+    });
+    let fetched = events.iter().any(|event| match &event.event {
+        JournalEventKind::ToolObserved { observation } => {
+            matches!(observation.tool.as_str(), "fetch_url" | "browser_read")
+                && observation.status == crate::domain::ToolStatus::Ok
+                && !observation.content.trim().is_empty()
+        }
+        _ => false,
+    });
+    if has_url
+        && research_mode
+        && !fetched
+        && answer.status == crate::domain::AnswerStatus::Completed
+    {
+        answer.status = crate::domain::AnswerStatus::NeedsEvidence;
+        answer.conclusion = format!("未成功读取链接，不能据此下结论。{}", answer.conclusion);
+        answer
+            .constraints
+            .push("URL was not fetched in this run".into());
+        stop_reason = StopReason::NeedsEvidence;
+    }
     journal
         .append(JournalEventKind::AnswerProduced {
             answer: answer.clone(),
@@ -13177,6 +13213,38 @@ mod tests {
                 .content
                 .contains("Never infer the page")
         );
+    }
+
+    #[tokio::test]
+    async fn url_answer_without_a_successful_fetch_is_needs_evidence() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "页面说要推进人工智能教育。".into(),
+                error: "plain text".into(),
+            }],
+            requests,
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let mut request = TaskRequest::from_objective(
+            "看一下 https://example.com/policy 并分析",
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_network = true;
+        request.permissions.allow_write = false;
+        let result = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.answer.status, AnswerStatus::NeedsEvidence);
+        assert_eq!(result.stop_reason, StopReason::NeedsEvidence);
+        assert!(result.answer.conclusion.contains("未成功读取链接"));
     }
 
     #[tokio::test]

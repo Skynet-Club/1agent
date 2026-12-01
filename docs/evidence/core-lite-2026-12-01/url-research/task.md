@@ -21,3 +21,11 @@ equipment procurement document; it says the URL was fetched, notes that the
 indicator table is in an attachment not present in the fetched text, and bases
 its advice on the notice's four requirements. It no longer calls the date
 future or asks the user to paste the page.
+
+## Hard gate
+
+`finish_with_answer` now reads the run journal. If the objective contains a
+URL, the interaction mode is not Act, and no `fetch_url`/`browser_read`
+observation returned non-empty content, a `completed` answer is downgraded to
+`needs_evidence` with the prefix "未成功读取链接，不能据此下结论。". Test:
+`runtime::tests::url_answer_without_a_successful_fetch_is_needs_evidence`.
