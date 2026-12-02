@@ -1,0 +1,7 @@
+PASS chat mode=answer tools=[] expected=[] 16ms
+PASS url mode=answer tools=['browser_read', 'fetch_url'] expected=['browser_read', 'fetch_url'] 20ms
+PASS document mode=act tools=['read_document'] expected=['read_document'] 18ms
+PASS search mode=act tools=['fetch_url', 'web_search'] expected=['fetch_url', 'web_search'] 15ms
+PASS code mode=act tools=['bash', 'edit_file', 'read_file', 'write_file'] expected=['bash', 'edit_file', 'read_file', 'write_file'] 16ms
+PASS ambiguous mode=ask tools=[] expected=[] 16ms
+tool routing: 6 passed, 0 failed

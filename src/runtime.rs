@@ -5212,6 +5212,7 @@ impl AgentRuntime {
                                     metadata: BTreeMap::new(),
                                 };
                             }
+                            attach_invalid_argument_schema(&mut observation, &tool_specs);
                             match observation.status {
                                 ToolStatus::Ok => tool_ok += 1,
                                 ToolStatus::PermissionDenied => tool_denied += 1,
@@ -6290,6 +6291,26 @@ fn append_delivery_snapshot(
             path: journal_path.to_path_buf(),
             source,
         })
+}
+
+fn attach_invalid_argument_schema(observation: &mut ToolObservation, specs: &[ToolSpec]) {
+    if observation.status != ToolStatus::InvalidArguments {
+        return;
+    }
+    let Some(spec) = specs.iter().find(|spec| spec.name == observation.tool) else {
+        return;
+    };
+    let schema = serde_json::to_string(&spec.parameters).unwrap_or_default();
+    let schema: String = schema.chars().take(4_000).collect();
+    observation.content = format!(
+        "{}\n\nExpected arguments for `{}`: {}",
+        observation.content.trim_end(),
+        observation.tool,
+        schema
+    );
+    observation
+        .metadata
+        .insert("argument_schema_attached".into(), "true".into());
 }
 
 fn finish_with_answer(
@@ -13443,6 +13464,34 @@ mod tests {
         assert_eq!(result.answer.status, AnswerStatus::NeedsEvidence);
         assert_eq!(result.stop_reason, StopReason::NeedsEvidence);
         assert!(result.answer.conclusion.contains("未成功读取链接"));
+    }
+
+    #[test]
+    fn invalid_argument_observation_gets_the_tool_schema() {
+        let mut observation = ToolObservation {
+            call_id: "call-1".into(),
+            tool: "demo".into(),
+            status: ToolStatus::InvalidArguments,
+            summary: "invalid arguments".into(),
+            content: "missing field".into(),
+            error_code: Some("invalid_arguments".into()),
+            metadata: BTreeMap::new(),
+        };
+        let specs = vec![ToolSpec {
+            name: "demo".into(),
+            description: "demo".into(),
+            parameters: serde_json::json!({"type": "object", "required": ["name"]}),
+        }];
+        attach_invalid_argument_schema(&mut observation, &specs);
+        assert!(observation.content.contains("Expected arguments"));
+        assert!(observation.content.contains("\"name\""));
+        assert_eq!(
+            observation
+                .metadata
+                .get("argument_schema_attached")
+                .map(String::as_str),
+            Some("true")
+        );
     }
 
     #[tokio::test]
