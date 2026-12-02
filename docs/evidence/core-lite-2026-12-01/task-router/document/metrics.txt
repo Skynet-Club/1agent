@@ -1,0 +1,1 @@
+stop=completed status=completed tool_calls=1 model_calls=2 tools=[('read_document', 'ok')]

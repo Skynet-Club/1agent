@@ -3058,12 +3058,43 @@ impl AgentRuntime {
             requested_mode,
             fast_chat,
         );
-        if let Some(max_tool_calls) = tool_call_cap {
-            request.budget.max_tool_calls = max_tool_calls;
-        }
         let interaction_mode = mode_decision.mode;
         let objective_has_url =
             request.objective.contains("http://") || request.objective.contains("https://");
+        let objective_has_document = objective_mentions_document(&request.objective);
+        let objective_needs_web_search =
+            !objective_has_url && objective_requests_web_search(&request.objective);
+        let lite_task_tools: Option<&[&str]> = if self.lite {
+            // Explicit research/document/search intent wins over the coarse
+            // Act/Answer classifier: "读一下 x.pdf" is not a coding task.
+            if objective_has_url {
+                Some(&["fetch_url", "browser_read"])
+            } else if objective_has_document {
+                Some(&["read_document"])
+            } else if objective_needs_web_search {
+                Some(&["fetch_url", "web_search"])
+            } else if interaction_mode == InteractionMode::Act {
+                Some(if self.multi {
+                    LITE_MULTI_TOOL_NAMES
+                } else {
+                    LITE_TOOL_NAMES
+                })
+            } else {
+                Some(&[])
+            }
+        } else {
+            None
+        };
+        let lite_research_task = self.lite
+            && (objective_has_url || objective_has_document || objective_needs_web_search);
+        let tool_call_cap = if lite_research_task {
+            Some(tool_call_cap.unwrap_or(12).max(12))
+        } else {
+            tool_call_cap
+        };
+        if let Some(max_tool_calls) = tool_call_cap {
+            request.budget.max_tool_calls = max_tool_calls;
+        }
         // An exact repeat of a completed Act task with unchanged artifacts
         // asks before redoing the work. Starting a new version or changing
         // the artifact requires a different objective or an explicit reply.
@@ -3326,29 +3357,16 @@ impl AgentRuntime {
                     || selected_actions.contains(&capability.name)
             });
         }
-        if self.lite {
-            if interaction_mode == InteractionMode::Act {
-                let names = if self.multi {
-                    LITE_MULTI_TOOL_NAMES
-                } else {
-                    LITE_TOOL_NAMES
-                };
-                available_capabilities
-                    .retain(|capability| names.contains(&capability.name.as_str()));
-            } else if objective_has_url {
-                // A URL makes this a concrete research request even when the
-                // text classifier picked Answer/Ask and masked the toolset.
-                available_capabilities = self
-                    .tools
-                    .capabilities_for(&request.permissions)
-                    .into_iter()
-                    .filter(|capability| {
-                        matches!(capability.name.as_str(), "fetch_url" | "browser_read")
-                    })
-                    .collect();
-            } else {
-                available_capabilities.clear();
-            }
+        if let Some(names) = lite_task_tools {
+            // The task-specific lite pack replaces the coarse mode mask. This
+            // keeps a URL/document/search request actionable even when the
+            // text classifier picked Answer or Ask.
+            available_capabilities = self
+                .tools
+                .capabilities_for(&request.permissions)
+                .into_iter()
+                .filter(|capability| names.contains(&capability.name.as_str()))
+                .collect();
         } else if fast_mode {
             available_capabilities
                 .retain(|capability| FAST_TOOL_NAMES.contains(&capability.name.as_str()));
@@ -3421,27 +3439,12 @@ impl AgentRuntime {
 
         let mut tool_specs = if fast_chat {
             Vec::new()
-        } else if self.lite {
-            if interaction_mode == InteractionMode::Act {
-                let names = if self.multi {
-                    LITE_MULTI_TOOL_NAMES
-                } else {
-                    LITE_TOOL_NAMES
-                };
-                self.tools
-                    .specs_for(&request.permissions)
-                    .into_iter()
-                    .filter(|spec| names.contains(&spec.name.as_str()))
-                    .collect()
-            } else if objective_has_url {
-                self.tools
-                    .specs_for(&request.permissions)
-                    .into_iter()
-                    .filter(|spec| matches!(spec.name.as_str(), "fetch_url" | "browser_read"))
-                    .collect()
-            } else {
-                Vec::new()
-            }
+        } else if let Some(names) = lite_task_tools {
+            self.tools
+                .specs_for(&request.permissions)
+                .into_iter()
+                .filter(|spec| names.contains(&spec.name.as_str()))
+                .collect()
         } else {
             match &self.tool_query {
                 Some(query) => {
@@ -3463,14 +3466,15 @@ impl AgentRuntime {
                 }
             }
         };
-        let lite_web_research =
-            self.lite && objective_has_url && interaction_mode != InteractionMode::Act;
-        if lite_web_research {
+        let lite_task_selected =
+            self.lite && lite_task_tools.is_some_and(|names| !names.is_empty());
+        if lite_task_selected {
+            let names = lite_task_tools.unwrap_or_default();
             tool_specs = self
                 .tools
                 .specs_for(&request.permissions)
                 .into_iter()
-                .filter(|spec| matches!(spec.name.as_str(), "fetch_url" | "browser_read"))
+                .filter(|spec| names.contains(&spec.name.as_str()))
                 .collect();
         } else {
             tool_specs.retain(|spec| {
@@ -3485,14 +3489,7 @@ impl AgentRuntime {
         if fast_mode {
             tool_specs.retain(|spec| FAST_TOOL_NAMES.contains(&spec.name.as_str()));
         }
-        if self.lite {
-            let names = if lite_web_research {
-                &["fetch_url", "browser_read"][..]
-            } else if self.multi {
-                LITE_MULTI_TOOL_NAMES
-            } else {
-                LITE_TOOL_NAMES
-            };
+        if let Some(names) = lite_task_tools {
             tool_specs.retain(|spec| names.contains(&spec.name.as_str()));
             tool_specs.sort_by(|left, right| left.name.cmp(&right.name));
         }
@@ -3635,10 +3632,14 @@ impl AgentRuntime {
             let system_prompt = if fast_chat {
                 crate::voice::with_voice_form(chat_system_prompt(), self.voice_mode, voice_form)
             } else if self.lite {
-                if interaction_mode == InteractionMode::Act {
-                    lite_system_prompt(self.multi).to_string()
-                } else if objective_has_url {
+                if objective_has_url {
                     lite_research_system_prompt().to_string()
+                } else if objective_has_document {
+                    lite_document_system_prompt().to_string()
+                } else if objective_needs_web_search {
+                    lite_web_search_system_prompt().to_string()
+                } else if interaction_mode == InteractionMode::Act {
+                    lite_system_prompt(self.multi).to_string()
                 } else {
                     lite_answer_system_prompt().to_string()
                 }
@@ -3874,9 +3875,9 @@ impl AgentRuntime {
                 value => value,
             };
             match interaction_mode {
-                InteractionMode::Answer if self.lite && objective_has_url => configured.min(8),
+                InteractionMode::Answer if lite_research_task => configured.min(8),
                 InteractionMode::Answer => configured.min(4),
-                InteractionMode::Ask if self.lite && objective_has_url => configured.min(8),
+                InteractionMode::Ask if lite_research_task => configured.min(8),
                 InteractionMode::Ask => configured.min(2),
                 InteractionMode::Act => configured,
             }
@@ -6407,12 +6408,78 @@ fn fast_delivery_answer(content: &str) -> Option<AgentAnswer> {
     })
 }
 
+fn objective_mentions_document(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let has_extension = [
+        ".pdf", ".docx", ".doc", ".pptx", ".ppt", ".xlsx", ".xls", ".odt", ".ods", ".odp", ".epub",
+        ".rtf", ".eml", ".ipynb",
+    ]
+    .iter()
+    .any(|extension| lower.contains(extension));
+    let read_intent = [
+        "读",
+        "总结",
+        "分析",
+        "提取",
+        "打开",
+        "查看",
+        "内容",
+        "read",
+        "summarize",
+        "summary",
+        "extract",
+        "open",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+    has_extension && read_intent
+}
+
+fn objective_requests_web_search(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let search_intent = [
+        "搜索",
+        "搜一下",
+        "查一下",
+        "查找",
+        "检索",
+        "最新",
+        "新闻",
+        "网上",
+        "search",
+        "look up",
+        "latest",
+        "news",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+    let coding_context = [
+        "代码", "函数", "仓库", "文件", "测试", "修复", "code", "function", "repo", "file", "test",
+        "bug", "fix",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker));
+    search_intent && !coding_context
+}
+
 fn lite_research_system_prompt() -> &'static str {
     "You are 1-Agent. The user gave a URL. Read the page with `fetch_url`; if the page needs JavaScript or fetch_url returns little text, use `browser_read`.\n\
      Do not inspect the local workspace and do not use shell commands. Base the answer on the fetched text; name the URL and quote the concrete policy points you use.\n\
      Never infer the page's topic or existence from the URL path. A URL is unverified until fetch_url or browser_read returns content. Do not call a date past or future; you may not know today's date.\n\
      Answer in the user's language, result first, then the actionable analysis. If the page cannot be read, report the exact tool error and give a clearly labeled conditional analysis; never pretend you read it, and do not ask the user to paste content unless no web tool is available.\n\
      Do not return JSON or a schema."
+}
+
+fn lite_document_system_prompt() -> &'static str {
+    "You are 1-Agent. The user named a local document. Read it with `read_document` (PDF, DOCX, PPTX, XLSX, text and other supported formats).\n\
+     Do not use shell commands or inspect unrelated files. Base the answer on the extracted text and name the file. If a converter is missing, report the exact tool error instead of guessing the contents.\n\
+     Answer in the user's language, result first. Do not return JSON or a schema."
+}
+
+fn lite_web_search_system_prompt() -> &'static str {
+    "You are 1-Agent. The user asked you to search the web. Call `web_search` at most twice; do not repeat the same search with rephrased words. Use `fetch_url` for at most two promising results when you need detail.\n\
+     Do not inspect the local workspace and do not use shell commands. Cite the URLs you used. Do not invent results; if the search fails or returns nothing, say exactly that.\n\
+     Answer in the user's language, result first. Do not return JSON or a schema."
 }
 
 fn lite_answer_system_prompt() -> &'static str {
@@ -13213,6 +13280,79 @@ mod tests {
                 .content
                 .contains("Never infer the page")
         );
+    }
+
+    #[tokio::test]
+    async fn lite_document_question_advertises_read_document_only() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "文档摘要".into(),
+                error: "plain text".into(),
+            }],
+            requests.clone(),
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let mut request = TaskRequest::from_objective(
+            "读一下 /tmp/report.pdf 并总结",
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_write = false;
+        let _ = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        let requests = requests.lock().unwrap();
+        let names = requests[0]
+            .tools
+            .iter()
+            .map(|tool| tool.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, vec!["read_document"]);
+        assert!(requests[0].messages[0].content.contains("read_document"));
+    }
+
+    #[tokio::test]
+    async fn lite_web_search_question_advertises_search_tools() {
+        let workspace = tempfile::tempdir().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let provider = Arc::new(ScriptedProvider::new(
+            vec![crate::domain::ModelTurn::InvalidFinal {
+                content: "搜索结果".into(),
+                error: "plain text".into(),
+            }],
+            requests.clone(),
+        ));
+        let runtime =
+            scripted_runtime(workspace.path(), provider, default_registry()).with_lite(true);
+        let mut request = TaskRequest::from_objective(
+            "搜索一下 2026 教育部人工智能素养框架的最新解读",
+            workspace.path().to_path_buf(),
+        );
+        request.permissions.allow_network = true;
+        request.permissions.allow_write = false;
+        let _ = runtime
+            .run_with_mode(
+                request,
+                CognitiveMode::DirectAnswer,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        let requests = requests.lock().unwrap();
+        let names = requests[0]
+            .tools
+            .iter()
+            .map(|tool| tool.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, vec!["fetch_url", "web_search"]);
+        assert!(requests[0].messages[0].content.contains("web_search"));
     }
 
     #[tokio::test]
