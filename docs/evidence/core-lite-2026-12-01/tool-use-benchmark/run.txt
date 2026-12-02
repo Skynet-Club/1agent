@@ -1,0 +1,4 @@
+PASS document stop=completed status=completed tools=['read_document'] 2203ms
+PASS shell stop=completed status=completed tools=['bash', 'bash', 'bash'] 4995ms
+PASS chat stop=completed status=completed tools=[] 893ms
+tool use: 3 passed, 0 failed
