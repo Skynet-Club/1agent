@@ -3064,6 +3064,8 @@ impl AgentRuntime {
         let objective_has_document = objective_mentions_document(&request.objective);
         let objective_needs_web_search =
             !objective_has_url && objective_requests_web_search(&request.objective);
+        let objective_needs_external_tool =
+            self.lite && objective_requests_external_tool(&request.objective, &self.tools);
         let lite_task_tools: Option<&[&str]> = if self.lite {
             // Explicit research/document/search intent wins over the coarse
             // Act/Answer classifier: "读一下 x.pdf" is not a coding task.
@@ -3073,6 +3075,8 @@ impl AgentRuntime {
                 Some(&["read_document"])
             } else if objective_needs_web_search {
                 Some(&["fetch_url", "web_search"])
+            } else if objective_needs_external_tool {
+                Some(&["describe_self", "request_tools"])
             } else if interaction_mode == InteractionMode::Act {
                 Some(if self.multi {
                     LITE_MULTI_TOOL_NAMES
@@ -3085,9 +3089,15 @@ impl AgentRuntime {
         } else {
             None
         };
+        let lite_external_task = self.lite && objective_needs_external_tool;
         let lite_research_task = self.lite
-            && (objective_has_url || objective_has_document || objective_needs_web_search);
-        let tool_call_cap = if lite_research_task {
+            && (objective_has_url
+                || objective_has_document
+                || objective_needs_web_search
+                || objective_needs_external_tool);
+        let tool_call_cap = if lite_external_task {
+            Some(tool_call_cap.unwrap_or(20).max(20))
+        } else if lite_research_task {
             Some(tool_call_cap.unwrap_or(12).max(12))
         } else {
             tool_call_cap
@@ -3367,6 +3377,13 @@ impl AgentRuntime {
                 .into_iter()
                 .filter(|capability| names.contains(&capability.name.as_str()))
                 .collect();
+            if lite_external_task {
+                available_capabilities.extend(
+                    crate::dynamic_tools::virtual_capabilities()
+                        .into_iter()
+                        .filter(|capability| names.contains(&capability.name.as_str())),
+                );
+            }
         } else if fast_mode {
             available_capabilities
                 .retain(|capability| FAST_TOOL_NAMES.contains(&capability.name.as_str()));
@@ -3440,11 +3457,20 @@ impl AgentRuntime {
         let mut tool_specs = if fast_chat {
             Vec::new()
         } else if let Some(names) = lite_task_tools {
-            self.tools
+            let mut specs = self
+                .tools
                 .specs_for(&request.permissions)
                 .into_iter()
                 .filter(|spec| names.contains(&spec.name.as_str()))
-                .collect()
+                .collect::<Vec<_>>();
+            if lite_external_task {
+                specs.extend(
+                    crate::dynamic_tools::virtual_specs()
+                        .into_iter()
+                        .filter(|spec| names.contains(&spec.name.as_str())),
+                );
+            }
+            specs
         } else {
             match &self.tool_query {
                 Some(query) => {
@@ -3476,6 +3502,13 @@ impl AgentRuntime {
                 .into_iter()
                 .filter(|spec| names.contains(&spec.name.as_str()))
                 .collect();
+            if lite_external_task {
+                tool_specs.extend(
+                    crate::dynamic_tools::virtual_specs()
+                        .into_iter()
+                        .filter(|spec| names.contains(&spec.name.as_str())),
+                );
+            }
         } else {
             tool_specs.retain(|spec| {
                 !masked_tools.contains(&spec.name)
@@ -3638,6 +3671,8 @@ impl AgentRuntime {
                     lite_document_system_prompt().to_string()
                 } else if objective_needs_web_search {
                     lite_web_search_system_prompt().to_string()
+                } else if objective_needs_external_tool {
+                    lite_external_tool_system_prompt().to_string()
                 } else if interaction_mode == InteractionMode::Act {
                     lite_system_prompt(self.multi).to_string()
                 } else {
@@ -6460,6 +6495,29 @@ fn objective_requests_web_search(text: &str) -> bool {
     .iter()
     .any(|marker| lower.contains(marker));
     search_intent && !coding_context
+}
+
+fn objective_requests_external_tool(text: &str, tools: &ToolRegistry) -> bool {
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("mcp") || lower.contains("外部工具") {
+        return tools
+            .capabilities()
+            .iter()
+            .any(|capability| capability.name.starts_with("mcp_"));
+    }
+    tools.capabilities().iter().any(|capability| {
+        capability
+            .name
+            .strip_prefix("mcp_")
+            .and_then(|rest| rest.split('_').next())
+            .is_some_and(|server| !server.is_empty() && lower.contains(server))
+    })
+}
+
+fn lite_external_tool_system_prompt() -> &'static str {
+    "You are 1-Agent. The user asked for an external tool. Call `describe_self` once, then call `request_tools` once with the specific external command tools you need plus `bash` for verification. Do not request every tool and do not guess names.\n\
+     After the schemas are granted, call the external command list at most once, then run the commands. Do not repeat the command list or re-request tools that are already available. Use `bash` only to verify the output (ls, ffprobe, checksum).\n\
+     If the external tool is unavailable or its call fails, report the exact error. Do not invent results. Answer in the user's language."
 }
 
 fn lite_research_system_prompt() -> &'static str {
